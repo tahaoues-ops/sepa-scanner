@@ -14,11 +14,19 @@ import json
 
 app = Flask(__name__)
 
-# CORS — لأي طلب من المتصفح المحلي
+# CORS — لأي طلب من المتصفح
 @app.after_request
 def add_cors(response):
     response.headers['Access-Control-Allow-Origin'] = '*'
+    response.headers['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
+    response.headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS'
     return response
+
+@app.route('/api/scan', methods=['OPTIONS'])
+@app.route('/api/analyze/<path:sym>', methods=['OPTIONS'])
+def handle_options(sym=None):
+    from flask import Response
+    return Response(status=200)
 
 # ═══════════════════════════════════════════════════════════
 # قوائم الأسهم
