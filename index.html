@@ -1,275 +1,401 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SEPA Scanner v3</title>
+<title>SEPA Scanner</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-:root {
-  --bg:      #0b0e1a;
-  --surface: #131929;
-  --card:    #1a2235;
-  --hover:   #202c42;
-  --border:  #263048;
-  --green:   #00d26a;
-  --green2:  rgba(0,210,106,.12);
-  --red:     #ff4560;
-  --red2:    rgba(255,69,96,.12);
-  --amber:   #ffa726;
-  --blue:    #4d9fff;
-  --blue2:   rgba(77,159,255,.12);
-  --cyan:    #00e5ff;
-  --purple:  #b06dff;
-  --fg:      #ffffff;
-  --fg2:     #7b8db0;
-  --fg3:     #3d4f70;
+/* ══════════════════════════════════════
+   ETORO DESIGN TOKENS
+══════════════════════════════════════ */
+:root{
+  /* eToro sidebar = dark navy, main area = light */
+  --sidebar-bg: #12192c;
+  --sidebar-txt: #ffffff;
+  --sidebar-txt2: #8899bb;
+  --sidebar-border: #1e2d47;
+  --sidebar-hover: rgba(255,255,255,.06);
+  --sidebar-sel: rgba(0,195,100,.12);
+
+  /* Main area = white/light */
+  --main-bg: #f4f6f9;
+  --main-bg2: #ffffff;
+  --main-border: #e2e6ed;
+  --main-txt: #1a2035;
+  --main-txt2: #6b7a99;
+  --main-txt3: #a0adc0;
+
+  /* Brand colors */
+  --green:  #00c364;
+  --green2: rgba(0,195,100,.12);
+  --red:    #e63757;
+  --red2:   rgba(230,55,87,.1);
+  --blue:   #2c7be5;
+  --blue2:  rgba(44,123,229,.1);
+  --amber:  #f6a609;
+  --amber2: rgba(246,166,9,.1);
+  --purple: #7c5cfc;
+
+  /* Topbar */
+  --top-bg: #ffffff;
+  --top-border: #e2e6ed;
 }
+
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;font-size:14px;overflow:hidden}
+html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
+  font-family:'Inter',sans-serif;font-size:14px;overflow:hidden}
 
-/* ══ LAYOUT ══ */
-.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:52px 1fr 28px;height:100%}
+/* ══ LAYOUT: Sidebar + Main ══ */
+.app{display:grid;grid-template-columns:280px 1fr;grid-template-rows:56px 1fr 26px;height:100%;overflow:hidden}
 
-/* ══ TOPBAR ══ */
-.top{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);
-  display:flex;align-items:center;gap:8px;padding:0 14px}
-.logo{display:flex;align-items:center;gap:8px}
-.logo-icon{width:30px;height:30px;border-radius:8px;
-  background:linear-gradient(135deg,var(--green),#009949);
-  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#000}
-.logo-name{font-size:14px;font-weight:800;letter-spacing:-.3px}
-.logo-sub{font-size:9px;color:var(--fg2);letter-spacing:.08em;text-transform:uppercase}
-.vdiv{width:1px;height:24px;background:var(--border);margin:0 2px}
+/* ══════════════════════════════════
+   TOPBAR
+══════════════════════════════════ */
+.top{grid-column:1/-1;background:var(--top-bg);border-bottom:1px solid var(--top-border);
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  box-shadow:0 1px 4px rgba(0,0,0,.06)}
 
-.list-tabs{display:flex;gap:3px;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
-.lt{padding:5px 12px;border-radius:5px;border:none;background:transparent;color:var(--fg2);
-  font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
-.lt.on{background:var(--card);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.logo{display:flex;align-items:center;gap:9px;padding-left:4px}
+.logo-mark{width:32px;height:32px;border-radius:9px;
+  background:linear-gradient(135deg,#00c364,#009949);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:900;color:#fff;letter-spacing:-.5px}
+.logo-txt{font-size:15px;font-weight:800;color:var(--main-txt);letter-spacing:-.3px}
+.logo-sub{font-size:9px;color:var(--main-txt2);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
 
-.scan-btn{display:flex;align-items:center;gap:6px;padding:7px 18px;border:none;border-radius:8px;
-  background:var(--green);color:#000;font-size:12px;font-weight:800;cursor:pointer;transition:.2s;
-  box-shadow:0 0 16px rgba(0,210,106,.3)}
-.scan-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,210,106,.5)}
-.scan-btn:disabled{background:#2a3a2a;color:var(--fg3);box-shadow:none;transform:none;cursor:not-allowed}
-.stop-btn{padding:6px 12px;border-radius:7px;border:1px solid var(--red);
-  background:var(--red2);color:var(--red);font-size:11px;font-weight:700;cursor:pointer;display:none}
+.vdiv{width:1px;height:28px;background:var(--main-border);margin:0 4px}
 
-.prog{display:none;flex-direction:column;gap:2px;min-width:180px}
-.prog-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+/* List selector chips */
+.list-tabs{display:flex;gap:4px}
+.lt{padding:5px 14px;border-radius:20px;border:1.5px solid var(--main-border);
+  background:transparent;color:var(--main-txt2);font-size:11px;font-weight:600;
+  cursor:pointer;transition:.15s;font-family:'Inter',sans-serif}
+.lt.on{background:var(--main-txt);color:#fff;border-color:var(--main-txt)}
+.lt:hover:not(.on){background:var(--main-bg);border-color:var(--main-txt2)}
+
+/* Scan button */
+.scan-btn{display:flex;align-items:center;gap:6px;padding:8px 20px;border:none;
+  border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:700;
+  cursor:pointer;transition:.2s;font-family:'Inter',sans-serif;letter-spacing:.01em}
+.scan-btn:hover{background:#00a855;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,195,100,.35)}
+.scan-btn:disabled{background:#c8d5e0;color:#fff;cursor:not-allowed;transform:none;box-shadow:none}
+.stop-btn{padding:7px 14px;border-radius:8px;border:1.5px solid var(--red);
+  background:var(--red2);color:var(--red);font-size:11px;font-weight:700;cursor:pointer;display:none;
+  font-family:'Inter',sans-serif}
+
+/* Progress */
+.prog{display:none;flex-direction:column;gap:3px;min-width:200px}
+.prog-track{height:4px;background:var(--main-border);border-radius:2px;overflow:hidden}
 .prog-fill{height:100%;border-radius:2px;width:5%;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .3s}
-.prog-txt{font-size:9px;color:var(--fg2)}
+.prog-txt{font-size:9px;color:var(--main-txt2)}
 
-.filter-row{display:flex;gap:4px}
-.fc{padding:4px 10px;border-radius:16px;border:1px solid var(--border);
-  background:transparent;color:var(--fg2);font-size:10px;font-weight:600;cursor:pointer;transition:.15s}
-.fc.on,.fc:hover{background:var(--green2);border-color:var(--green);color:var(--green)}
+/* Filters */
+.filter-row{display:flex;gap:4px;margin-right:auto}
+.fc{padding:4px 12px;border-radius:16px;border:1.5px solid var(--main-border);
+  background:transparent;color:var(--main-txt2);font-size:10px;font-weight:600;
+  cursor:pointer;transition:.15s;font-family:'Inter',sans-serif}
+.fc.on{background:var(--green2);border-color:var(--green);color:#00954e}
+.fc:hover:not(.on){background:var(--main-bg)}
 
-.ticker-box{display:flex;align-items:center;gap:4px;margin-right:auto;
-  background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:8px;padding:3px 4px 3px 10px}
-.ticker-box input{background:none;border:none;outline:none;color:#fff;font-size:12px;
-  font-weight:700;font-family:'Inter',monospace;width:70px;text-transform:uppercase}
-.ticker-box input::placeholder{color:var(--fg3);font-weight:400}
-.analyze-btn{padding:4px 10px;border-radius:5px;background:var(--blue);border:none;
-  color:#fff;font-size:10px;font-weight:700;cursor:pointer}
+/* Ticker box */
+.ticker-box{display:flex;align-items:center;gap:0;
+  border:1.5px solid var(--main-border);border-radius:8px;overflow:hidden;background:#fff}
+.ticker-box input{padding:6px 10px;border:none;outline:none;font-size:12px;font-weight:700;
+  font-family:'Inter',monospace;width:80px;text-transform:uppercase;color:var(--main-txt);background:transparent}
+.ticker-box input::placeholder{color:var(--main-txt3);font-weight:400}
+.analyze-btn{padding:7px 14px;border:none;border-radius:0 6px 6px 0;background:var(--blue);
+  color:#fff;font-size:10px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap}
 
-/* ══ LEFT PANEL ══ */
-.left{background:var(--surface);border-left:1px solid var(--border);
-  display:flex;flex-direction:column;overflow:hidden}
-.left-hdr{padding:8px 12px;display:flex;align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--border)}
-.left-title{font-size:10px;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em}
-.left-count{font-size:10px;color:var(--green);font-weight:700}
-/* Column headers */
-.list-cols{display:grid;grid-template-columns:20px 1fr auto;
-  padding:5px 12px;border-bottom:1px solid var(--border);gap:8px;background:rgba(0,0,0,.2)}
-.list-col{font-size:9px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em}
-.list-col:nth-child(2){text-align:right}
-.list-col:last-child{text-align:right}
+/* ══════════════════════════════════
+   SIDEBAR (LEFT)
+══════════════════════════════════ */
+.sidebar{background:var(--sidebar-bg);display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:2px 0 8px rgba(0,0,0,.18)}
+
+.sb-hdr{padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--sidebar-border)}
+.sb-title{font-size:10px;font-weight:700;color:var(--sidebar-txt2);text-transform:uppercase;letter-spacing:.1em}
+.sb-count{font-size:11px;font-weight:800;color:var(--green)}
+
+/* Column labels */
+.sb-cols{display:grid;grid-template-columns:22px 1fr auto;gap:8px;
+  padding:5px 14px;border-bottom:1px solid var(--sidebar-border);
+  background:rgba(0,0,0,.2)}
+.sb-col{font-size:8px;font-weight:700;color:#3a4f70;text-transform:uppercase;letter-spacing:.07em}
+.sb-col:last-child{text-align:left}
+
+/* Scroll */
 .slist{flex:1;overflow-y:auto}
 .slist::-webkit-scrollbar{width:3px}
-.slist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.slist::-webkit-scrollbar-thumb{background:var(--sidebar-border);border-radius:2px}
 
 /* Idle */
 .idle{display:flex;flex-direction:column;align-items:center;justify-content:center;
-  height:100%;padding:20px;text-align:center;gap:10px}
-.idle-icon{font-size:36px}
+  height:100%;padding:24px;text-align:center;gap:12px}
+.idle-icon{font-size:38px}
 .idle-t{font-size:14px;font-weight:800;color:#fff}
-.idle-s{font-size:11px;color:var(--fg2);line-height:1.7}
+.idle-s{font-size:11px;color:var(--sidebar-txt2);line-height:1.75}
 
-/* Stock Row — eToro style */
-.srow{display:grid;grid-template-columns:20px 1fr auto;
-  align-items:center;gap:8px;padding:11px 12px;
-  border-bottom:1px solid rgba(38,48,72,.5);cursor:pointer;transition:.12s;position:relative}
-.srow:hover{background:rgba(255,255,255,.04)}
-.srow.sel{background:var(--hover);border-right:3px solid var(--green)}
-.srow-rank{font-size:10px;font-weight:700;color:var(--fg3);text-align:center}
-.srow-av{display:none}
+/* ── Stock Row ── */
+.srow{display:grid;grid-template-columns:22px 1fr auto;
+  align-items:center;gap:8px;padding:10px 14px;
+  border-bottom:1px solid rgba(30,45,71,.8);cursor:pointer;transition:background .12s}
+.srow:hover{background:var(--sidebar-hover)}
+.srow.sel{background:var(--sidebar-sel);border-right:3px solid var(--green)}
+
+.srow-rank{font-size:9px;font-weight:700;color:#3a4f70;text-align:center}
+
 .srow-info{min-width:0;overflow:hidden}
-.srow-sym{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px;white-space:nowrap}
-.srow-sub{font-size:10px;color:var(--fg2);margin-top:3px;display:flex;gap:5px;align-items:center}
-.srow-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
-.srow-price{font-size:14px;font-weight:800;color:#fff;white-space:nowrap}
-.srow-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:10px;
-  font-size:10px;font-weight:800;white-space:nowrap}
-.tt-dots{display:flex;gap:2px}
-.tt-dot{width:5px;height:5px;border-radius:50%;background:var(--border)}
+.srow-sym{font-size:14px;font-weight:800;color:#fff;letter-spacing:-.2px;white-space:nowrap}
+.srow-name{font-size:9px;color:var(--sidebar-txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.srow-dots{display:flex;gap:2px;margin-top:4px;align-items:center;gap:5px}
+.tt-dot{width:5px;height:5px;border-radius:50%;background:#1e2d47;flex-shrink:0}
 .tt-dot.on{background:var(--green)}
+.tt-pass{font-size:9px;color:var(--sidebar-txt2)}
 
-/* ══ RIGHT PANEL ══ */
-.right{overflow:hidden;display:flex;flex-direction:column}
-.tabs{display:flex;gap:0;background:var(--surface);border-bottom:1px solid var(--border);padding:0 14px}
-.tab{padding:14px 16px;font-size:11px;font-weight:600;color:var(--fg2);
-  border:none;background:none;border-bottom:2px solid transparent;cursor:pointer;transition:.15s;white-space:nowrap}
-.tab.on{color:#fff;border-bottom-color:var(--green);font-weight:800}
+.srow-right{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex-shrink:0}
+.srow-price{font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.srow-chg{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap}
+
+/* ══════════════════════════════════
+   MAIN PANEL (RIGHT)
+══════════════════════════════════ */
+.main{background:var(--main-bg);overflow:hidden;display:flex;flex-direction:column}
+
+/* Stock header — eToro style */
+.stock-hdr{background:#fff;border-bottom:1px solid var(--main-border);
+  padding:12px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;
+  box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.sh-logo{width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#00c364,#009949);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:900;color:#fff;flex-shrink:0}
+.sh-sym{font-size:20px;font-weight:900;color:var(--main-txt);letter-spacing:-.4px}
+.sh-name{font-size:11px;color:var(--main-txt2);margin-top:2px}
+.sh-price{font-size:26px;font-weight:900;color:var(--main-txt)}
+.sh-chg{font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px}
+.sh-badges{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+.sh-badge{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;
+  border:1px solid;display:flex;align-items:center;gap:4px}
+.trade-btn{padding:9px 24px;border:none;border-radius:8px;background:var(--green);
+  color:#fff;font-size:13px;font-weight:800;cursor:pointer;margin-right:0;
+  font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0}
+
+/* Tabs — eToro style */
+.tabs{background:#fff;border-bottom:2px solid var(--main-border);padding:0 20px;
+  display:flex;gap:0;flex-shrink:0}
+.tab{padding:12px 18px;font-size:11px;font-weight:600;color:var(--main-txt2);
+  border:none;background:none;border-bottom:2.5px solid transparent;
+  cursor:pointer;transition:.15s;white-space:nowrap;font-family:'Inter',sans-serif;
+  margin-bottom:-2px}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.tab:hover:not(.on){color:var(--main-txt);background:var(--main-bg)}
+
 .detail{flex:1;overflow:hidden;display:flex;flex-direction:column}
 
-/* ══ CHART TAB ══ */
-.chart-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;background:#0a0d18}
-.chart-hdr{padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
-  background:var(--surface);border-bottom:1px solid var(--border)}
-.chart-sym{font-size:22px;font-weight:900;letter-spacing:-.5px}
-.chart-price{font-size:26px;font-weight:900}
-.chart-chg{font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px}
-.chart-badges{display:flex;gap:5px;flex-wrap:wrap;margin-right:auto}
-.cbadge{padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;
-  border:1px solid;display:flex;align-items:center;gap:4px}
-.chart-main{flex:1;position:relative;min-height:0}
-.chart-main canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
-.chart-leg{display:flex;gap:10px;padding:5px 14px;background:var(--surface);border-top:1px solid var(--border);flex-wrap:wrap}
-.leg-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--fg2)}
-.leg-line{width:16px;height:2px;border-radius:1px}
+/* ══════════════════════════════════
+   TAB: CHART (Overview)
+══════════════════════════════════ */
+.chart-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;background:var(--main-bg)}
 
-/* ══ ANALYSIS TAB ══ */
-.anal-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
-.anal-scroll::-webkit-scrollbar{width:3px}
-.anal-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+/* Overview stats row (like eToro) */
+.overview-stats{background:#fff;border-bottom:1px solid var(--main-border);
+  display:flex;gap:0;padding:0 20px;flex-shrink:0;overflow-x:auto}
+.ostat{padding:10px 20px 10px 0;border-left:1px solid var(--main-border);
+  margin-left:20px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+.ostat:first-child{border-left:none;margin-left:0;padding-left:0}
+.ostat-lbl{font-size:9px;font-weight:600;color:var(--main-txt3);text-transform:uppercase;letter-spacing:.06em}
+.ostat-val{font-size:14px;font-weight:800;color:var(--main-txt)}
+.ostat-val.green{color:var(--green)}
+.ostat-val.red{color:var(--red)}
+
+/* Period selector */
+.period-row{background:#fff;padding:8px 20px;display:flex;gap:6px;
+  border-bottom:1px solid var(--main-border);flex-shrink:0;align-items:center}
+.per-btn{padding:4px 12px;border-radius:16px;border:1.5px solid var(--main-border);
+  background:transparent;font-size:10px;font-weight:600;color:var(--main-txt2);
+  cursor:pointer;font-family:'Inter',sans-serif;transition:.12s}
+.per-btn.on{background:var(--main-txt);color:#fff;border-color:var(--main-txt)}
+.per-btn:hover:not(.on){background:var(--main-bg)}
+
+.chart-area{flex:1;position:relative;min-height:0;background:#fff;padding:12px;
+  border-bottom:1px solid var(--main-border)}
+.chart-area canvas{position:absolute;inset:12px;width:calc(100% - 24px)!important;height:calc(100% - 24px)!important}
+
+/* Chart legend */
+.chart-leg{display:flex;gap:16px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--main-border);flex-wrap:wrap;flex-shrink:0}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--main-txt2);font-weight:500}
+.leg-line{width:18px;height:2px;border-radius:1px}
+
+/* ══════════════════════════════════
+   TAB: VCP TEMPLATE
+══════════════════════════════════ */
+.vcp-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg)}
+.vcp-wrap::-webkit-scrollbar{width:4px}
+.vcp-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+
+/* Card base */
+.card{background:#fff;border:1px solid var(--main-border);border-radius:12px;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.card-hdr{padding:12px 16px;border-bottom:1px solid var(--main-border);
+  display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:6px}
+.card-body{padding:14px 16px}
+
+/* VCP visual */
+.vcp-visual{display:flex;gap:6px;align-items:flex-end;height:80px;padding:0 8px}
+.vcp-bar{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer;transition:opacity .15s}
+.vcp-bar:hover{opacity:.85}
+.vcp-bar-pct{position:absolute;top:-18px;width:100%;text-align:center;font-size:9px;font-weight:700;color:var(--main-txt2)}
+.vcp-bar-lbl{position:absolute;bottom:-18px;width:100%;text-align:center;font-size:9px;font-weight:800}
+.vcp-pivot-line{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.vcp-pivot-line::before{content:'';position:absolute;top:50%;left:0;right:0;height:2px;
+  background:var(--green);border-radius:1px}
+.vcp-pivot-txt{font-size:8px;font-weight:800;color:var(--green);position:absolute;top:-16px;width:100%;text-align:center}
+
+/* Volume bars */
+.vol-bars{display:flex;gap:2px;align-items:flex-end;height:40px;padding:0 2px}
+.vol-b{flex:1;border-radius:1px 1px 0 0;min-width:3px}
+
+/* Contraction metrics */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.metric{background:var(--main-bg);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--main-border)}
+.metric-val{font-size:18px;font-weight:900;color:var(--main-txt)}
+.metric-lbl{font-size:9px;color:var(--main-txt2);margin-top:2px;font-weight:500}
+
+/* Signal pills */
+.pill-row{display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:5px 12px;border-radius:20px;font-size:10px;font-weight:700;border:1.5px solid;display:flex;align-items:center;gap:5px}
+.pill-dot{width:6px;height:6px;border-radius:50%}
+
+/* ══════════════════════════════════
+   TAB: PIVOT / BREAKOUT TEMPLATE
+══════════════════════════════════ */
+.pivot-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg)}
+.pivot-wrap::-webkit-scrollbar{width:4px}
+.pivot-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+
+/* Breakout level visual */
+.breakout-visual{position:relative;height:140px;border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,#f8fff4 0%,#fff9f0 50%,#fff4f4 100%);
+  border:1px solid var(--main-border)}
+.bov-price-line{position:absolute;width:100%;display:flex;align-items:center}
+.bov-line{flex:1;border-top:2px dashed;opacity:.7}
+.bov-price-tag{padding:3px 10px;border-radius:4px;font-size:11px;font-weight:800;
+  white-space:nowrap;margin:0 10px}
+.bov-label{font-size:8px;font-weight:700;padding:0 10px;white-space:nowrap;opacity:.8}
+
+/* Price zone bar */
+.zone-bar{height:12px;border-radius:6px;position:relative;overflow:visible;
+  background:linear-gradient(90deg,var(--red2),var(--amber2),var(--green2));
+  border:1px solid var(--main-border);margin:8px 0}
+.zone-marker{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;transform:translateX(-50%)}
+.zone-marker-lbl{position:absolute;top:-16px;font-size:8px;font-weight:800;transform:translateX(-50%);white-space:nowrap}
+
+/* Probability arc */
+.prob-arc-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px}
+.prob-arc-wrap svg{width:100px;height:60px}
+.prob-num{font-size:28px;font-weight:900}
+.prob-lbl{font-size:9px;font-weight:600;color:var(--main-txt2)}
+
+/* Timeline */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:12px;align-items:flex-start;padding:8px 0;position:relative}
+.tl-item:not(:last-child)::after{content:'';position:absolute;right:11px;top:28px;bottom:0;width:1px;background:var(--main-border)}
+.tl-dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid}
+.tl-txt{flex:1;padding-top:2px}
+.tl-title{font-size:12px;font-weight:700;color:var(--main-txt)}
+.tl-sub{font-size:10px;color:var(--main-txt2);margin-top:2px;line-height:1.5}
+
+/* Trade plan cards */
+.trade-plan{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tp-card{border-radius:10px;padding:12px 14px;border:1.5px solid}
+.tp-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;opacity:.7;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.tp-val{font-size:20px;font-weight:900}
+.tp-sub{font-size:9px;opacity:.6;margin-top:3px}
+
+/* R:R bar */
+.rr-bar{height:10px;background:var(--main-bg);border-radius:5px;overflow:hidden;display:flex;border:1px solid var(--main-border)}
+.rr-loss{background:linear-gradient(90deg,#e63757,#f97090)}
+.rr-gain{background:linear-gradient(90deg,#60c9a4,#00c364)}
+
+/* ══════════════════════════════════
+   TAB: TREND TEMPLATE (Analysis)
+══════════════════════════════════ */
+.anal-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg)}
+.anal-wrap::-webkit-scrollbar{width:4px}
+.anal-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
 /* Score hero */
-.score-hero{background:var(--card);border:1px solid var(--border);border-radius:12px;
-  padding:16px;display:flex;gap:14px;align-items:center}
-.score-circle{width:76px;height:76px;border-radius:50%;flex-shrink:0;position:relative;
-  display:flex;align-items:center;justify-content:center;flex-direction:column;
-  border:4px solid var(--border)}
-.score-circle svg{position:absolute;inset:-4px;width:calc(100%+8px);height:calc(100%+8px);transform:rotate(-90deg)}
+.score-hero{background:#fff;border:1px solid var(--main-border);border-radius:12px;
+  padding:16px;display:flex;gap:16px;align-items:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.score-ring{width:80px;height:80px;border-radius:50%;flex-shrink:0;position:relative;
+  display:flex;align-items:center;justify-content:center;flex-direction:column}
+.score-ring svg{position:absolute;inset:-4px;width:calc(100%+8px);height:calc(100%+8px);transform:rotate(-90deg)}
 .sc-num{font-size:22px;font-weight:900;position:relative;z-index:1}
-.sc-lbl{font-size:7px;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
+.sc-lbl{font-size:7px;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
 .score-info{flex:1}
-.score-action{display:inline-block;padding:5px 14px;border-radius:8px;
-  font-size:13px;font-weight:800;margin-bottom:6px}
-.score-pct{font-size:30px;font-weight:900}
-.score-pct-lbl{font-size:10px;color:var(--fg2)}
-.score-timing{font-size:11px;color:var(--amber);font-weight:700;margin-top:4px}
-
-/* Card */
-.ec{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.ec-hdr{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;
-  border-bottom:1px solid var(--border)}
-.ec-title{font-size:10px;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em}
-.ec-body{padding:12px 14px}
+.score-action{display:inline-block;padding:5px 14px;border-radius:8px;font-size:13px;font-weight:800;margin-bottom:6px;color:#fff}
+.score-prob{font-size:28px;font-weight:900}
+.score-prob-lbl{font-size:10px;color:var(--main-txt2)}
 
 /* TT grid */
 .tt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.tt-cell{display:flex;align-items:center;gap:7px;padding:9px 10px;
-  border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:.12s}
-.tt-cell:hover{background:var(--hover)}
-.tt-cell.p{border-color:rgba(0,210,106,.3);background:rgba(0,210,106,.06)}
-.tt-cell.f{border-color:rgba(255,69,96,.2);background:rgba(255,69,96,.05)}
-.tt-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;
-  justify-content:center;font-size:12px;font-weight:900;flex-shrink:0}
-.tt-ico.p{background:rgba(0,210,106,.2);color:var(--green)}
-.tt-ico.f{background:rgba(255,69,96,.15);color:var(--red)}
-.tt-name{flex:1;font-size:10px;color:var(--fg2)}
+.tt-cell{display:flex;align-items:center;gap:8px;padding:9px 11px;
+  border-radius:8px;border:1.5px solid;cursor:pointer;transition:.12s}
+.tt-cell.p{border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.05)}
+.tt-cell.f{border-color:rgba(230,55,87,.2);background:rgba(230,55,87,.04)}
+.tt-cell:hover{opacity:.85}
+.tt-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0}
+.tt-ico.p{background:rgba(0,195,100,.15);color:var(--green)}
+.tt-ico.f{background:rgba(230,55,87,.12);color:var(--red)}
+.tt-name{flex:1;font-size:10px;color:var(--main-txt2);line-height:1.3}
 .tt-val{font-size:10px;font-weight:800}
 
 /* Rating bars */
 .rat-row{display:flex;align-items:center;gap:10px;padding:5px 0}
-.rat-name{width:88px;font-size:10px;color:var(--fg2);flex-shrink:0}
-.rat-track{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
+.rat-name{width:90px;font-size:10px;color:var(--main-txt2);flex-shrink:0}
+.rat-track{flex:1;height:7px;background:var(--main-bg);border-radius:4px;overflow:hidden;border:1px solid var(--main-border)}
 .rat-fill{height:100%;border-radius:4px;transition:width .6s}
 .rat-num{width:28px;text-align:right;font-size:12px;font-weight:800}
 
-/* Signal tags */
-.sig-row{display:flex;flex-wrap:wrap;gap:6px}
-.sig-tag{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;
-  border:1px solid var(--border);cursor:pointer;transition:.15s;font-size:10px;font-weight:700}
-.sig-tag.on{box-shadow:0 2px 12px rgba(0,0,0,.3)}
-.sig-dot{width:7px;height:7px;border-radius:50%}
-
-/* Trade plan */
-.trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tc{border-radius:10px;padding:11px 13px;border:1px solid var(--border)}
-.tc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.08em;opacity:.65;margin-bottom:3px}
-.tc-val{font-size:18px;font-weight:900}
-.tc-sub{font-size:9px;opacity:.55;margin-top:2px}
-.rr-wrap{margin-top:10px}
-.rr-lbl{font-size:10px;color:var(--fg2);margin-bottom:4px;display:flex;justify-content:space-between}
-.rr-track{height:11px;background:var(--border);border-radius:6px;overflow:hidden;display:flex}
-.rr-l{background:linear-gradient(90deg,var(--red),#ff7a86)}
-.rr-g{background:linear-gradient(90deg,var(--blue),var(--green))}
-
-/* Opp cards */
-.opp{border-radius:12px;overflow:hidden;border:1px solid var(--border)}
-.opp-hdr{padding:12px 14px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:.12s}
-.opp-hdr:hover{background:rgba(255,255,255,.025)}
-.opp-emoji{font-size:18px}
-.opp-hdr-info{flex:1}
-.opp-hdr-t{font-size:12px;font-weight:800}
-.opp-hdr-s{font-size:9px;color:var(--fg2);margin-top:1px}
-.opp-chev{font-size:9px;color:var(--fg3);transition:transform .25s}
-.opp-chev.o{transform:rotate(180deg)}
-.opp-body{max-height:0;overflow:hidden;transition:max-height .35s ease}
-.opp-body.o{max-height:900px}
-.opp-inner{padding:4px 14px 14px}
-.opp-sec-t{font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;
-  color:var(--fg3);padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:7px}
-.opp-txt{font-size:11px;line-height:1.8;color:var(--fg2)}
-.opp-txt strong{color:#fff}
-.opp-txt em{color:var(--amber)}
-
-/* VCP bars */
-.vcp-row{display:flex;gap:5px;align-items:flex-end;height:50px;margin:8px 0 20px}
-.vcp-b{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer}
-.vcp-pct{position:absolute;top:-16px;width:100%;text-align:center;font-size:7px;color:var(--fg2)}
-.vcp-lbl{position:absolute;bottom:-16px;width:100%;text-align:center;font-size:7px;font-weight:800}
-
-/* Timing bars */
-.timing{display:flex;flex-direction:column;gap:4px;margin-top:5px}
-.tim-row{display:flex;align-items:center;gap:8px}
-.tim-lbl{width:95px;font-size:9px;color:var(--fg2);flex-shrink:0}
-.tim-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
-.tim-fill{height:100%;border-radius:3px;transition:width 1s}
-.tim-num{width:28px;font-size:9px;font-weight:700;text-align:right}
-
-/* Factor popup */
-.fd-ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:29;display:none;backdrop-filter:blur(4px)}
-.fd-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-  background:var(--card);border:1px solid var(--border);border-radius:14px;
-  padding:20px;max-width:360px;width:92%;z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.8);display:none}
-.fd-x{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--fg3);font-size:15px}
-.fd-t{font-size:14px;font-weight:800;margin-bottom:8px}
-.fd-b{font-size:11px;color:var(--fg2);line-height:1.75}
-.fd-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
-.fd-tag{padding:3px 9px;border-radius:10px;font-size:9px;font-weight:700;
-  background:var(--blue2);color:var(--blue);border:1px solid rgba(77,159,255,.25)}
-
-/* ══ RULES TAB ══ */
-.rules-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:7px}
-.rule-card{display:flex;gap:10px;padding:12px 14px;background:var(--card);
-  border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:.12s}
-.rule-card:hover{background:var(--hover)}
+/* ══════════════════════════════════
+   TAB: RULES
+══════════════════════════════════ */
+.rules-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:7px;background:var(--main-bg)}
+.rules-wrap::-webkit-scrollbar{width:4px}
+.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+.rule-card{display:flex;gap:12px;padding:12px 14px;background:#fff;
+  border:1px solid var(--main-border);border-radius:10px;cursor:pointer;transition:.12s;
+  box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.rule-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.08);transform:translateY(-1px)}
 .rule-num{width:28px;height:28px;border-radius:7px;flex-shrink:0;
-  background:var(--blue2);border:1px solid rgba(77,159,255,.25);
+  background:var(--blue2);border:1px solid rgba(44,123,229,.2);
   display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--blue)}
-.rule-t{font-size:11px;font-weight:700;color:#fff;margin-bottom:4px}
-.rule-b{font-size:10px;color:var(--fg2);line-height:1.6}
+.rule-t{font-size:11px;font-weight:700;color:var(--main-txt);margin-bottom:4px}
+.rule-b{font-size:10px;color:var(--main-txt2);line-height:1.6}
 
-/* ══ STATUS BAR ══ */
-.sbar{grid-column:1/-1;background:var(--surface);border-top:1px solid var(--border);
-  display:flex;align-items:center;gap:14px;padding:0 14px;font-size:9px;color:var(--fg3)}
-.sbar-dot{width:5px;height:5px;border-radius:50%;margin-left:4px}
+/* ══════════════════════════════════
+   STATUS BAR
+══════════════════════════════════ */
+.sbar{grid-column:1/-1;background:#fff;border-top:1px solid var(--main-border);
+  display:flex;align-items:center;gap:14px;padding:0 16px;font-size:9px;color:var(--main-txt2)}
+.sbar-dot{width:5px;height:5px;border-radius:50%;margin-left:5px}
+
+/* ══════════════════════════════════
+   POPUP
+══════════════════════════════════ */
+.fd-ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:29;display:none;backdrop-filter:blur(3px)}
+.fd-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#fff;border:1px solid var(--main-border);border-radius:14px;
+  padding:20px;max-width:360px;width:92%;z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.2);display:none}
+.fd-x{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--main-txt3);font-size:15px;font-weight:700}
+.fd-t{font-size:14px;font-weight:800;margin-bottom:8px;color:var(--main-txt)}
+.fd-b{font-size:11px;color:var(--main-txt2);line-height:1.75}
 </style>
 
 <div class="app">
@@ -277,9 +403,9 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 <!-- TOPBAR -->
 <header class="top">
   <div class="logo">
-    <div class="logo-icon">S</div>
+    <div class="logo-mark">S</div>
     <div>
-      <div class="logo-name">SEPA Scanner</div>
+      <div class="logo-txt">SEPA Scanner</div>
       <div class="logo-sub">Minervini</div>
     </div>
   </div>
@@ -290,36 +416,35 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
     <button class="lt" onclick="setList('leaders30',this)">Leaders 30</button>
   </div>
   <div class="vdiv"></div>
-  <button class="scan-btn" id="scanBtn" onclick="startScan()">🔍 ابدأ المسح</button>
+  <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ ابدأ المسح</button>
   <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
   <div class="prog" id="prog">
     <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
     <div class="prog-txt" id="progTxt">جاري…</div>
   </div>
-  <div class="vdiv"></div>
   <div class="filter-row">
     <button class="fc on" onclick="setFilter('all',this)">الكل</button>
-    <button class="fc" onclick="setFilter('buy',this)">BUY</button>
+    <button class="fc" onclick="setFilter('buy',this)">BUY Zone</button>
     <button class="fc" onclick="setFilter('near',this)">قرب Pivot</button>
     <button class="fc" onclick="setFilter('vcp',this)">VCP</button>
   </div>
   <div class="ticker-box">
-    <input id="tickerIn" placeholder="رمز السهم…" maxlength="8"
+    <input id="tickerIn" placeholder="رمز…" maxlength="8"
       onkeydown="if(event.key==='Enter')quickAnalyze()">
     <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
   </div>
 </header>
 
-<!-- LEFT: Scanner list -->
-<aside class="left">
-  <div class="left-hdr">
-    <span class="left-title">نتائج المسح</span>
-    <span class="left-count" id="leftCount">لم يبدأ</span>
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-hdr">
+    <span class="sb-title">النتائج</span>
+    <span class="sb-count" id="leftCount">لم يبدأ</span>
   </div>
-  <div class="list-cols">
-    <span class="list-col">#</span>
-    <span class="list-col" style="text-align:right">الرمز · شروط TT</span>
-    <span class="list-col">سعر · تغيّر</span>
+  <div class="sb-cols">
+    <span class="sb-col">#</span>
+    <span class="sb-col">الرمز · TT</span>
+    <span class="sb-col">سعر · تغيّر</span>
   </div>
   <div class="slist" id="slist">
     <div class="idle">
@@ -330,72 +455,264 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
   </div>
 </aside>
 
-<!-- RIGHT: Detail -->
-<main class="right">
-  <div class="tabs">
-    <button class="tab on" onclick="setTab('chart',this)">📈 الشارت</button>
-    <button class="tab" onclick="setTab('analysis',this)">📊 التحليل</button>
-    <button class="tab" onclick="setTab('rules',this)">📜 شروط مينرفيني</button>
-  </div>
-  <div class="detail">
+<!-- MAIN PANEL -->
+<main class="main">
 
-    <!-- CHART TAB -->
-    <div id="tab-chart" class="chart-wrap">
-      <div class="chart-hdr">
-        <div>
-          <div class="chart-sym" id="chartSym" style="color:var(--green)">—</div>
-        </div>
-        <div class="chart-price" id="chartPrice">—</div>
-        <div class="chart-chg" id="chartChg">—</div>
-        <div class="chart-badges" id="chartBadges"></div>
-      </div>
-      <div class="chart-main" id="chartMain">
-        <canvas id="mainChart"></canvas>
-      </div>
-      <div class="chart-leg">
-        <div class="leg-item"><div class="leg-line" style="background:#fff;opacity:.5"></div>السعر</div>
-        <div class="leg-item"><div class="leg-line" style="background:var(--blue)"></div>MA50</div>
-        <div class="leg-item"><div class="leg-line" style="background:var(--amber)"></div>MA150</div>
-        <div class="leg-item"><div class="leg-line" style="background:var(--purple)"></div>MA200</div>
-        <div class="leg-item"><div class="leg-line" style="background:var(--green);border-top:1px dashed"></div>Pivot</div>
-        <div class="leg-item"><div class="leg-line" style="background:#f97316;border-top:1px dashed"></div>Base VCP</div>
-      </div>
+  <!-- Stock header -->
+  <div class="stock-hdr" id="stockHdr" style="display:none">
+    <div class="sh-logo" id="shLogo">S</div>
+    <div>
+      <div class="sh-sym" id="shSym">—</div>
+      <div class="sh-name" id="shName">اختر سهماً</div>
+    </div>
+    <div class="sh-price" id="shPrice">—</div>
+    <div class="sh-chg" id="shChg">—</div>
+    <div class="sh-badges" id="shBadges"></div>
+    <button class="trade-btn" onclick="quickAnalyze()">تحليل مباشر</button>
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyState" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--main-txt2)">
+    <div style="font-size:48px">📊</div>
+    <div style="font-size:16px;font-weight:800;color:var(--main-txt)">ماسح SEPA — مينرفيني</div>
+    <div style="font-size:12px;color:var(--main-txt2);text-align:center;line-height:1.8;max-width:360px">
+      ابدأ المسح لاكتشاف أفضل الأسهم<br>وفق شروط Trend Template الثمانية
+    </div>
+  </div>
+
+  <!-- Detail view -->
+  <div id="detailView" style="display:none;flex:1;overflow:hidden;flex-direction:column;display:none">
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab on"  onclick="setTab('chart',this)">نظرة عامة</button>
+      <button class="tab"     onclick="setTab('vcp',this)">VCP قاعدة</button>
+      <button class="tab"     onclick="setTab('pivot',this)">Pivot اختراق</button>
+      <button class="tab"     onclick="setTab('analysis',this)">Trend Template</button>
+      <button class="tab"     onclick="setTab('rules',this)">قواعد مينرفيني</button>
     </div>
 
-    <!-- ANALYSIS TAB -->
-    <div id="tab-analysis" class="anal-scroll" style="display:none">
-      <div class="score-hero">
-        <div class="score-circle">
-          <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" id="scoreArc" stroke="var(--green)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
-          <div class="sc-num" id="scNum">—</div>
-          <div class="sc-lbl">SEPA</div>
-        </div>
-        <div class="score-info">
-          <div class="score-action" id="scAction">—</div>
-          <div class="score-pct" id="scProb">—%</div>
-          <div class="score-pct-lbl">احتمالية الاختراق</div>
-          <div class="score-timing" id="scTiming">⏱ —</div>
-        </div>
-      </div>
-      <div class="ec">
-        <div class="ec-hdr"><span class="ec-title">📐 Trend Template</span><span id="ttCount" style="font-size:12px;font-weight:800;color:var(--green)">—/8</span></div>
-        <div class="ec-body"><div class="tt-grid" id="ttList"></div></div>
-      </div>
-      <div class="ec">
-        <div class="ec-hdr"><span class="ec-title">⭐ IBD Ratings</span></div>
-        <div class="ec-body" id="ratList"></div>
-      </div>
-      <div class="ec">
-        <div class="ec-hdr"><span class="ec-title">⚡ إشارات ما قبل الاختراق</span></div>
-        <div class="ec-body"><div class="sig-row" id="sigList"></div></div>
-      </div>
-      <div id="oppCards"></div>
-    </div>
+    <div class="detail">
 
-    <!-- RULES TAB -->
-    <div id="tab-rules" class="rules-scroll" style="display:none" id="rulesTab"></div>
+      <!-- ═══ TAB: CHART ═══ -->
+      <div id="tab-chart" class="chart-wrap">
+        <div class="overview-stats" id="overviewStats">
+          <div class="ostat"><div class="ostat-lbl">السعر الحالي</div><div class="ostat-val" id="os-price">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">تغيّر سنوي</div><div class="ostat-val" id="os-chg">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">MA 50</div><div class="ostat-val" id="os-ma50">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">MA 150</div><div class="ostat-val" id="os-ma150">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">MA 200</div><div class="ostat-val" id="os-ma200">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">قمة 52 أسبوع</div><div class="ostat-val" id="os-hi">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">قاع 52 أسبوع</div><div class="ostat-val" id="os-lo">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">SEPA Score</div><div class="ostat-val" id="os-sepa" style="color:var(--green)">—</div></div>
+        </div>
+        <div class="period-row">
+          <span style="font-size:10px;font-weight:600;color:var(--main-txt2);margin-left:8px">الفترة:</span>
+          <button class="per-btn" onclick="setPeriod(20,this)">1M</button>
+          <button class="per-btn on" onclick="setPeriod(60,this)">3M</button>
+          <button class="per-btn" onclick="setPeriod(120,this)">6M</button>
+          <button class="per-btn" onclick="setPeriod(252,this)">1Y</button>
+        </div>
+        <div class="chart-area" id="chartMain">
+          <canvas id="mainChart"></canvas>
+        </div>
+        <div class="chart-leg">
+          <div class="leg-item"><div class="leg-line" style="background:#1a2035;height:2px"></div>السعر</div>
+          <div class="leg-item"><div class="leg-line" style="background:#2c7be5"></div>MA50</div>
+          <div class="leg-item"><div class="leg-line" style="background:#f6a609"></div>MA150</div>
+          <div class="leg-item"><div class="leg-line" style="background:#7c5cfc"></div>MA200</div>
+          <div class="leg-item"><div class="leg-line" style="background:#00c364;border-top:1.5px dashed #00c364;height:0"></div>Pivot</div>
+          <div class="leg-item"><div class="leg-line" style="background:#e63757;border-top:1px dashed #e63757;height:0"></div>Stop</div>
+        </div>
+      </div>
 
-  </div>
+      <!-- ═══ TAB: VCP ═══ -->
+      <div id="tab-vcp" class="vcp-wrap" style="display:none">
+
+        <!-- VCP visual card -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🟠 قاعدة VCP — Volatility Contraction Pattern</span>
+            <span id="vcp-score" style="font-size:12px;font-weight:800;color:#f97316">—</span>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom:28px;margin-top:8px">
+              <div class="vcp-visual" id="vcpVisual"></div>
+            </div>
+            <!-- Volume dry-up bars -->
+            <div style="margin-bottom:4px;font-size:9px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.07em">الحجم — آخر 20 يوم</div>
+            <div class="vol-bars" id="volBars"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:8px;color:var(--main-txt3)">
+              <span>20 يوم مضى</span><span>اليوم</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contraction metrics -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📐 مقاييس الانضغاط</span>
+          </div>
+          <div class="card-body">
+            <div class="metric-grid">
+              <div class="metric">
+                <div class="metric-val" id="vcp-depth">—%</div>
+                <div class="metric-lbl">عمق القاعدة</div>
+              </div>
+              <div class="metric">
+                <div class="metric-val" id="vcp-weeks">—</div>
+                <div class="metric-lbl">طول القاعدة (أسابيع)</div>
+              </div>
+              <div class="metric">
+                <div class="metric-val" id="vcp-vol">—%</div>
+                <div class="metric-lbl">الحجم (% متوسط)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signals -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">⚡ إشارات VCP</span>
+          </div>
+          <div class="card-body">
+            <div class="pill-row" id="vcpSignals"></div>
+          </div>
+        </div>
+
+        <!-- Reading -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📖 قراءة الإعداد</span>
+          </div>
+          <div class="card-body">
+            <div id="vcpReading" style="font-size:11px;line-height:1.9;color:var(--main-txt2)"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ TAB: PIVOT ═══ -->
+      <div id="tab-pivot" class="pivot-wrap" style="display:none">
+
+        <!-- Breakout visual -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🎯 نقطة الاختراق — Pivot Point</span>
+            <span id="pvt-dist" style="font-size:11px;font-weight:800;color:var(--blue)">—</span>
+          </div>
+          <div class="card-body">
+            <!-- Price level visual -->
+            <div class="breakout-visual" id="breakoutVisual">
+              <!-- filled by JS -->
+            </div>
+            <!-- Zone bar -->
+            <div style="margin-top:16px;font-size:9px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">موقع السعر الحالي من المنطقة</div>
+            <div style="position:relative;height:20px">
+              <div class="zone-bar" id="zoneBg"></div>
+              <div id="zoneMarkerWrap" style="position:absolute;inset:0"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--main-txt3);margin-top:18px">
+              <span>وقف الخسارة</span><span>منطقة الشراء</span><span>Pivot</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Probability + timing -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">📊 احتمالية الاختراق</span></div>
+            <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div class="prob-arc-wrap">
+                <svg viewBox="0 0 100 60" fill="none">
+                  <path d="M10 50 A40 40 0 0 1 90 50" stroke="#e2e6ed" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M10 50 A40 40 0 0 1 90 50" id="probArc" stroke="#00c364" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="62.8"/>
+                </svg>
+                <div style="margin-top:-8px;text-align:center">
+                  <div class="prob-num" id="pivProbNum" style="color:var(--green)">50%</div>
+                  <div class="prob-lbl">احتمالية الاختراق</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">⏱ التوقيت المتوقع</span></div>
+            <div class="card-body">
+              <div style="font-size:14px;font-weight:800;color:var(--blue);margin-bottom:8px" id="pivTiming">—</div>
+              <div class="pill-row" id="pivTimingPills"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakout conditions checklist -->
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">✅ شروط الاختراق المثالي</span></div>
+          <div class="card-body">
+            <div class="timeline" id="breakoutChecklist"></div>
+          </div>
+        </div>
+
+        <!-- Trade plan -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📋 خطة التداول</span>
+            <span id="pvt-rr" style="font-size:11px;font-weight:800;color:var(--green)">R:R —</span>
+          </div>
+          <div class="card-body">
+            <div class="trade-plan" id="tradePlan"></div>
+            <div style="margin-top:12px">
+              <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--main-txt2);margin-bottom:4px">
+                <span>خسارة محتملة</span><span id="pvt-rr-lbl">ربح محتمل</span>
+              </div>
+              <div class="rr-bar" id="rrBar"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ TAB: ANALYSIS ═══ -->
+      <div id="tab-analysis" class="anal-wrap" style="display:none">
+
+        <!-- Score hero -->
+        <div class="score-hero">
+          <div class="score-ring">
+            <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#e2e6ed" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" id="scoreArc" stroke="#00c364" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
+            <div class="sc-num" id="scNum">—</div>
+            <div class="sc-lbl">SEPA</div>
+          </div>
+          <div class="score-info">
+            <div class="score-action" id="scAction">—</div>
+            <div class="score-prob" id="scProb">—%</div>
+            <div class="score-prob-lbl">احتمالية الاختراق</div>
+          </div>
+        </div>
+
+        <!-- TT -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📐 Trend Template — الشروط الثمانية</span>
+            <span id="ttCount" style="font-size:13px;font-weight:900;color:var(--green)">—/8</span>
+          </div>
+          <div class="card-body"><div class="tt-grid" id="ttList"></div></div>
+        </div>
+
+        <!-- IBD Ratings -->
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">⭐ IBD Ratings</span></div>
+          <div class="card-body" id="ratList"></div>
+        </div>
+
+      </div>
+
+      <!-- ═══ TAB: RULES ═══ -->
+      <div id="tab-rules" class="rules-wrap" style="display:none"></div>
+
+    </div><!-- /detail -->
+  </div><!-- /detailView -->
+
 </main>
 
 <!-- STATUS BAR -->
@@ -407,15 +724,14 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
   <div id="sb4">—</div>
 </div>
 
-</div>
+</div><!-- /app -->
 
-<!-- Factor popup -->
+<!-- Popup -->
 <div class="fd-ov" id="fdOv" onclick="closeD()"></div>
 <div class="fd-pop" id="fdPop">
   <div class="fd-x" onclick="closeD()">✕</div>
   <div class="fd-t" id="fdT"></div>
   <div class="fd-b" id="fdB"></div>
-  <div class="fd-tags" id="fdTags"></div>
 </div>
 
 <script>
@@ -441,7 +757,7 @@ const LISTS={
     'NOW','VEEV','ISRG','AMGN','LRCX','KLAC','SNPS','MU','MRVL','FTNT','BKNG'],
 };
 
-let activeList='sp100', activeFilter='all', currentTab='chart';
+let activeList='sp100', activeFilter='all', currentTab='chart', chartPeriod=60;
 let scanResults=[], scanAbort=false, scanRunning=false;
 let currentData=null, chartInst=null, selectedSym=null;
 
@@ -458,6 +774,12 @@ function setFilter(id,btn){
   document.querySelectorAll('.fc').forEach(b=>b.classList.remove('on'));
   btn?.classList.add('on');
   renderList();
+}
+function setPeriod(n,btn){
+  chartPeriod=n;
+  document.querySelectorAll('.per-btn').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+  if(currentData)buildChart(currentData);
 }
 
 async function startScan(){
@@ -519,10 +841,9 @@ async function startScan(){
   document.getElementById('slist').innerHTML=`<div class="idle">
     <div class="idle-icon">❌</div>
     <div class="idle-t" style="color:var(--red)">فشل الاتصال</div>
-    <div style="font-size:10px;color:var(--fg2);direction:ltr;text-align:left;
-      background:rgba(255,69,96,.08);border:1px solid rgba(255,69,96,.2);border-radius:8px;padding:8px;margin-top:4px">${lastErr}</div>
-    <button onclick="startScan()" style="margin-top:6px;padding:9px 20px;background:var(--green);
-      border:none;border-radius:8px;color:#000;font-size:12px;font-weight:800;cursor:pointer">🔄 حاول مجدداً</button>
+    <div style="font-size:10px;color:var(--sidebar-txt2);margin-top:6px">${lastErr}</div>
+    <button onclick="startScan()" style="margin-top:10px;padding:9px 20px;background:var(--green);
+      border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:800;cursor:pointer">🔄 حاول مجدداً</button>
   </div>`;
   done();
 }
@@ -544,21 +865,20 @@ function stopScan(){
 // API → UI
 // ═══════════════════════════════════
 function apiToUI(d){
-  const bars=(d.bars_60||[]).map(b=>({t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,up:b.c>=b.o}));
+  const bars=(d.bars_60||[]).map(b=>({t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}));
   const cur=d.cur,m50=d.m50,m150=d.m150,m200=d.m200,hi52=d.hi52,lo52=d.lo52;
   const tt=d.tt||[
     {name:'السعر > MA200',pass:cur>m200,val:m200?((cur/m200-1)*100).toFixed(0)+'%':'—',key:'ma200'},
     {name:'السعر > MA150',pass:cur>m150,val:m150?((cur/m150-1)*100).toFixed(0)+'%':'—',key:'ma150'},
     {name:'السعر > MA50', pass:cur>m50, val:m50?((cur/m50-1)*100).toFixed(0)+'%':'—', key:'ma50cur'},
-    {name:'MA50 > MA150', pass:m50>m150,val:m50&&m150?'+':'-',key:'ma50'},
+    {name:'MA50 > MA150', pass:m50>m150,val:'+',key:'ma50'},
     {name:'MA150 > MA200',pass:m150>m200,val:'+',key:'ma150_200'},
     {name:'MA200 صاعد',  pass:!!d.ma200_rising,val:d.ma200_rising?'✓':'✗',key:'ma200up'},
     {name:'ضمن 25% القمة',pass:hi52?cur>hi52*.75:true,val:hi52?((cur/hi52-1)*100).toFixed(0)+'%':'—',key:'hi25'},
     {name:'30%+ فوق القاع',pass:lo52?cur>lo52*1.3:true,val:lo52?((cur/lo52-1)*100).toFixed(0)+'%':'—',key:'lo30'},
   ];
-  const sc=d.sepa_score||0;
   return {
-    sym:d.sym,bars,source:d.source,
+    sym:d.sym,bars,
     cur,m50,m150,m200,hi52,lo52,
     ma50:d.ma50||[],ma150:d.ma150||[],ma200:d.ma200||[],
     tt,ttPass:d.tt_pass||tt.filter(t=>t.pass).length,
@@ -569,7 +889,7 @@ function apiToUI(d){
     volPct:d.vol_pct||100,volDryup:!!d.vol_dryup,
     isNR7:!!d.is_nr7,nearPivot:!!d.near_pivot,
     rsRating:d.rs_rating||50,epsRating:d.eps_rating||50,compRating:d.comp_rating||50,
-    sepaScore:sc,prob:d.prob||50,timing:d.timing||'—',
+    sepaScore:d.sepa_score||0,prob:d.prob||50,timing:d.timing||'—',
     action:d.action||'راقب',rr:d.rr||2,change1y:d.change_1y||0,
     ma200Rising:!!d.ma200_rising,
   };
@@ -578,13 +898,6 @@ function apiToUI(d){
 // ═══════════════════════════════════
 // RENDER LIST
 // ═══════════════════════════════════
-const PAL=[
-  ['#4d9fff','#0a1e3d'],['#00d26a','#002616'],['#ff4560','#3d0010'],
-  ['#ffa726','#3d2800'],['#b06dff','#1e0a3d'],['#00e5ff','#002830'],
-  ['#ff7a45','#3d1400'],['#e040fb','#280040'],
-];
-function sc(sym){return PAL[sym.charCodeAt(0)%PAL.length]}
-
 function filterR(r){
   if(activeFilter==='buy')return r.filter(d=>d.sepaScore>=65);
   if(activeFilter==='near')return r.filter(d=>d.nearPivot);
@@ -595,29 +908,34 @@ function filterR(r){
 function renderList(){
   const el=document.getElementById('slist');
   const list=filterR(scanResults);
-  if(!list.length){el.innerHTML='<div class="idle"><div>لا نتائج — جرّب فلتراً مختلفاً</div></div>';return;}
+  if(!list.length){
+    el.innerHTML='<div class="idle"><div style="font-size:14px;color:var(--sidebar-txt2)">لا نتائج — جرّب فلتراً مختلفاً</div></div>';
+    return;
+  }
   el.innerHTML=list.map((d,i)=>{
-    const [fg,bg]=sc(d.sym);
-    const scoreColor=d.sepaScore>=80?'var(--green)':d.sepaScore>=65?'var(--blue)':'var(--amber)';
-    const scoreBg=d.sepaScore>=80?'rgba(0,210,106,.15)':d.sepaScore>=65?'rgba(77,159,255,.15)':'rgba(255,167,38,.15)';
+    const sc=d.sepaScore;
+    const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
+    const scoreBg=sc>=80?'rgba(0,195,100,.15)':sc>=65?'rgba(44,123,229,.15)':'rgba(246,166,9,.15)';
     const dots=Array.from({length:8},(_,j)=>`<div class="tt-dot${j<d.ttPass?' on':''}"></div>`).join('');
-    const chgColor=d.change1y>=0?'var(--green)':'var(--red)';
-    const chgTxt=(d.change1y>=0?'+':'')+d.change1y.toFixed(1)+'%';
+    const chgPos=d.change1y>=0;
+    const chgTxt=(chgPos?'▲ +':'▼ ')+d.change1y.toFixed(1)+'%';
+    const chgColor=chgPos?'rgba(0,195,100,.85)':'rgba(230,55,87,.85)';
+    const chgBg=chgPos?'rgba(0,195,100,.12)':'rgba(230,55,87,.1)';
     const sel=selectedSym===d.sym?' sel':'';
     return `<div class="srow${sel}" onclick="selectStock('${d.sym}')">
       <span class="srow-rank">${i+1}</span>
       <div class="srow-info">
         <div class="srow-sym">${d.sym}</div>
-        <div class="srow-sub">
-          <div class="tt-dots">${dots}</div>
-          <span style="color:var(--fg2)">${d.ttPass}/8</span>
-          ${d.isNR7?'<span style="color:var(--green)">NR7</span>':''}
-          ${d.volDryup?'<span style="color:var(--cyan)">جفاف</span>':''}
+        <div class="srow-dots">
+          <div style="display:flex;gap:2px">${dots}</div>
+          <span class="tt-pass">${d.ttPass}/8</span>
+          ${d.isNR7?'<span style="color:#00c364;font-size:8px;font-weight:800">NR7</span>':''}
+          ${d.volDryup?'<span style="color:#06b6d4;font-size:8px;font-weight:800">جفاف</span>':''}
         </div>
       </div>
       <div class="srow-right">
         <div class="srow-price">$${d.cur.toFixed(1)}</div>
-        <div class="srow-badge" style="background:${scoreBg};color:${scoreColor}">${d.sepaScore}<span style="color:${chgColor};margin-right:4px"> ${chgTxt}</span></div>
+        <div class="srow-chg" style="background:${chgBg};color:${chgColor}">${chgTxt}</div>
       </div>
     </div>`;
   }).join('');
@@ -645,8 +963,7 @@ async function selectStock(sym){
   }
   if(!d)return;
   currentData=d;
-  if(currentTab==='chart')buildChart(d);
-  populateUI(d);
+  showDetail(d);
 }
 
 async function quickAnalyze(){
@@ -662,338 +979,378 @@ async function quickAnalyze(){
     if(!scanResults.find(r=>r.sym===sym)){scanResults.unshift(d);renderList();}
     selectedSym=sym; currentData=d;
     document.getElementById('leftCount').textContent=scanResults.length+' نتيجة';
-    if(currentTab==='chart')buildChart(d);
-    populateUI(d);
+    showDetail(d);
   }catch(e){alert('فشل تحليل '+sym+': '+e.message);}
   document.getElementById('prog').style.display='none';
 }
 
+function showDetail(d){
+  document.getElementById('emptyState').style.display='none';
+  const dv=document.getElementById('detailView');
+  dv.style.display='flex'; dv.style.flexDirection='column';
+
+  // Header
+  document.getElementById('stockHdr').style.display='flex';
+  const sc=d.sepaScore;
+  const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
+  document.getElementById('shLogo').textContent=d.sym.slice(0,2);
+  document.getElementById('shLogo').style.background=scoreColor;
+  document.getElementById('shSym').textContent=d.sym;
+  document.getElementById('shName').textContent='SEPA Score: '+sc+'/100';
+  document.getElementById('shPrice').textContent='$'+d.cur.toFixed(2);
+  const chgEl=document.getElementById('shChg');
+  chgEl.textContent=(d.change1y>=0?'▲ +':'▼ ')+d.change1y.toFixed(1)+'% سنوي';
+  chgEl.style.color=d.change1y>=0?'#00954e':'var(--red)';
+  chgEl.style.background=d.change1y>=0?'rgba(0,195,100,.1)':'rgba(230,55,87,.1)';
+
+  const badges=document.getElementById('shBadges');
+  badges.innerHTML=[
+    d.isNR7?`<div class="sh-badge" style="color:#00c364;border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.08)">NR7</div>`:'',
+    d.volDryup?`<div class="sh-badge" style="color:#06b6d4;border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.08)">تجفيف ${d.volPct}%</div>`:'',
+    d.nearPivot?`<div class="sh-badge" style="color:var(--red);border-color:rgba(230,55,87,.3);background:rgba(230,55,87,.08)">قرب Pivot</div>`:'',
+    `<div class="sh-badge" style="color:${scoreColor};border-color:${scoreColor}40;background:${scoreColor}10">TT ${d.ttPass}/8</div>`,
+  ].join('');
+
+  // Render current tab
+  renderCurrentTab(d);
+}
+
+function renderCurrentTab(d){
+  if(currentTab==='chart')   buildChart(d);
+  if(currentTab==='vcp')     buildVCP(d);
+  if(currentTab==='pivot')   buildPivot(d);
+  if(currentTab==='analysis')buildAnalysis(d);
+}
+
 // ═══════════════════════════════════
-// CHART
+// CHART TAB
 // ═══════════════════════════════════
 function buildChart(d){
   if(chartInst){chartInst.destroy();chartInst=null;}
   if(!d)return;
 
-  document.getElementById('chartSym').textContent=d.sym;
-  document.getElementById('chartPrice').textContent='$'+d.cur.toFixed(2);
-  const chgEl=document.getElementById('chartChg');
+  // Overview stats
   const chgColor=d.change1y>=0?'var(--green)':'var(--red)';
-  const chgBg=d.change1y>=0?'rgba(0,210,106,.15)':'rgba(255,69,96,.15)';
-  chgEl.textContent=(d.change1y>=0?'+':'')+d.change1y.toFixed(1)+'% سنوي';
-  chgEl.style.color=chgColor; chgEl.style.background=chgBg;
+  document.getElementById('os-price').textContent='$'+d.cur.toFixed(2);
+  const chgEl=document.getElementById('os-chg');
+  chgEl.textContent=(d.change1y>=0?'+':'')+d.change1y.toFixed(1)+'%';
+  chgEl.className='ostat-val '+(d.change1y>=0?'green':'red');
+  document.getElementById('os-ma50').textContent=d.m50?'$'+d.m50.toFixed(0):'—';
+  document.getElementById('os-ma150').textContent=d.m150?'$'+d.m150.toFixed(0):'—';
+  document.getElementById('os-ma200').textContent=d.m200?'$'+d.m200.toFixed(0):'—';
+  document.getElementById('os-hi').textContent=d.hi52?'$'+d.hi52.toFixed(0):'—';
+  document.getElementById('os-lo').textContent=d.lo52?'$'+d.lo52.toFixed(0):'—';
+  const sc=d.sepaScore;
+  const sepaEl=document.getElementById('os-sepa');
+  sepaEl.textContent=sc;
+  sepaEl.style.color=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
 
-  const badgesEl=document.getElementById('chartBadges');
-  badgesEl.innerHTML=[
-    d.isNR7?`<div class="cbadge" style="color:var(--green);border-color:rgba(0,210,106,.3);background:rgba(0,210,106,.08)"><span>NR7</span></div>`:'',
-    d.volDryup?`<div class="cbadge" style="color:var(--cyan);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.08)"><span>تجفيف ${d.volPct}%</span></div>`:'',
-    d.nearPivot?`<div class="cbadge" style="color:var(--red);border-color:rgba(255,69,96,.3);background:rgba(255,69,96,.08)"><span>قرب Pivot</span></div>`:'',
-    `<div class="cbadge" style="color:${d.sepaScore>=80?'var(--green)':d.sepaScore>=65?'var(--blue)':'var(--amber)'};border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.05)"><span>SEPA ${d.sepaScore}</span></div>`,
-  ].join('');
-
-  const slice=d.bars.slice(-60);const n=slice.length;
+  const slice=d.bars.slice(-chartPeriod); const n=slice.length;
+  if(!n)return;
   const labels=slice.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
   const closes=slice.map(b=>b.c);
 
-  const maCalc=(arr,p)=>{
-    const full=d.bars.slice(-60-p);
+  const maCalc=(p)=>{
+    const full=d.bars.slice(-chartPeriod-p);
     const mf=[];
     for(let i=p-1;i<full.length;i++) mf.push(full.slice(i-p+1,i+1).reduce((s,v)=>s+v.c,0)/p);
     return mf.slice(-n);
   };
 
-  // Annotation plugin inline
   const annotPlugin={id:'ann',afterDraw(chart){
     const {ctx,chartArea:{left,right,top,bottom},scales:{y}}=chart;
-    const bxi=left+Math.max(0,n-Math.round((d.bars.length-d.baseStart)*n/d.bars.length))*(right-left)/n;
-    const byH=y.getPixelForValue(d.baseHigh||d.pivot*1.001);
-    const byL=y.getPixelForValue(d.baseLow||d.pivot*.93);
     ctx.save();
-    // Base box
-    ctx.fillStyle='rgba(249,115,22,.07)';
-    ctx.fillRect(bxi,byH,right-bxi,byL-byH);
-    ctx.strokeStyle='rgba(249,115,22,.5)';ctx.lineWidth=1;ctx.setLineDash([5,4]);
-    ctx.strokeRect(bxi,byH,right-bxi,byL-byH);ctx.setLineDash([]);
-    ctx.font='bold 9px Inter';ctx.fillStyle='rgba(249,115,22,.85)';
-    ctx.fillText(`VCP Base ${(d.baseDepth||0).toFixed(0)}%`,bxi+4,byH-3);
-    // Pivot line
-    const pivY=y.getPixelForValue(d.pivot);
-    ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
-    ctx.strokeStyle='rgba(0,210,106,.8)';ctx.lineWidth=1.5;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='rgba(0,210,106,.85)';ctx.font='bold 9px Inter';ctx.textAlign='right';
-    ctx.fillText(`Pivot $${d.pivot?.toFixed(2)}`,right-4,pivY-3);
-    // Stop line
+    // Pivot
+    if(d.pivot){
+      const pivY=y.getPixelForValue(d.pivot);
+      if(pivY>=top&&pivY<=bottom){
+        ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
+        ctx.strokeStyle='rgba(0,195,100,.7)';ctx.lineWidth=1.5;ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='rgba(0,195,100,.85)';ctx.font='bold 9px Inter';ctx.textAlign='left';
+        ctx.fillText(`Pivot $${d.pivot.toFixed(2)}`,left+4,pivY-4);
+      }
+    }
+    // Stop
     if(d.stop){
       const stopY=y.getPixelForValue(d.stop);
-      ctx.beginPath();ctx.moveTo(left,stopY);ctx.lineTo(right,stopY);
-      ctx.strokeStyle='rgba(255,69,96,.6)';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
-      ctx.fillStyle='rgba(255,69,96,.7)';ctx.textAlign='right';
-      ctx.fillText(`Stop $${d.stop?.toFixed(2)}`,right-4,stopY-3);
+      if(stopY>=top&&stopY<=bottom){
+        ctx.beginPath();ctx.moveTo(left,stopY);ctx.lineTo(right,stopY);
+        ctx.strokeStyle='rgba(230,55,87,.5)';ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='rgba(230,55,87,.7)';ctx.font='bold 9px Inter';ctx.textAlign='left';
+        ctx.fillText(`Stop $${d.stop.toFixed(2)}`,left+4,stopY-4);
+      }
     }
     ctx.restore();
   }};
 
-  // ensure canvas fills container — wait for layout
   const wrap=document.getElementById('chartMain');
   const cv=document.getElementById('mainChart');
-  cv.style.position='absolute'; cv.style.inset='0';
-  cv.style.width='100%'; cv.style.height='100%';
-  const W=wrap.getBoundingClientRect().width||wrap.clientWidth||800;
-  const H=wrap.getBoundingClientRect().height||wrap.clientHeight||400;
-  cv.width=Math.round(W); cv.height=Math.round(H);
+  const W=wrap.getBoundingClientRect().width||800;
+  const H=wrap.getBoundingClientRect().height||350;
+  cv.width=Math.round(W-24); cv.height=Math.round(H-24);
 
   const ctx=cv.getContext('2d');
   chartInst=new Chart(ctx,{
     type:'line', plugins:[annotPlugin],
     data:{labels,datasets:[
-      {label:'السعر',data:closes,borderColor:'rgba(255,255,255,.75)',borderWidth:2,
-       pointRadius:0,fill:false,tension:.15,order:1},
-      {label:'MA50', data:maCalc(d.bars,50), borderColor:'#4d9fff',borderWidth:1.5,pointRadius:0,tension:.3,order:2},
-      {label:'MA150',data:maCalc(d.bars,150),borderColor:'#ffa726',borderWidth:1.5,pointRadius:0,tension:.3,order:3},
-      {label:'MA200',data:maCalc(d.bars,200),borderColor:'#b06dff',borderWidth:1.5,pointRadius:0,tension:.3,order:4},
+      {label:'السعر',data:closes,borderColor:'#1a2035',borderWidth:2,pointRadius:0,fill:false,tension:.12,order:1},
+      {label:'MA50', data:maCalc(50), borderColor:'#2c7be5',borderWidth:1.5,pointRadius:0,tension:.3,order:2},
+      {label:'MA150',data:maCalc(150),borderColor:'#f6a609',borderWidth:1.5,pointRadius:0,tension:.3,order:3},
+      {label:'MA200',data:maCalc(200),borderColor:'#7c5cfc',borderWidth:1.5,pointRadius:0,tension:.3,order:4},
     ]},
     options:{
-      responsive:true,maintainAspectRatio:false,
-      animation:{duration:300},
+      responsive:false, maintainAspectRatio:false,
+      animation:{duration:250},
       plugins:{
         legend:{display:false},
         tooltip:{
-          backgroundColor:'rgba(19,25,41,.97)',
-          titleColor:chgColor,bodyColor:'#7b8db0',
-          borderColor:'#263048',borderWidth:1,
-          callbacks:{label:ctx=>`${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`}
+          backgroundColor:'rgba(26,32,53,.96)',titleColor:'#fff',bodyColor:'#8899bb',
+          borderColor:'#e2e6ed',borderWidth:1,
+          callbacks:{label:c=>`${c.dataset.label}: $${c.parsed.y.toFixed(2)}`}
         }
       },
       scales:{
-        x:{grid:{color:'rgba(38,48,72,.4)'},ticks:{color:'#3d4f70',font:{size:8},maxTicksLimit:10}},
-        y:{grid:{color:'rgba(38,48,72,.4)'},ticks:{color:'#3d4f70',font:{size:9},
-          callback:v=>'$'+v.toFixed(0)},position:'right',}
+        x:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#a0adc0',font:{size:8},maxTicksLimit:10}},
+        y:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#a0adc0',font:{size:9},
+          callback:v=>'$'+v.toFixed(0)},position:'right'}
       }
     }
   });
 }
 
 // ═══════════════════════════════════
-// POPULATE ANALYSIS TAB
+// VCP TAB
 // ═══════════════════════════════════
-const TT_INFO={
-  ma200:{t:'MA200 — الاتجاه الكبير',b:'السعر فوق MA200 يعني السهم في Stage 2 — مرحلة الصعود التي تُنتج أضخم الأرباح.'},
-  ma150:{t:'MA150 — الترتيب الذهبي',b:'التسلسل المثالي: السعر>MA50>MA150>MA200.'},
-  ma50cur:{t:'السعر > MA50',b:'السعر فوق المتوسط قصير الأمد — يؤكد الزخم الحديث.'},
-  ma50:{t:'MA50 > MA150',b:'الحركة الحديثة أقوى من المتوسط — إشارة زخم ممتازة.'},
-  ma150_200:{t:'MA150 > MA200',b:'تأكيد إضافي للترتيب الذهبي.'},
-  ma200up:{t:'MA200 صاعد',b:'يقضي على الأسهم التي صعدت حديثاً بعد انهيار طويل.'},
-  hi25:{t:'ضمن 25% من القمة',b:'السهم قريب من قمته — يعني قوة نسبية حقيقية.'},
-  lo30:{t:'30%+ فوق القاع',b:'ارتفاع 30%+ من القاع يعني بدء التراكم المؤسسي.'},
-};
+function buildVCP(d){
+  // VCP visual
+  const c1h=70, c2h=Math.round(70*.58), c3h=Math.round(70*.3);
+  const dep=d.baseDepth||8;
+  document.getElementById('vcpVisual').innerHTML=`
+    <div class="vcp-bar" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.65),rgba(249,115,22,.15));border:1px solid rgba(249,115,22,.35)">
+      <div class="vcp-bar-pct">${dep.toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:#f97316">C1</div>
+    </div>
+    <div class="vcp-bar" style="height:${c2h}px;background:linear-gradient(180deg,rgba(246,166,9,.65),rgba(246,166,9,.15));border:1px solid rgba(246,166,9,.35)">
+      <div class="vcp-bar-pct">${(dep*.58).toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:#f6a609">C2</div>
+    </div>
+    <div class="vcp-bar" style="height:${c3h}px;background:linear-gradient(180deg,rgba(0,195,100,.65),rgba(0,195,100,.15));border:1px solid rgba(0,195,100,.35)">
+      <div class="vcp-bar-pct">${(dep*.3).toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:var(--green)">C3 🚀</div>
+    </div>
+    <div class="vcp-pivot-line">
+      <div class="vcp-pivot-txt">Pivot 🎯</div>
+    </div>`;
 
-function populateUI(d){
-  if(currentTab==='chart')buildChart(d);
+  // Volume bars (last 20 bars)
+  const bars20=d.bars.slice(-20);
+  const avgVol=bars20.reduce((s,b)=>s+(b.v||0),0)/Math.max(1,bars20.length);
+  const maxVol=Math.max(...bars20.map(b=>b.v||1));
+  document.getElementById('volBars').innerHTML=bars20.map(b=>{
+    const h=Math.round((b.v||0)/maxVol*38);
+    const isLow=(b.v||0)<avgVol*.7;
+    const color=isLow?'rgba(6,182,212,.7)':'rgba(107,122,153,.4)';
+    return `<div class="vol-b" style="height:${Math.max(2,h)}px;background:${color}"></div>`;
+  }).join('');
 
-  const sc=d.sepaScore, scoreColor=sc>=80?'#00d26a':sc>=65?'#4d9fff':'#ffa726';
+  // Metrics
+  document.getElementById('vcp-depth').textContent=(d.baseDepth||0).toFixed(0)+'%';
+  document.getElementById('vcp-weeks').textContent=(d.baseLenWeeks||0)+' أسبوع';
+  document.getElementById('vcp-vol').textContent=(d.volPct||100).toFixed(0)+'%';
+
+  // Score
+  const vcpScore=Math.round((d.volDryup?30:0)+(d.isNR7?25:0)+(d.baseDepth>5&&d.baseDepth<30?20:0)+(d.baseLenWeeks>3?15:0)+(d.nearPivot?10:0));
+  document.getElementById('vcp-score').textContent=vcpScore+'/100';
+  document.getElementById('vcp-score').style.color=vcpScore>=70?'var(--green)':vcpScore>=50?'var(--blue)':'var(--amber)';
+
+  // Signals
+  const signals=[
+    {n:'NR7', on:d.isNR7, c:'var(--green)', bg:'rgba(0,195,100,.1)', txt:'أضيق نطاق خلال 7 شمعات'},
+    {n:'تجفيف الحجم', on:d.volDryup, c:'#06b6d4', bg:'rgba(6,182,212,.1)', txt:d.volPct+'% من المتوسط'},
+    {n:'قرب Pivot', on:d.nearPivot, c:'var(--red)', bg:'rgba(230,55,87,.1)', txt:'ضمن 4%'},
+    {n:'قاعدة صحية', on:d.baseDepth>4&&d.baseDepth<30, c:'var(--blue)', bg:'rgba(44,123,229,.1)', txt:'عمق '+d.baseDepth.toFixed(0)+'%'},
+  ];
+  document.getElementById('vcpSignals').innerHTML=signals.map(s=>
+    `<div class="pill" style="color:${s.on?s.c:'var(--main-txt3)'};background:${s.on?s.bg:'transparent'};border-color:${s.on?s.c+'50':'var(--main-border)'};opacity:${s.on?1:.5}">
+      <div class="pill-dot" style="background:${s.on?s.c:'var(--main-border)'}"></div>
+      ${s.n}${s.txt?' — '+s.txt:''}
+    </div>`).join('');
+
+  // Reading
+  const sc=d.sepaScore;
+  let reading='';
+  if(sc>=80&&d.nearPivot&&d.volDryup)
+    reading=`<strong style="color:var(--green)">إعداد VCP مثالي 🔥</strong><br>القاعدة مكتملة (${d.baseDepth.toFixed(0)}% عمق، ${d.baseLenWeeks||0} أسبوع)، الحجم جاف (${d.volPct}%)، السعر قرب نقطة الاختراق ($${d.pivot?.toFixed(2)||'—'}). انتظر شمعة اختراق بحجم 40%+ فوق المتوسط.`;
+  else if(sc>=65&&(d.volDryup||d.isNR7))
+    reading=`<strong style="color:var(--blue)">إعداد VCP جيد ⭐</strong><br>القاعدة في مرحلة الانضغاط. الحجم ${d.volDryup?'جاف — إشارة ممتازة':'طبيعي — انتظر مزيداً من الجفاف'}. ضع تنبيهاً عند $${d.pivot?.toFixed(2)||'—'}.`;
+  else
+    reading=`<strong style="color:var(--amber)">القاعدة لم تكتمل بعد ⏳</strong><br>انتظر: تجفيف الحجم، اقتراب السعر من $${d.pivot?.toFixed(2)||'—'}، وتأكيد NR7 أو نطاق ضيق.`;
+  document.getElementById('vcpReading').innerHTML=reading;
+}
+
+// ═══════════════════════════════════
+// PIVOT TAB
+// ═══════════════════════════════════
+function buildPivot(d){
+  const pivot=d.pivot||d.cur*1.03;
+  const stop=d.stop||d.cur*.93;
+  const t1=d.t1||pivot*1.2;
+  const t2=d.t2||pivot*1.25;
+  const dist=((pivot-d.cur)/d.cur*100);
+  const distTxt=dist<=0?'✅ فوق Pivot!':('+'+dist.toFixed(1)+'% للاختراق');
+  document.getElementById('pvt-dist').textContent=distTxt;
+  document.getElementById('pvt-dist').style.color=dist<=0?'var(--green)':'var(--blue)';
+
+  // Breakout visual
+  const range=pivot-stop;
+  const levels=[
+    {price:t2,   label:'هدف 2',color:'#7c5cfc',top:'8%'},
+    {price:t1,   label:'هدف 1',color:'#2c7be5',top:'22%'},
+    {price:pivot,label:'Pivot 🎯',color:'#00c364',top:'42%'},
+    {price:d.cur,label:'السعر الحالي',color:'#1a2035',top:'60%'},
+    {price:stop, label:'Stop Loss',color:'#e63757',top:'78%'},
+  ];
+  document.getElementById('breakoutVisual').innerHTML=levels.map(l=>
+    `<div class="bov-price-line" style="top:${l.top}">
+      <div class="bov-label" style="color:${l.color}">${l.label}</div>
+      <div class="bov-line" style="border-color:${l.color}"></div>
+      <div class="bov-price-tag" style="background:${l.color}15;color:${l.color};border:1px solid ${l.color}40">$${l.price.toFixed(2)}</div>
+    </div>`).join('');
+
+  // Zone bar marker
+  const zoneRange=pivot-stop;
+  const curPos=Math.max(0,Math.min(100,(d.cur-stop)/zoneRange*100));
+  document.getElementById('zoneBg').innerHTML='';
+  document.getElementById('zoneMarkerWrap').innerHTML=`
+    <div class="zone-marker" style="right:${100-curPos}%;background:#1a2035">
+      <div class="zone-marker-lbl" style="color:#1a2035;right:-20px">الآن</div>
+    </div>
+    <div class="zone-marker" style="right:0;background:var(--green)">
+      <div class="zone-marker-lbl" style="color:var(--green)">Pivot</div>
+    </div>`;
+
+  // Probability
+  const prob=d.prob||50;
+  const arcOffset=125.6*(1-prob/100);
+  const probEl=document.getElementById('probArc');
+  probEl.setAttribute('stroke-dashoffset',arcOffset.toFixed(1));
+  probEl.setAttribute('stroke',prob>=70?'#00c364':prob>=50?'#2c7be5':'#f6a609');
+  document.getElementById('pivProbNum').textContent=prob+'%';
+  document.getElementById('pivProbNum').style.color=prob>=70?'var(--green)':prob>=50?'var(--blue)':'var(--amber)';
+
+  // Timing
+  document.getElementById('pivTiming').textContent=d.timing||'1–3 أسابيع';
+  const timingFactors=[
+    d.isNR7&&{n:'NR7 — ضغط متقدم',c:'var(--green)'},
+    d.volDryup&&{n:'حجم جاف',c:'#06b6d4'},
+    d.nearPivot&&{n:'قرب Pivot',c:'var(--red)'},
+    d.ttPass>=7&&{n:'TT '+d.ttPass+'/8',c:'var(--blue)'},
+  ].filter(Boolean);
+  document.getElementById('pivTimingPills').innerHTML=timingFactors.map(f=>
+    `<div class="pill" style="color:${f.c};background:${f.c}15;border-color:${f.c}40;font-size:10px">
+      <div class="pill-dot" style="background:${f.c}"></div>${f.n}</div>`).join('');
+
+  // Checklist
+  const checks=[
+    {done:d.nearPivot, t:'السعر قرب Pivot', s:'ضمن 4% من $'+pivot.toFixed(2), c:'var(--green)'},
+    {done:d.volDryup,  t:'تجفيف الحجم',    s:d.volPct+'% من المتوسط — أقل من 70% = جيد', c:'#06b6d4'},
+    {done:d.isNR7,     t:'NR7 — أضيق نطاق', s:'7 شمعات الأخيرة أضيق — طاقة مضغوطة', c:'var(--blue)'},
+    {done:d.ttPass>=7, t:'Trend Template '+d.ttPass+'/8', s:'7+ شروط = إعداد مثالي', c:'var(--purple)'},
+    {done:d.rsRating>=80,t:'RS Rating '+d.rsRating, s:'فوق 80 = تفوق على 80% من السوق', c:'#f97316'},
+  ];
+  document.getElementById('breakoutChecklist').innerHTML=checks.map(c=>
+    `<div class="tl-item">
+      <div class="tl-dot" style="background:${c.done?c.c+'20':'var(--main-bg)'};color:${c.done?c.c:'var(--main-txt3)'};border-color:${c.done?c.c:'var(--main-border)'}">${c.done?'✓':'○'}</div>
+      <div class="tl-txt">
+        <div class="tl-title" style="color:${c.done?'var(--main-txt)':'var(--main-txt3)'}">${c.t}</div>
+        <div class="tl-sub">${c.s}</div>
+      </div>
+    </div>`).join('');
+
+  // Trade plan
+  const rr=d.rr||2;
+  const lossW=Math.round(100/(1+rr)); const gainW=100-lossW;
+  document.getElementById('pvt-rr').textContent='R:R  1:'+rr;
+  document.getElementById('pvt-rr-lbl').textContent='ربح محتمل ~'+Math.round(rr*7)+'%';
+  document.getElementById('tradePlan').innerHTML=`
+    <div class="tp-card" style="border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.05)">
+      <div class="tp-lbl" style="color:var(--green)">🎯 الدخول</div>
+      <div class="tp-val" style="color:var(--green)">$${pivot.toFixed(2)}</div>
+      <div class="tp-sub">عند كسر Pivot بحجم</div>
+    </div>
+    <div class="tp-card" style="border-color:rgba(230,55,87,.25);background:rgba(230,55,87,.05)">
+      <div class="tp-lbl" style="color:var(--red)">🛑 Stop Loss</div>
+      <div class="tp-val" style="color:var(--red)">$${stop.toFixed(2)}</div>
+      <div class="tp-sub">خسارة -7%</div>
+    </div>
+    <div class="tp-card" style="border-color:rgba(44,123,229,.25);background:rgba(44,123,229,.05)">
+      <div class="tp-lbl" style="color:var(--blue)">✅ هدف 1</div>
+      <div class="tp-val" style="color:var(--blue)">$${t1.toFixed(2)}</div>
+      <div class="tp-sub">+20% — بيع نصف</div>
+    </div>
+    <div class="tp-card" style="border-color:rgba(124,92,252,.25);background:rgba(124,92,252,.05)">
+      <div class="tp-lbl" style="color:var(--purple)">🏆 هدف 2</div>
+      <div class="tp-val" style="color:var(--purple)">$${t2.toFixed(2)}</div>
+      <div class="tp-sub">+25% — بيع الباقي</div>
+    </div>`;
+  document.getElementById('rrBar').innerHTML=`
+    <div class="rr-loss" style="width:${lossW}%"></div>
+    <div class="rr-gain" style="width:${gainW}%"></div>`;
+}
+
+// ═══════════════════════════════════
+// ANALYSIS TAB
+// ═══════════════════════════════════
+function buildAnalysis(d){
+  const sc=d.sepaScore;
+  const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
   const circ=226.2, offset=circ-(sc/100)*circ;
   const arc=document.getElementById('scoreArc');
   arc.style.stroke=scoreColor; arc.setAttribute('stroke-dashoffset',offset.toFixed(1));
   document.getElementById('scNum').textContent=sc;
   document.getElementById('scNum').style.color=scoreColor;
-
   const actEl=document.getElementById('scAction');
-  actEl.textContent=d.action;
-  actEl.style.background=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
-  actEl.style.color=sc>=65?'#000':'#000';
-
-  const probColor=d.prob>=70?'var(--green)':d.prob>=50?'var(--blue)':'var(--amber)';
+  actEl.textContent=d.action||'راقب';
+  actEl.style.background=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
   document.getElementById('scProb').textContent=d.prob+'%';
-  document.getElementById('scProb').style.color=probColor;
-  document.getElementById('scTiming').textContent='⏱ '+d.timing;
+  document.getElementById('scProb').style.color=sc>=70?'var(--green)':sc>=50?'var(--blue)':'var(--amber)';
 
   // TT
-  const ttEl=document.getElementById('ttList'); ttEl.innerHTML='';
   document.getElementById('ttCount').textContent=d.ttPass+'/8';
-  d.tt.forEach(t=>{
-    const cell=document.createElement('div');
-    cell.className='tt-cell '+(t.pass?'p':'f');
-    cell.onclick=()=>{const fi=TT_INFO[t.key];if(fi)showD(fi.t,fi.b,t.pass?'var(--green)':'var(--red)',[t.key])};
-    cell.innerHTML=`<div class="tt-ico ${t.pass?'p':'f'}">${t.pass?'✓':'✗'}</div>
+  document.getElementById('ttList').innerHTML=d.tt.map(t=>
+    `<div class="tt-cell ${t.pass?'p':'f'}">
+      <div class="tt-ico ${t.pass?'p':'f'}">${t.pass?'✓':'✗'}</div>
       <span class="tt-name">${t.name}</span>
-      <span class="tt-val" style="color:${t.pass?'var(--green)':'var(--red)'}">${t.val}</span>`;
-    ttEl.appendChild(cell);
-  });
+      <span class="tt-val" style="color:${t.pass?'var(--green)':'var(--red)'}">${t.val}</span>
+    </div>`).join('');
 
   // Ratings
-  const ratEl=document.getElementById('ratList'); ratEl.innerHTML='';
-  [['RS Rating',d.rsRating],['EPS Rating',d.epsRating],['Composite',d.compRating]].forEach(([n,v])=>{
-    const col=v>=85?'var(--green)':v>=70?'var(--blue)':'var(--amber)';
-    ratEl.innerHTML+=`<div class="rat-row">
+  document.getElementById('ratList').innerHTML=[
+    ['RS Rating',d.rsRating],['EPS Rating',d.epsRating],['Composite',d.compRating]
+  ].map(([n,v])=>{
+    const c=v>=85?'var(--green)':v>=70?'var(--blue)':'var(--amber)';
+    return `<div class="rat-row">
       <span class="rat-name">${n}</span>
-      <div class="rat-track"><div class="rat-fill" style="width:${v}%;background:${col}"></div></div>
-      <span class="rat-num" style="color:${col}">${v}</span>
+      <div class="rat-track"><div class="rat-fill" style="width:${v}%;background:${c}"></div></div>
+      <span class="rat-num" style="color:${c}">${v}</span>
     </div>`;
-  });
-
-  // Signals
-  const sigs=[
-    {n:'NR7',v:d.isNR7?'نشط ✓':'غير نشط',on:d.isNR7,c:'var(--green)',e:'أضيق نطاق خلال 7 شمعات — طاقة مضغوطة على وشك الانفجار'},
-    {n:'تجفيف الحجم',v:d.volPct+'%',on:d.volDryup,c:'var(--cyan)',e:'حجم أقل من 70% من المتوسط — ضغط البيع انتهى'},
-    {n:'قرب Pivot',v:d.nearPivot?'ضمن 4% ✓':'بعيد',on:d.nearPivot,c:'var(--red)',e:'السعر ضمن 4% من نقطة الاختراق'},
-    {n:'RS Rating',v:d.rsRating,on:d.rsRating>=80,c:'var(--purple)',e:'RS فوق 80 = تفوق على 80% من السوق'},
-    {n:'TT مكتملة',v:d.ttPass+'/8',on:d.ttPass>=7,c:'var(--green)',e:'7-8 شروط مكتملة = إعداد ممتاز'},
-  ];
-  const sigEl=document.getElementById('sigList'); sigEl.innerHTML='';
-  sigs.forEach(s=>{
-    const tag=document.createElement('div');
-    tag.className='sig-tag '+(s.on?'on':'off');
-    if(s.on) tag.style.cssText=`background:${s.c}15;color:${s.c};border-color:${s.c}40;box-shadow:0 2px 10px ${s.c}20`;
-    else tag.style.cssText='opacity:.35';
-    tag.onclick=()=>showD(s.n,s.e,s.on?s.c:'var(--blue)',['Signal']);
-    tag.innerHTML=`<div class="sig-dot" style="background:${s.on?s.c:'var(--border)'}"></div>${s.n}: <strong>${s.v}</strong>`;
-    sigEl.appendChild(tag);
-  });
-
-  buildOppCards(d);
+  }).join('');
 }
 
 // ═══════════════════════════════════
-// OPPORTUNITY CARDS
-// ═══════════════════════════════════
-function buildOppCards(d){
-  const el=document.getElementById('oppCards');if(!el)return;
-  const sc=d.sepaScore, scoreColor=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
-  const lossW=Math.round(100/(1+(parseFloat(d.rr)||2))), gainW=100-lossW;
-  const readiness=[
-    {label:'جاهزية الإعداد',val:Math.round(d.ttPass/8*100),c:'var(--blue)'},
-    {label:'احتمال الاختراق',val:d.prob,c:'var(--green)'},
-    {label:'قوة RS',val:d.rsRating,c:'var(--purple)'},
-    {label:'تجفيف الحجم',val:d.volDryup?Math.round((1-d.volPct/100)*100):15,c:'var(--cyan)'},
-  ];
-  const c1h=50,c2h=Math.round(50*.6),c3h=Math.round(50*.3);
-  const scoreLabel=sc>=80?'فرصة ممتازة 🔥':sc>=65?'فرصة جيدة ⭐':sc>=50?'راقب وانتظر 👀':'غير جاهز ⏳';
-
-  el.innerHTML=`
-  <div class="opp" style="border-color:rgba(249,115,22,.35)">
-    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:rgba(249,115,22,.07)">
-      <span class="opp-emoji">🟠</span>
-      <div class="opp-hdr-info">
-        <div class="opp-hdr-t" style="color:#f97316">قاعدة VCP</div>
-        <div class="opp-hdr-s">عمق ${(d.baseDepth||0).toFixed(0)}% · ${d.baseLenWeeks||0} أسبوع</div>
-      </div><span class="opp-chev">▼</span>
-    </div>
-    <div class="opp-body">
-    <div class="opp-inner">
-      <div class="opp-sec-t">الانضغاطات VCP</div>
-      <div class="vcp-row">
-        <div class="vcp-b" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.7),rgba(249,115,22,.2));border:1px solid rgba(249,115,22,.4)">
-          <div class="vcp-pct">${(d.baseDepth||0).toFixed(0)}%</div><div class="vcp-lbl" style="color:#f97316">C1</div></div>
-        <div class="vcp-b" style="height:${c2h}px;background:linear-gradient(180deg,rgba(255,167,38,.7),rgba(255,167,38,.2));border:1px solid rgba(255,167,38,.4)">
-          <div class="vcp-pct">${((d.baseDepth||0)*.6).toFixed(0)}%</div><div class="vcp-lbl" style="color:var(--amber)">C2</div></div>
-        <div class="vcp-b" style="height:${c3h}px;background:linear-gradient(180deg,rgba(0,210,106,.7),rgba(0,210,106,.2));border:1px solid rgba(0,210,106,.4)">
-          <div class="vcp-pct">${((d.baseDepth||0)*.3).toFixed(0)}%</div><div class="vcp-lbl" style="color:var(--green)">C3 🚀</div></div>
-        <div style="flex:1;height:4px;background:rgba(0,210,106,.8);border-radius:2px;align-self:center;cursor:pointer">
-          <div style="text-align:center;font-size:7px;font-weight:800;color:var(--green);margin-top:9px">Pivot 🎯</div></div>
-      </div>
-    </div></div>
-  </div>
-
-  <div class="opp" style="border-color:rgba(77,159,255,.3)">
-    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:rgba(77,159,255,.06)">
-      <span class="opp-emoji">⚡</span>
-      <div class="opp-hdr-info">
-        <div class="opp-hdr-t" style="color:var(--blue)">التوقيت</div>
-        <div class="opp-hdr-s">${d.timing}</div>
-      </div><span class="opp-chev">▼</span>
-    </div>
-    <div class="opp-body">
-    <div class="opp-inner">
-      <div class="opp-sec-t">جاهزية الاختراق</div>
-      <div class="timing">
-        ${readiness.map(r=>`<div class="tim-row">
-          <div class="tim-lbl">${r.label}</div>
-          <div class="tim-track"><div class="tim-fill" style="width:${Math.min(100,r.val)}%;background:${r.c}"></div></div>
-          <div class="tim-num" style="color:${r.c}">${r.val}%</div>
-        </div>`).join('')}
-      </div>
-    </div></div>
-  </div>
-
-  <div class="opp" style="border-color:${sc>=80?'rgba(0,210,106,.35)':sc>=65?'rgba(77,159,255,.3)':'rgba(255,167,38,.25)'}">
-    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:${sc>=80?'rgba(0,210,106,.07)':sc>=65?'rgba(77,159,255,.06)':'rgba(255,167,38,.05)'}">
-      <span class="opp-emoji">${sc>=80?'🔥':sc>=65?'⭐':'👀'}</span>
-      <div class="opp-hdr-info">
-        <div class="opp-hdr-t" style="color:${scoreColor}">${scoreLabel}</div>
-        <div class="opp-hdr-s">SEPA ${sc}/100 · 1:${d.rr}</div>
-      </div><span class="opp-chev">▼</span>
-    </div>
-    <div class="opp-body">
-    <div class="opp-inner">
-      <div class="opp-sec-t">خطة التداول</div>
-      <div class="trade-grid">
-        <div class="tc" style="border-color:rgba(0,210,106,.25);background:rgba(0,210,106,.06)">
-          <div class="tc-lbl" style="color:var(--green)">🎯 نقطة الدخول</div>
-          <div class="tc-val" style="color:var(--green)">$${d.pivot?.toFixed(2)||'—'}</div>
-          <div class="tc-sub">عند كسر Pivot</div>
-        </div>
-        <div class="tc" style="border-color:rgba(255,69,96,.2);background:rgba(255,69,96,.05)">
-          <div class="tc-lbl" style="color:var(--red)">🛑 وقف الخسارة</div>
-          <div class="tc-val" style="color:var(--red)">$${d.stop?.toFixed(2)||'—'}</div>
-          <div class="tc-sub">-7% من Pivot</div>
-        </div>
-        <div class="tc" style="border-color:rgba(77,159,255,.2);background:rgba(77,159,255,.05)">
-          <div class="tc-lbl" style="color:var(--blue)">✅ هدف 1</div>
-          <div class="tc-val" style="color:var(--blue)">$${d.t1?.toFixed(2)||'—'}</div>
-          <div class="tc-sub">+20%</div>
-        </div>
-        <div class="tc" style="border-color:rgba(0,229,255,.2);background:rgba(0,229,255,.05)">
-          <div class="tc-lbl" style="color:var(--cyan)">🏆 هدف 2</div>
-          <div class="tc-val" style="color:var(--cyan)">$${d.t2?.toFixed(2)||'—'}</div>
-          <div class="tc-sub">+25%</div>
-        </div>
-      </div>
-      <div class="rr-wrap">
-        <div class="rr-lbl"><span>نسبة المخاطرة / العائد</span><span style="color:var(--green)">1:${d.rr}</span></div>
-        <div class="rr-track">
-          <div class="rr-l" style="width:${lossW}%"></div>
-          <div class="rr-g" style="width:${gainW}%"></div>
-        </div>
-        <div style="display:flex;justify-content:space-between;font-size:9px;margin-top:3px">
-          <span style="color:var(--red)">خسارة 7%</span>
-          <span style="color:var(--green)">ربح ~${Math.round((parseFloat(d.rr)||2)*7)}%</span>
-        </div>
-      </div>
-      <div style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
-        <div class="opp-txt">
-          ${sc>=80&&d.nearPivot
-            ?`<strong>الإعداد ممتاز والسهم قرب نقطة الدخول.</strong> ضع أوردر شراء فوق $${d.pivot?.toFixed(2)}. إذا اخترق بحجم 40%+ — <em>ادخل.</em>`
-            :sc>=80
-            ?`<strong>الإعداد ممتاز.</strong> ضعه على المراقبة وانتظر اقترابه من $${d.pivot?.toFixed(2)}.`
-            :sc>=65
-            ?`<strong>إعداد جيد.</strong> راقب يومياً. ابحث عن: تجفيف + NR7 + قرب $${d.pivot?.toFixed(2)}.`
-            :`<strong>الإعداد لم يكتمل.</strong> انتظر 7+ شروط TT وقاعدة أوضح.`}
-        </div>
-      </div>
-    </div></div>
-  </div>`;
-}
-
-function toggleOpp(hdr){
-  const body=hdr.nextElementSibling;
-  const chev=hdr.querySelector('.opp-chev');
-  body.classList.toggle('o'); chev.classList.toggle('o');
-}
-
-// ═══════════════════════════════════
-// RULES
+// RULES TAB
 // ═══════════════════════════════════
 const RULES=[
-  {n:'1',t:'ادخل فقط في Confirmed Uptrend',e:'إذا كان السوق في توزيع أو تصحيح، فأفضل الأسهم ستنهار أيضاً.'},
-  {n:'2',t:'اشترِ القادة (RS>80) فقط',e:'السهم الذي يتفوق على السوق في الصعود سيتفوق عليه في الارتفاع.'},
-  {n:'3',t:'ادخل عند نقطة Pivot المحددة',e:'الدخول المبكر أو المتأخر يخرب نسبة المخاطرة كاملاً.'},
-  {n:'4',t:'وقف الخسارة 7–8% تحت Pivot',e:'"الخاسر يخسر ببطء والرابح يربح بسرعة" — مينرفيني.'},
-  {n:'5',t:'الحجم عند الاختراق 40%+ فوق المتوسط',e:'الاختراق بحجم ضعيف = فخ. الحجم العالي = المؤسسات تشتري.'},
-  {n:'6',t:'بيع تدريجي: نصف عند +20% ونصف عند +25%',e:'يضمن أخذ الأرباح مع السماح للرابحين بالاستمرار.'},
-  {n:'7',t:'لا تضاعف الخاسر — غلق فوري عند -7%',e:'قطع الخسائر سريعاً يضمن البقاء.'},
-  {n:'8',t:'الصبر فضيلة — 90% انتظار، 10% تداول',e:'مينرفيني ينتظر شهوراً للفرصة الصحيحة ثم يدخل بقوة.'},
+  {n:1,t:'ادخل فقط في Confirmed Uptrend',e:'إذا كان السوق في توزيع أو تصحيح، فأفضل الأسهم ستنهار أيضاً.'},
+  {n:2,t:'اشترِ القادة (RS>80) فقط',e:'السهم الذي يتفوق على السوق في الصعود سيتفوق عليه في الارتفاع.'},
+  {n:3,t:'ادخل عند نقطة Pivot المحددة',e:'الدخول المبكر أو المتأخر يخرب نسبة المخاطرة كاملاً.'},
+  {n:4,t:'وقف الخسارة 7–8% تحت Pivot',e:'"الخاسر يخسر ببطء والرابح يربح بسرعة" — مينرفيني.'},
+  {n:5,t:'الحجم عند الاختراق 40%+ فوق المتوسط',e:'الاختراق بحجم ضعيف = فخ. الحجم العالي = المؤسسات تشتري.'},
+  {n:6,t:'بيع تدريجي: نصف عند +20% ونصف عند +25%',e:'يضمن أخذ الأرباح مع السماح للرابحين بالاستمرار.'},
+  {n:7,t:'لا تضاعف الخاسر — غلق فوري عند -7%',e:'قطع الخسائر سريعاً يضمن البقاء.'},
+  {n:8,t:'الصبر فضيلة — 90% انتظار، 10% تداول',e:'مينرفيني ينتظر شهوراً للفرصة الصحيحة ثم يدخل بقوة.'},
 ];
-document.querySelector('#tab-rules').innerHTML=RULES.map(r=>`
+document.getElementById('tab-rules').innerHTML=RULES.map(r=>`
   <div class="rule-card">
     <div class="rule-num">${r.n}</div>
     <div>
@@ -1009,16 +1366,14 @@ function setTab(id,btn){
   currentTab=id;
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   btn?.classList.add('on');
-  document.getElementById('tab-chart').style.display=id==='chart'?'flex':'none';
-  document.getElementById('tab-analysis').style.display=id==='analysis'?'flex':'none';
-  document.getElementById('tab-rules').style.display=id==='rules'?'flex':'none';
-  if(id==='chart'&&currentData) buildChart(currentData);
+  ['chart','vcp','pivot','analysis','rules'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display=t===id?'flex':'none';
+  });
+  if(currentData) renderCurrentTab(currentData);
 }
-function showD(title,body,color,tags){
+function showD(title,body){
   document.getElementById('fdT').textContent=title;
-  document.getElementById('fdT').style.color=color;
   document.getElementById('fdB').innerHTML=body;
-  document.getElementById('fdTags').innerHTML=tags.map(t=>`<span class="fd-tag">${t}</span>`).join('');
   document.getElementById('fdPop').style.display='block';
   document.getElementById('fdOv').style.display='block';
 }
