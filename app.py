@@ -123,6 +123,7 @@ def analyze_stock(sym, raw_data):
     tt = [
         {'name': 'السعر > MA200',    'pass': cur > m200,          'val': f'{(cur/m200-1)*100:.0f}%' if m200 else '—'},
         {'name': 'السعر > MA150',    'pass': cur > m150,          'val': f'{(cur/m150-1)*100:.0f}%' if m150 else '—'},
+        {'name': 'السعر > MA50',     'pass': cur > m50,           'val': f'{(cur/m50-1)*100:.0f}%' if m50 else '—'},
         {'name': 'MA50 > MA150',     'pass': m50 > m150,          'val': '+' if m50 > m150 else '-'},
         {'name': 'MA150 > MA200',    'pass': m150 > m200,         'val': '+' if m150 > m200 else '-'},
         {'name': 'MA200 صاعد',       'pass': ma200_rising,        'val': '✓' if ma200_rising else '✗'},
