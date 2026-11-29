@@ -867,15 +867,32 @@ function stopScan(){
 function apiToUI(d){
   const bars=(d.bars_60||[]).map(b=>({t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}));
   const cur=d.cur,m50=d.m50,m150=d.m150,m200=d.m200,hi52=d.hi52,lo52=d.lo52;
+  // Minervini Trend Template — 8 شروط دقيقة (Trade Like a Stock Market Wizard, Ch.5 p.79)
   const tt=d.tt||[
-    {name:'السعر > MA200',pass:cur>m200,val:m200?((cur/m200-1)*100).toFixed(0)+'%':'—',key:'ma200'},
-    {name:'السعر > MA150',pass:cur>m150,val:m150?((cur/m150-1)*100).toFixed(0)+'%':'—',key:'ma150'},
-    {name:'السعر > MA50', pass:cur>m50, val:m50?((cur/m50-1)*100).toFixed(0)+'%':'—', key:'ma50cur'},
-    {name:'MA50 > MA150', pass:m50>m150,val:'+',key:'ma50'},
-    {name:'MA150 > MA200',pass:m150>m200,val:'+',key:'ma150_200'},
-    {name:'MA200 صاعد',  pass:!!d.ma200_rising,val:d.ma200_rising?'✓':'✗',key:'ma200up'},
-    {name:'ضمن 25% القمة',pass:hi52?cur>hi52*.75:true,val:hi52?((cur/hi52-1)*100).toFixed(0)+'%':'—',key:'hi25'},
-    {name:'30%+ فوق القاع',pass:lo52?cur>lo52*1.3:true,val:lo52?((cur/lo52-1)*100).toFixed(0)+'%':'—',key:'lo30'},
+    // TT1: السعر فوق MA150 وMA200 (نص الكتاب: "above both the 150-day and 200-day")
+    {name:'السعر > MA150 & MA200',pass:cur>m150&&cur>m200,
+     val:m200?((cur/m200-1)*100).toFixed(0)+'%':m150?((cur/m150-1)*100).toFixed(0)+'%':'—',key:'tt1'},
+    // TT2: MA150 فوق MA200
+    {name:'MA150 > MA200',pass:m150>m200,
+     val:m150&&m200?((m150/m200-1)*100).toFixed(1)+'%':'—',key:'tt2'},
+    // TT3: MA200 صاعد منذ شهر على الأقل (يفضل 4-5 أشهر)
+    {name:'MA200 صاعد ≥ 1 شهر',pass:!!d.ma200_rising,
+     val:d.ma200_rising?'✓ صاعد':'✗ راكد',key:'tt3'},
+    // TT4: MA50 فوق MA150 وMA200
+    {name:'MA50 > MA150 & MA200',pass:m50>m150&&m50>m200,
+     val:m50&&m150?((m50/m150-1)*100).toFixed(1)+'%':'—',key:'tt4'},
+    // TT5: السعر فوق MA50
+    {name:'السعر > MA50',pass:cur>m50,
+     val:m50?((cur/m50-1)*100).toFixed(0)+'%':'—',key:'tt5'},
+    // TT6: السعر 30%+ فوق قاع 52-أسبوع (أفضله 100-300% = تأكيد قوي)
+    {name:'30%+ فوق القاع السنوي',pass:lo52?cur>lo52*1.3:true,
+     val:lo52?((cur/lo52-1)*100).toFixed(0)+'%':'—',key:'tt6'},
+    // TT7: السعر داخل 25% من قمة 52-أسبوع (كلما أقرب للقمة أفضل)
+    {name:'ضمن 25% من القمة السنوية',pass:hi52?cur>hi52*.75:true,
+     val:hi52?((cur/hi52-1)*100).toFixed(0)+'%':'—',key:'tt7'},
+    // TT8: RS Rating لا تقل عن 70 (يفضل 80-90 للأفضل)
+    {name:'RS Rating ≥ 70',pass:(d.rs_rating||0)>=70,
+     val:(d.rs_rating||0).toString(),key:'tt8'},
   ];
   return {
     sym:d.sym,bars,
@@ -1256,7 +1273,7 @@ function buildPivot(d){
     {done:d.volDryup,  t:'تجفيف الحجم',    s:d.volPct+'% من المتوسط — أقل من 70% = جيد', c:'#06b6d4'},
     {done:d.isNR7,     t:'NR7 — أضيق نطاق', s:'7 شمعات الأخيرة أضيق — طاقة مضغوطة', c:'var(--blue)'},
     {done:d.ttPass>=7, t:'Trend Template '+d.ttPass+'/8', s:'7+ شروط = إعداد مثالي', c:'var(--purple)'},
-    {done:d.rsRating>=80,t:'RS Rating '+d.rsRating, s:'فوق 80 = تفوق على 80% من السوق', c:'#f97316'},
+    {done:d.rsRating>=70,t:'RS Rating '+d.rsRating, s:(d.rsRating>=80?'ممتاز (80+)':d.rsRating>=70?'مقبول (70-79)':'دون الحد')+' — الأفضل 80-90', c:'#f97316'},
   ];
   document.getElementById('breakoutChecklist').innerHTML=checks.map(c=>
     `<div class="tl-item">
@@ -1340,22 +1357,42 @@ function buildAnalysis(d){
 // ═══════════════════════════════════
 // RULES TAB
 // ═══════════════════════════════════
+// ═══════════════════════════════════════════════════════
+// قواعد SEPA من كتاب Trade Like a Stock Market Wizard
+// ═══════════════════════════════════════════════════════
 const RULES=[
-  {n:1,t:'ادخل فقط في Confirmed Uptrend',e:'إذا كان السوق في توزيع أو تصحيح، فأفضل الأسهم ستنهار أيضاً.'},
-  {n:2,t:'اشترِ القادة (RS>80) فقط',e:'السهم الذي يتفوق على السوق في الصعود سيتفوق عليه في الارتفاع.'},
-  {n:3,t:'ادخل عند نقطة Pivot المحددة',e:'الدخول المبكر أو المتأخر يخرب نسبة المخاطرة كاملاً.'},
-  {n:4,t:'وقف الخسارة 7–8% تحت Pivot',e:'"الخاسر يخسر ببطء والرابح يربح بسرعة" — مينرفيني.'},
-  {n:5,t:'الحجم عند الاختراق 40%+ فوق المتوسط',e:'الاختراق بحجم ضعيف = فخ. الحجم العالي = المؤسسات تشتري.'},
-  {n:6,t:'بيع تدريجي: نصف عند +20% ونصف عند +25%',e:'يضمن أخذ الأرباح مع السماح للرابحين بالاستمرار.'},
-  {n:7,t:'لا تضاعف الخاسر — غلق فوري عند -7%',e:'قطع الخسائر سريعاً يضمن البقاء.'},
-  {n:8,t:'الصبر فضيلة — 90% انتظار، 10% تداول',e:'مينرفيني ينتظر شهوراً للفرصة الصحيحة ثم يدخل بقوة.'},
+  {n:1,t:'Stage 2 — المرحلة الثانية فقط',
+   e:'مينرفيني: "virtually every superperformance stock made its big gain while in stage 2 of its price cycle." لا تشترِ في Stage 1 (ركود) أو Stage 3-4 (تراجع).',
+   sub:'TT: السعر > MA150 و MA200، MA200 صاعد.'},
+  {n:2,t:'RS Rating ≥ 70 (يفضل 80–90)',
+   e:'النص الحرفي من الكتاب: "no less than 70, and preferably in the 80s or 90s, which will generally be the case with the better selections."',
+   sub:'في الماسح: نحتسبها ≥ 70 للمرور، لكن الأفضل ≥ 80.'},
+  {n:3,t:'Trend Template — 8 شروط كاملة',
+   e:'يجب أن يحقق السهم الـ 8 شروط جميعها دون استثناء. أي سهم يفوّت شرطاً واحداً لا يُعتبر مرشحاً.',
+   sub:'TT1-5: موقع السعر من المتوسطات. TT6-7: مستوى السعر من القمة والقاع. TT8: RS Rating.'},
+  {n:4,t:'ادخل عند نقطة Pivot المحددة فقط',
+   e:'الـ Pivot هو نقطة اختراق حافة القاعدة. الدخول مبكراً = مخاطرة عالية. الدخول متأخراً = نسبة R:R سيئة. النقطة الصحيحة هي لحظة الاختراق.',
+   sub:'المقبول: داخل 5% فوق الـ Pivot. بعد 5%: السهم "extended" لا تطارده.'},
+  {n:5,t:'حجم الاختراق: 40–50% فوق المتوسط',
+   e:'النص من الكتاب: "volume is 40 to 50 percent or more above the average daily volume." الحجم العالي يثبت أن المؤسسات تشتري، وليس ضغطاً مؤقتاً.',
+   sub:'بدون حجم كافٍ = breakout وهمي. لا تدخل بحجم منخفض.'},
+  {n:6,t:'وقف الخسارة: 7–8% تحت سعر الشراء (Pivot)',
+   e:'النص الحرفي: "initial stop-loss of 7 to 8 percent below your purchase price." الوقف يُحسب من سعر الدخول (Pivot)، ليس من السعر الحالي.',
+   sub:'مثال: دخول عند $50 → وقف عند $46–$46.50. التزم به دائماً، بلا استثناء.'},
+  {n:7,t:'بيع تدريجي: نصف عند +20–25%',
+   e:'بيع 50% من المركز عند ربح 20-25% يؤمّن الأرباح ويترك مجالاً للربح الأكبر. الهدف النهائي 25%+.',
+   sub:'لا تنتظر "الضعف الأساسي" لتبيع — البيع يكون على القوة.'},
+  {n:8,t:'لا تضاعف الخاسر — اقطع خسائرك فوراً',
+   e:'مينرفيني: "I will never go long a stock that is trading below its declining 200-day moving average." إذا تجاوز الوقف فأغلق بلا تردد.',
+   sub:'90% انتظار، 10% تداول — الصبر هو السلاح الأقوى.'},
 ];
 document.getElementById('tab-rules').innerHTML=RULES.map(r=>`
   <div class="rule-card">
     <div class="rule-num">${r.n}</div>
-    <div>
+    <div style="flex:1">
       <div class="rule-t">${r.t}</div>
       <div class="rule-b">${r.e}</div>
+      ${r.sub?`<div style="margin-top:6px;padding:6px 10px;background:rgba(44,123,229,.07);border-radius:6px;border-right:3px solid #2c7be5;font-size:11px;color:#2c7be5;line-height:1.5">${r.sub}</div>`:''}
     </div>
   </div>`).join('');
 

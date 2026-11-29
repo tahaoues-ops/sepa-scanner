@@ -119,17 +119,36 @@ def analyze_stock(sym, raw_data):
     m200_1m = ma200[max(0, n - 22)] or m200
     ma200_rising = m200 > m200_1m * 1.001
 
-    # Trend Template — 8 شروط
+    # RS Rating — قبل Trend Template (يُستخدم في TT8)
+    change_1y = (cur / (closes[0] or cur) - 1) * 100
+    rs_rating  = min(99, max(1, round(50 + change_1y / 2.5)))
+
+    # Trend Template — 8 شروط دقيقة (Trade Like a Stock Market Wizard, Ch.5 p.79)
     tt = [
-        {'name': 'السعر > MA200',    'pass': cur > m200,          'val': f'{(cur/m200-1)*100:.0f}%' if m200 else '—'},
-        {'name': 'السعر > MA150',    'pass': cur > m150,          'val': f'{(cur/m150-1)*100:.0f}%' if m150 else '—'},
-        {'name': 'السعر > MA50',     'pass': cur > m50,           'val': f'{(cur/m50-1)*100:.0f}%' if m50 else '—'},
-        {'name': 'MA50 > MA150',     'pass': m50 > m150,          'val': '+' if m50 > m150 else '-'},
-        {'name': 'MA150 > MA200',    'pass': m150 > m200,         'val': '+' if m150 > m200 else '-'},
-        {'name': 'MA200 صاعد',       'pass': ma200_rising,        'val': '✓' if ma200_rising else '✗'},
-        {'name': 'ضمن 25% من القمة', 'pass': cur > hi52 * 0.75,  'val': f'{(cur/hi52-1)*100:.0f}%'},
-        {'name': '30%+ فوق القاع',   'pass': cur > lo52 * 1.3,   'val': f'{(cur/lo52-1)*100:.0f}%'},
-        {'name': 'RS Line عند قمة',  'pass': cur > closes[n//2] * 1.1, 'val': f'RS~{min(99, round(50+(cur/closes[0]-1)*30))}'},
+        # TT1: السعر فوق MA150 وMA200 (نص الكتاب: "above both the 150-day and 200-day")
+        {'name': 'السعر > MA150 & MA200', 'pass': cur > m150 and cur > m200,
+         'val': f'{(cur/m200-1)*100:.0f}%' if m200 else '—'},
+        # TT2: MA150 فوق MA200
+        {'name': 'MA150 > MA200',          'pass': m150 > m200,
+         'val': f'{(m150/m200-1)*100:.1f}%' if m200 else '—'},
+        # TT3: MA200 صاعد منذ شهر على الأقل (1 month minimum, prefer 4-5 months)
+        {'name': 'MA200 صاعد ≥ 1 شهر',    'pass': ma200_rising,
+         'val': '✓ صاعد' if ma200_rising else '✗ راكد'},
+        # TT4: MA50 فوق MA150 وMA200 (نص الكتاب: "above both the 150-day and 200-day")
+        {'name': 'MA50 > MA150 & MA200',   'pass': m50 > m150 and m50 > m200,
+         'val': f'{(m50/m150-1)*100:.1f}%' if m150 else '—'},
+        # TT5: السعر فوق MA50
+        {'name': 'السعر > MA50',           'pass': cur > m50,
+         'val': f'{(cur/m50-1)*100:.0f}%' if m50 else '—'},
+        # TT6: السعر 30%+ فوق قاع 52-أسبوع (نص الكتاب: "at least 30 percent above its 52-week low")
+        {'name': '30%+ فوق القاع السنوي', 'pass': cur > lo52 * 1.3,
+         'val': f'{(cur/lo52-1)*100:.0f}%'},
+        # TT7: السعر داخل 25% من قمة 52-أسبوع (نص الكتاب: "within at least 25 percent of its 52-week high")
+        {'name': 'ضمن 25% من القمة السنوية','pass': cur > hi52 * 0.75,
+         'val': f'{(cur/hi52-1)*100:.0f}%'},
+        # TT8: RS Rating ≥ 70 (نص الكتاب: "no less than 70, preferably in the 80s or 90s")
+        {'name': 'RS Rating ≥ 70',         'pass': rs_rating >= 70,
+         'val': str(rs_rating)},
     ]
     tt_pass = sum(1 for t in tt if t['pass'])
 
@@ -143,7 +162,7 @@ def analyze_stock(sym, raw_data):
     base_len_weeks = round((n - base_start) / 5)
 
     pivot = round(base_high * 1.001, 2)
-    stop  = round(pivot * 0.93, 2)
+    stop  = round(pivot * 0.92, 2)   # 8% — نص الكتاب: "7 to 8 percent below your purchase price"
     t1    = round(pivot * 1.20, 2)
     t2    = round(pivot * 1.25, 2)
     near_pivot = cur > pivot * 0.96
@@ -158,9 +177,7 @@ def analyze_stock(sym, raw_data):
     nr7_range = bars[-1]['h'] - bars[-1]['l']
     is_nr7 = len(ranges) >= 7 and nr7_range == min(ranges[-7:])
 
-    # RS Rating
-    change_1y = (cur / (closes[0] or cur) - 1) * 100
-    rs_rating  = min(99, max(1, round(50 + change_1y / 2.5)))
+    # تقييمات إضافية
     eps_rating = min(99, max(1, round(rs_rating * 0.88 + 10)))
     comp_rating = min(99, round(rs_rating * 0.5 + eps_rating * 0.5))
 
