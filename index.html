@@ -1193,7 +1193,7 @@ function buildVCP(d){
 // ═══════════════════════════════════
 function buildPivot(d){
   const pivot=d.pivot||d.cur*1.03;
-  const stop=d.stop||d.cur*.93;
+  const stop=d.stop||(pivot*.92); // 8% تحت Pivot (سعر الدخول)
   const t1=d.t1||pivot*1.2;
   const t2=d.t2||pivot*1.25;
   const dist=((pivot-d.cur)/d.cur*100);
@@ -1281,12 +1281,12 @@ function buildPivot(d){
     <div class="tp-card" style="border-color:rgba(230,55,87,.25);background:rgba(230,55,87,.05)">
       <div class="tp-lbl" style="color:var(--red)">🛑 Stop Loss</div>
       <div class="tp-val" style="color:var(--red)">$${stop.toFixed(2)}</div>
-      <div class="tp-sub">خسارة -7%</div>
+      <div class="tp-sub">-7% من سعر الشراء</div>
     </div>
     <div class="tp-card" style="border-color:rgba(44,123,229,.25);background:rgba(44,123,229,.05)">
       <div class="tp-lbl" style="color:var(--blue)">✅ هدف 1</div>
       <div class="tp-val" style="color:var(--blue)">$${t1.toFixed(2)}</div>
-      <div class="tp-sub">+20% — بيع نصف</div>
+      <div class="tp-sub">+20-25% — بيع نصف</div>
     </div>
     <div class="tp-card" style="border-color:rgba(124,92,252,.25);background:rgba(124,92,252,.05)">
       <div class="tp-lbl" style="color:var(--purple)">🏆 هدف 2</div>
