@@ -1,0 +1,1109 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SEPA Scanner · Minervini</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<style>
+:root{
+  --bg:#060b14;--surface:#0d1521;--panel:#0f1a28;--border:#1a2d42;
+  --accent:#3b82f6;--green:#10d9a0;--red:#f43f5e;--orange:#f97316;
+  --gold:#fbbf24;--purple:#a855f7;--cyan:#22d3ee;
+  --fg:#cde0f7;--fg2:#6b8daa;--fg3:#2a4155;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;font-size:12px;overflow:hidden}
+
+.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:50px 1fr 36px;height:100%}
+
+/* TOP BAR */
+.topbar{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;padding:0 14px}
+.tb-logo{font-size:14px;font-weight:700;color:var(--accent);font-family:'JetBrains Mono',monospace}
+.tb-sep{width:1px;height:20px;background:var(--border)}
+.scan-btn{display:flex;align-items:center;gap:6px;padding:6px 16px;
+  background:linear-gradient(135deg,#10d9a0,#059669);border:none;border-radius:6px;
+  color:#fff;font-size:12px;font-weight:700;cursor:pointer;transition:.2s;
+  box-shadow:0 2px 12px rgba(16,217,160,.3)}
+.scan-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(16,217,160,.4)}
+.scan-btn:disabled{background:var(--fg3);box-shadow:none;transform:none;cursor:not-allowed}
+.scan-btn .btn-icon{font-size:14px}
+.stop-btn{padding:6px 14px;background:rgba(244,63,94,.15);border:1px solid var(--red);
+  border-radius:6px;color:var(--red);font-size:11px;font-weight:700;cursor:pointer;display:none}
+.stop-btn:hover{background:rgba(244,63,94,.25)}
+.progress-wrap{flex:1;display:flex;flex-direction:column;gap:3px;max-width:320px}
+.progress-bar-bg{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--green));
+  border-radius:3px;width:0%;transition:width .3s}
+.progress-text{font-size:9px;color:var(--fg2);font-family:'JetBrains Mono',monospace}
+.list-sel{display:flex;gap:3px}
+.ls-btn{padding:3px 8px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--fg2);font-size:9px;cursor:pointer;transition:.2s}
+.ls-btn.active,.ls-btn:hover{background:rgba(59,130,246,.15);border-color:var(--accent);color:var(--accent)}
+.ticker-in-wrap{display:flex;align-items:center;gap:3px;background:#0d1b2e;
+  border:1px solid var(--border);border-radius:4px;padding:2px 6px;margin-left:auto}
+.ticker-in{background:transparent;border:none;color:#fff;font-family:'JetBrains Mono',monospace;
+  font-size:12px;font-weight:600;width:65px;text-transform:uppercase}
+.ticker-in:focus{outline:none}
+.analyze-btn{padding:3px 9px;background:var(--accent);border:none;border-radius:3px;
+  color:#fff;font-size:10px;cursor:pointer;font-weight:600}
+
+/* LEFT — scanner results */
+.left-panel{background:var(--panel);border-right:1px solid var(--border);
+  overflow:hidden;display:flex;flex-direction:column}
+.scanner-hdr{padding:6px 10px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between}
+.scanner-hdr-title{font-size:10px;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em}
+.scanner-count{font-size:9px;color:var(--accent);font-family:'JetBrains Mono',monospace}
+.scanner-filters{display:flex;gap:3px;padding:5px 8px;background:rgba(13,21,33,.5);
+  border-bottom:1px solid var(--border);flex-wrap:wrap}
+.sf-btn{padding:2px 7px;border:1px solid var(--border);border-radius:10px;
+  background:transparent;color:var(--fg2);font-size:9px;cursor:pointer;transition:.15s}
+.sf-btn.active{background:rgba(16,217,160,.12);border-color:var(--green);color:var(--green)}
+.scanner-list{flex:1;overflow-y:auto}
+.scan-idle{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;gap:10px;color:var(--fg3);text-align:center;padding:20px}
+.scan-idle-icon{font-size:36px}
+.scan-idle-title{font-size:11px;font-weight:700;color:var(--fg2)}
+.scan-idle-sub{font-size:9.5px;color:var(--fg3);line-height:1.6}
+.scan-row{display:flex;align-items:center;gap:0;padding:5px 8px;
+  border-bottom:1px solid rgba(26,45,66,.4);cursor:pointer;transition:.15s;position:relative}
+.scan-row:hover{background:rgba(59,130,246,.06)}
+.scan-row.selected{background:rgba(59,130,246,.1);border-left:2px solid var(--accent)}
+.sr-rank{width:20px;font-size:9px;color:var(--fg3);font-family:'JetBrains Mono',monospace;flex-shrink:0}
+.sr-sym{width:52px;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#fff;flex-shrink:0}
+.sr-score{width:34px;text-align:center;flex-shrink:0}
+.sr-score-pill{display:inline-block;padding:1px 5px;border-radius:8px;font-size:9px;
+  font-weight:700;font-family:'JetBrains Mono',monospace}
+.sr-tt{width:30px;font-size:9px;text-align:center;flex-shrink:0}
+.sr-prob{width:34px;font-size:9px;text-align:right;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.sr-price{flex:1;font-size:9px;text-align:right;font-family:'JetBrains Mono',monospace}
+.sr-signal{position:absolute;right:5px;top:50%;transform:translateY(-50%);
+  font-size:8px;display:flex;gap:2px}
+.sig-dot{width:5px;height:5px;border-radius:50%}
+.sr-pivot-badge{font-size:7.5px;padding:1px 4px;border-radius:3px;
+  background:rgba(244,63,94,.15);color:var(--red);border:1px solid rgba(244,63,94,.3);
+  margin-left:2px;white-space:nowrap}
+
+/* RIGHT — detail view */
+.right-panel{overflow:hidden;display:flex;flex-direction:column}
+.detail-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border)}
+.dt{padding:8px 14px;font-size:10px;cursor:pointer;color:var(--fg2);border-bottom:2px solid transparent;transition:.2s}
+.dt.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:700}
+.detail-content{flex:1;overflow:hidden;display:flex;flex-direction:column}
+
+/* CHART TAB */
+.chart-area{flex:1;overflow:hidden;display:grid;grid-template-rows:1fr 180px;background:#020810}
+.three-wrap{position:relative;overflow:hidden}
+#c3d{display:block;width:100%;height:100%}
+.chart2d-panel{background:#070e1a;border-top:1px solid var(--border);position:relative}
+.c2d-hdr{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;
+  padding:3px 8px;background:rgba(7,14,26,.92);border-bottom:1px solid var(--border);z-index:5;font-size:9px}
+.c2d-title{font-weight:700;color:var(--accent)}
+.c2d-leg{display:flex;gap:7px;margin-left:auto}
+.leg-row{display:flex;align-items:center;gap:3px;font-size:8px;color:var(--fg2)}
+.leg-line{width:14px;height:2px;border-radius:1px}
+#chart2d{display:block;width:100%;height:100%;padding-top:20px}
+
+/* 3D OVERLAYS */
+.overlay-abs{position:absolute;inset:0;pointer-events:none}
+.legend-3d{position:absolute;bottom:7px;left:7px;display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.leg3d-row{display:flex;align-items:center;gap:4px;font-size:8px;color:var(--fg2)}
+.leg3d-box{width:11px;height:5px;border-radius:1px}
+.hover-tip{position:absolute;background:rgba(6,11,20,.97);border:1px solid var(--accent);
+  border-radius:6px;padding:5px 9px;font-size:9.5px;pointer-events:none;display:none;
+  min-width:140px;box-shadow:0 4px 20px rgba(0,0,0,.8);z-index:20}
+.ht-title{font-weight:700;font-size:10px;color:var(--accent);margin-bottom:3px}
+.ht-row{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
+.ht-k{color:var(--fg2)}.ht-v{font-family:'JetBrains Mono',monospace;font-weight:600}
+
+/* ANALYSIS TAB */
+.analysis-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.a-section{border-bottom:1px solid var(--border)}
+.a-hdr{padding:5px 12px;background:var(--surface);font-size:9px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;color:var(--fg3)}
+.tt-row{display:flex;align-items:center;gap:5px;padding:4px 12px;
+  border-bottom:1px solid rgba(26,45,66,.3);cursor:pointer}
+.tt-row:hover{background:rgba(255,255,255,.02)}
+.tt-icon{width:14px;height:14px;border-radius:3px;display:flex;align-items:center;
+  justify-content:center;font-size:9px;flex-shrink:0}
+.tt-pass{background:rgba(16,217,160,.12);border:1px solid var(--green);color:var(--green)}
+.tt-fail{background:rgba(244,63,94,.1);border:1px solid var(--red);color:var(--red)}
+.tt-name{flex:1;font-size:9.5px;color:var(--fg2)}
+.tt-val{font-size:9px;font-family:'JetBrains Mono',monospace;font-weight:600}
+.rat-row{display:flex;align-items:center;gap:6px;padding:3px 12px}
+.rat-name{width:72px;font-size:9.5px;color:var(--fg2)}
+.rat-bar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.rat-fill{height:100%;border-radius:2px;transition:width .6s}
+.rat-num{width:28px;text-align:right;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600}
+.sepa-badge{margin:6px 10px;border-radius:6px;padding:8px;text-align:center;
+  background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(16,217,160,.06));
+  border:1px solid rgba(59,130,246,.3)}
+.sb-num{font-size:32px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.sb-action{margin-top:3px;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:700;display:inline-block}
+.gauge-wrap{padding:6px 10px;display:flex;align-items:center;gap:10px}
+.gauge-svg{width:110px;height:62px;flex-shrink:0}
+.sig-row{display:flex;align-items:center;gap:5px;padding:3px 12px;
+  border-bottom:1px solid rgba(26,45,66,.3);cursor:pointer}
+.sig-row:hover{background:rgba(255,255,255,.02)}
+.sig-led{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sig-name{flex:1;font-size:9.5px;color:var(--fg2)}
+.sig-val{font-size:9px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.risk-tbl{width:100%;border-collapse:collapse}
+.risk-tbl td{padding:3px 12px;border-bottom:1px solid rgba(26,45,66,.3);font-size:10px}
+.risk-tbl td:first-child{color:var(--fg2)}
+.risk-tbl td:last-child{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600}
+.tr-block{padding:4px 12px;border-bottom:1px solid rgba(26,45,66,.2)}
+.tr-label{font-size:8px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
+.tr-text{font-size:9.5px;color:var(--fg2);line-height:1.6}
+
+/* Factor popup */
+.fd-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:29;display:none}
+.factor-detail{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:rgba(9,16,30,.99);border:1px solid var(--accent);border-radius:10px;
+  padding:14px 16px;max-width:420px;width:92%;z-index:30;display:none;
+  box-shadow:0 8px 50px rgba(0,0,0,.9)}
+.fd-close{position:absolute;top:8px;right:10px;cursor:pointer;color:var(--fg3);font-size:14px}
+.fd-title{font-size:13px;font-weight:700;margin-bottom:7px}
+.fd-body{font-size:10px;color:var(--fg2);line-height:1.75}
+.fd-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
+.fd-tag{padding:2px 8px;border-radius:10px;font-size:9px;font-weight:600;
+  background:rgba(59,130,246,.12);color:var(--accent);border:1px solid rgba(59,130,246,.25)}
+
+/* STATUS */
+.statusbar{grid-column:1/-1;background:var(--surface);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;padding:0 12px;font-size:9px;color:var(--fg3)}
+.sb-led{width:6px;height:6px;border-radius:50%;margin-right:3px;flex-shrink:0}
+
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+</style>
+
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="tb-logo">SEPA·Scanner</span>
+  <div class="tb-sep"></div>
+  <div class="list-sel">
+    <button class="ls-btn active" onclick="setList('sp100',this)">S&P 100</button>
+    <button class="ls-btn" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
+    <button class="ls-btn" onclick="setList('leaders',this)">Leaders 30</button>
+  </div>
+  <div class="tb-sep"></div>
+  <button class="scan-btn" id="scanBtn" onclick="startScan()">
+    <span class="btn-icon">🔍</span> ابدأ المسح الذكي
+  </button>
+  <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
+  <div class="progress-wrap" id="progressWrap" style="display:none">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="progress-text" id="progressText">جاري المسح…</div>
+  </div>
+  <div class="tb-sep"></div>
+  <div class="scanner-filters" style="border:none;padding:0;background:none">
+    <button class="sf-btn active" onclick="setFilter('all',this)">الكل</button>
+    <button class="sf-btn" onclick="setFilter('buy',this)">BUY</button>
+    <button class="sf-btn" onclick="setFilter('near',this)">قرب Pivot</button>
+    <button class="sf-btn" onclick="setFilter('vcp',this)">VCP قوي</button>
+  </div>
+  <div class="ticker-in-wrap">
+    <input class="ticker-in" id="tickerIn" value="NVDA" maxlength="8" placeholder="رمز…"
+      onkeydown="if(event.key==='Enter')quickAnalyze()">
+    <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
+  </div>
+</div>
+
+<!-- LEFT PANEL — Scanner Results -->
+<aside class="left-panel">
+  <div class="scanner-hdr">
+    <span class="scanner-hdr-title">🏆 نتائج المسح</span>
+    <span class="scanner-count" id="scanCount">لم يبدأ</span>
+  </div>
+  <div class="scanner-list" id="scannerList">
+    <div class="scan-idle">
+      <div class="scan-idle-icon">🔭</div>
+      <div class="scan-idle-title">ماسح SEPA الذكي</div>
+      <div class="scan-idle-sub">
+        اضغط <strong style="color:var(--green)">ابدأ المسح الذكي</strong> ليفحص التطبيق<br>
+        الأسهم ويرتبها حسب شروط مينرفيني:<br><br>
+        ✓ Trend Template (8 شروط)<br>
+        ✓ VCP + تجفيف الحجم<br>
+        ✓ RS Rating عالٍ<br>
+        ✓ قرب نقطة الاختراق Pivot<br>
+        ✓ إشارات NR7 وما قبل الاختراق
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- RIGHT PANEL — Detail -->
+<main class="right-panel">
+  <div class="detail-tabs">
+    <div class="dt active" onclick="setTab('chart',this)">📈 الشارت</div>
+    <div class="dt" onclick="setTab('analysis',this)">📊 التحليل الكامل</div>
+    <div class="dt" onclick="setTab('rules',this)">📜 شروط مينرفيني</div>
+  </div>
+  <div class="detail-content">
+
+    <!-- CHART TAB -->
+    <div id="tab-chart" class="chart-area">
+      <div class="three-wrap" id="threeWrap">
+        <canvas id="c3d"></canvas>
+        <div class="overlay-abs">
+          <div class="legend-3d">
+            <div class="leg3d-row"><div class="leg3d-box" style="background:#f97316;border:1px solid #f97316"></div>قاعدة VCP</div>
+            <div class="leg3d-row"><div class="leg3d-box" style="background:#f43f5e"></div>Pivot</div>
+            <div class="leg3d-row"><div class="leg3d-box" style="background:#3b82f6"></div>MA50</div>
+            <div class="leg3d-row"><div class="leg3d-box" style="background:#fbbf24"></div>MA150</div>
+            <div class="leg3d-row"><div class="leg3d-box" style="background:#a855f7"></div>RS Line</div>
+          </div>
+          <div class="hover-tip" id="hoverTip">
+            <div class="ht-title" id="htTitle"></div>
+            <div id="htBody"></div>
+          </div>
+        </div>
+      </div>
+      <div class="chart2d-panel">
+        <div class="c2d-hdr">
+          <span class="c2d-title" id="c2dTitle">📈 اختر سهماً لعرض الشارت</span>
+          <div class="c2d-leg">
+            <div class="leg-row"><div class="leg-line" style="border:1px dashed #f97316;height:1px"></div>القاعدة</div>
+            <div class="leg-row"><div class="leg-line" style="background:#f43f5e"></div>Pivot</div>
+            <div class="leg-row"><div class="leg-line" style="background:#3b82f6"></div>MA50</div>
+          </div>
+        </div>
+        <canvas id="chart2d"></canvas>
+      </div>
+    </div>
+
+    <!-- ANALYSIS TAB -->
+    <div id="tab-analysis" class="analysis-scroll" style="display:none">
+      <div class="a-section">
+        <div class="a-hdr" id="aHdr">اختر سهماً من القائمة</div>
+        <div class="sepa-badge">
+          <div class="sb-num" id="sepaNum" style="color:var(--green)">—</div>
+          <div style="font-size:8.5px;color:var(--fg2);text-transform:uppercase;letter-spacing:.1em;margin-top:2px">SEPA Score</div>
+          <div class="sb-action" id="sepaAction" style="color:var(--green)">—</div>
+        </div>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 110 62">
+            <path d="M8,56 A47,47 0 0,1 102,56" fill="none" stroke="#1a2d42" stroke-width="9" stroke-linecap="round"/>
+            <path d="M8,56 A47,47 0 0,1 102,56" fill="none" stroke="url(#gg2)" stroke-width="9" stroke-linecap="round"
+                  stroke-dasharray="148" stroke-dashoffset="22" id="gaugeArc"/>
+            <defs><linearGradient id="gg2" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#f43f5e"/><stop offset="40%" stop-color="#fbbf24"/>
+              <stop offset="100%" stop-color="#10d9a0"/>
+            </linearGradient></defs>
+          </svg>
+          <div>
+            <div style="font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace" id="probPct">—%</div>
+            <div style="font-size:9px;color:var(--fg2)">احتمالية الاختراق</div>
+            <div style="font-size:10px;font-weight:700;color:var(--gold);margin-top:3px" id="timingEst">⏱ —</div>
+          </div>
+        </div>
+      </div>
+      <div class="a-section">
+        <div class="a-hdr">📐 Trend Template (8/8)</div>
+        <div id="ttList"></div>
+      </div>
+      <div class="a-section">
+        <div class="a-hdr">⭐ IBD Ratings</div>
+        <div id="ratList"></div>
+      </div>
+      <div class="a-section">
+        <div class="a-hdr">⚡ إشارات ما قبل الاختراق</div>
+        <div id="sigList"></div>
+      </div>
+      <div class="a-section">
+        <div class="a-hdr">🔍 أسباب التوقيت</div>
+        <div id="timingReasons"></div>
+      </div>
+      <div class="a-section">
+        <div class="a-hdr">⚖️ الدخول وإدارة المخاطر</div>
+        <table class="risk-tbl">
+          <tr><td>Pivot (الدخول)</td><td id="re-entry" style="color:var(--red)">—</td></tr>
+          <tr><td>وقف الخسارة</td><td id="re-stop" style="color:var(--red)">—</td></tr>
+          <tr><td>هدف 1 (+20%)</td><td id="re-t1" style="color:var(--green)">—</td></tr>
+          <tr><td>هدف 2 (+25%)</td><td id="re-t2" style="color:var(--green)">—</td></tr>
+          <tr><td>نسبة عائد/مخاطرة</td><td id="re-rr" style="color:var(--gold)">—</td></tr>
+          <tr><td>حجم المركز</td><td id="re-pos" style="color:var(--cyan)">—</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- RULES TAB -->
+    <div id="tab-rules" class="analysis-scroll" style="display:none">
+      <div class="a-hdr">📜 شروط مينرفيني الثمانية للدخول</div>
+      <div id="rulesFull"></div>
+    </div>
+  </div>
+</main>
+
+<!-- STATUS -->
+<div class="statusbar">
+  <div style="display:flex;align-items:center"><div class="sb-led" id="mktLed" style="background:var(--green)"></div>Market: Confirmed Uptrend</div>
+  <div id="sb-scanned">تمت المسح: —</div>
+  <div id="sb-found">مؤهل: —</div>
+  <div id="sb-src" style="margin-left:auto">🐍 yfinance — بيانات حية مباشرة</div>
+  <div id="sb-time">—</div>
+</div>
+
+<!-- Factor popup -->
+<div class="fd-overlay" id="fdOverlay" onclick="closeDetail()"></div>
+<div class="factor-detail" id="factorDetail">
+  <div class="fd-close" onclick="closeDetail()">✕</div>
+  <div class="fd-title" id="fdTitle"></div>
+  <div class="fd-body" id="fdBody"></div>
+  <div class="fd-tags" id="fdTags"></div>
+</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// UNIVERSE — قوائم الأسهم للمسح
+// ═══════════════════════════════════════════════════════════
+const LISTS={
+  sp100:['AAPL','MSFT','NVDA','AMZN','META','GOOGL','TSLA','BRK.B','AVGO','JPM',
+    'V','MA','UNH','XOM','LLY','JNJ','PG','HD','MRK','ABBV','CVX','WMT','BAC',
+    'PEP','KO','COST','MCD','TMO','CSCO','ACN','ABT','NKE','QCOM','TXN','NEE',
+    'CRM','AMD','INTC','AMGN','HON','RTX','T','VZ','INTU','IBM','ORCL','GS',
+    'MDT','CAT','DE','UPS','ADBE','SPGI','CB','MO','DUK','SO','EL','ZTS',
+    'GILD','BKNG','AXP','CI','AON','MMC','BDX','ISRG','SYK','PLD','CRWD',
+    'AXON','PWR','DECK','LULU','MELI','SHOP','SNOW','DDOG','MNST','RBLX',
+    'CROX','CPRT','ODFL','WST','POOL','RCL','UBER','ABNB','TTD','NET','ZS',
+    'PANW','FTNT','OKTA','WDAY','NOW','VEEV','PAYC'],
+  nasdaq50:['NVDA','AAPL','MSFT','AMZN','META','GOOGL','TSLA','AVGO','COST','INTC',
+    'CSCO','ADBE','QCOM','AMD','TXN','INTU','ISRG','AMGN','MU','LRCX','KLAC',
+    'SNPS','CDNS','MRVL','CRWD','PANW','DDOG','SNOW','ZS','NET','WDAY','NOW',
+    'VEEV','TTD','UBER','ABNB','MELI','SHOP','DECK','LULU','MNST','RBLX',
+    'AXON','PWR','FTNT','OKTA','PAYC','CPRT','ODFL','POOL'],
+  leaders30:['NVDA','CRWD','AXON','PWR','DECK','LULU','MELI','SNOW','DDOG','ZS',
+    'PANW','NET','TTD','UBER','SHOP','MNST','RBLX','CPRT','ODFL','WDAY',
+    'NOW','VEEV','ISRG','AMGN','LRCX','KLAC','SNPS','MU','MRVL','FTNT'],
+};
+let activeList='sp100';
+let activeFilter='all';
+let currentTab='chart';
+let scanResults=[];
+let scanRunning=false;
+let scanAbort=false;
+let currentData=null;
+let chartInstance=null;
+
+// ═══════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════
+// DATA FETCH — مباشر من Python server (yfinance)
+// ═══════════════════════════════════════════════════════════
+// لا يوجد proxy — البيانات تأتي من localhost:5000 مباشرة
+
+// جلب البيانات من Python server مباشرة (yfinance — بيانات حية 100%)
+async function fetchData(sym){
+  try{
+    const r=await fetch(`/api/analyze/${sym}`);
+    if(!r.ok)throw new Error('server error');
+    const d=await r.json();
+    if(d.error)throw new Error(d.error);
+    // تحويل البيانات من API إلى نفس صيغة الـ bars المستخدمة في الواجهة
+    const bars=d.bars_60.map(b=>({
+      t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,up:b.c>=b.o
+    }));
+    return {bars,source:d.source,_preanalyzed:d};
+  }catch(e){
+    console.error('فشل جلب',sym,e);
+    return null;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// MINERVINI ANALYSIS ENGINE
+// ═══════════════════════════════════════════════════════════
+function ma(arr,p){
+  const out=new Array(arr.length).fill(null);
+  for(let i=p-1;i<arr.length;i++) out[i]=arr.slice(i-p+1,i+1).reduce((s,v)=>s+v,0)/p;
+  return out;
+}
+
+function analyzeStock(sym, rawData){
+  const {bars,source}=rawData;
+  const n=bars.length;
+  if(n<60)return null;
+
+  const closes=bars.map(b=>b.c);
+  const highs=bars.map(b=>b.h);
+  const lows=bars.map(b=>b.l);
+  const vols=bars.map(b=>b.v);
+
+  const ma50=ma(closes,Math.min(50,n));
+  const ma150=ma(closes,Math.min(150,n));
+  const ma200=ma(closes,Math.min(200,n));
+
+  const cur=closes[n-1];
+  const m50=ma50[n-1]||cur;
+  const m150=ma150[n-1]||cur;
+  const m200=ma200[n-1]||cur;
+  const hi52=Math.max(...highs);
+  const lo52=Math.min(...lows);
+  const vol50=vols.slice(-50).reduce((s,v)=>s+v,0)/Math.min(50,vols.length);
+
+  // MA200 rising check
+  const m200_1m=ma200[Math.max(0,n-22)]||m200;
+  const ma200Rising=m200>m200_1m*1.001;
+
+  // Trend Template 8 conditions
+  const tt=[
+    {name:'السعر > MA200',  pass:cur>m200,         val:m200?((cur/m200-1)*100).toFixed(0)+'%':'—', key:'ma200'},
+    {name:'السعر > MA150',  pass:cur>m150,         val:m150?((cur/m150-1)*100).toFixed(0)+'%':'—', key:'ma150'},
+    {name:'MA50 > MA150',   pass:m50>m150,         val:m50&&m150?'+':'-',                           key:'ma50'},
+    {name:'MA150 > MA200',  pass:m150>m200,        val:m150&&m200?'+':'-',                           key:'ma150_200'},
+    {name:'MA200 صاعد',    pass:ma200Rising,       val:ma200Rising?'✓':'✗',                         key:'ma200up'},
+    {name:'ضمن 25% من القمة',pass:cur>hi52*0.75,  val:((cur/hi52-1)*100).toFixed(0)+'%',           key:'hi25'},
+    {name:'30%+ فوق القاع', pass:cur>lo52*1.3,    val:((cur/lo52-1)*100).toFixed(0)+'%',           key:'lo30'},
+    {name:'خط RS عند قمة',  pass:cur>closes[Math.floor(n*0.5)]*1.1, val:'RS~'+Math.min(99,Math.round(50+(cur/closes[0]-1)*30)), key:'rs'},
+  ];
+  const ttPass=tt.filter(t=>t.pass).length;
+
+  // Base detection
+  const baseStart=Math.floor(n*0.72);
+  const baseBars=bars.slice(baseStart);
+  const baseHigh=Math.max(...baseBars.map(b=>b.h));
+  const baseLow=Math.min(...baseBars.map(b=>b.l));
+  const baseDepth=((baseHigh-baseLow)/baseHigh*100);
+  const baseLenWeeks=Math.round(baseBars.length/5);
+
+  // Pivot
+  const pivot=+(baseHigh*1.001).toFixed(2);
+  const stop=+(pivot*0.93).toFixed(2);
+  const t1=+(pivot*1.20).toFixed(2);
+  const t2=+(pivot*1.25).toFixed(2);
+  const nearPivot=cur>pivot*0.96; // within 4% of pivot
+
+  // Volume dryup
+  const recentVol=vols.slice(-5).reduce((s,v)=>s+v,0)/5;
+  const volPct=Math.round(recentVol/vol50*100);
+  const volDryup=volPct<70;
+
+  // NR7
+  const ranges=bars.slice(-10).map(b=>b.h-b.l);
+  const nr7Range=bars[n-1].h-bars[n-1].l;
+  const isNR7=nr7Range===Math.min(...ranges.slice(-7));
+
+  // RS rating
+  const change1y=(cur/(closes[0]||cur)-1)*100;
+  const rsRating=Math.min(99,Math.max(1,Math.round(50+change1y/2.5)));
+  const epsRating=Math.min(99,Math.max(1,Math.round(rsRating*0.88+10)));
+  const compRating=Math.min(99,Math.round((rsRating*0.5+epsRating*0.5)));
+
+  // SEPA Score (0-100)
+  const sepaScore=Math.round(
+    (ttPass/8)*35+
+    (rsRating/99)*22+
+    (volDryup?10:0)+
+    (isNR7?10:0)+
+    (baseDepth<30?8:baseDepth<40?4:0)+
+    (nearPivot?8:0)+
+    (ma200Rising?7:0)
+  );
+
+  // Pivot probability
+  const prob=Math.min(96,Math.max(20,Math.round(
+    (ttPass/8)*35+(rsRating/99)*20+(volDryup?18:0)+(isNR7?17:0)+(nearPivot?10:0)
+  )));
+
+  // Timing
+  let timing,timingReasons=[];
+  if(isNR7&&volDryup&&nearPivot&&prob>=78){
+    timing='أيام قليلة — وشيك!';
+    timingReasons=[
+      {l:'NR7 نشط + قرب Pivot',t:'الأضيق+الأقرب — الاختراق وشيك جداً'},
+      {l:'تجفيف الحجم '+volPct+'%',t:'جفاف كامل — البائعون نفدوا'},
+    ];
+  } else if(volDryup&&nearPivot){
+    timing='1–2 أسبوع';
+    timingReasons=[
+      {l:'قرب Pivot',t:'السعر ضمن 4% من نقطة الاختراق'},
+      {l:'حجم '+volPct+'%',t:'انخفاض الحجم يسبق الاختراق'},
+    ];
+  } else if(volDryup||isNR7){
+    timing='2–4 أسابيع';
+    timingReasons=[
+      {l:(isNR7?'NR7':'تجفيف ')+' '+volPct+'%',t:'إشارات تجفيف مبدئية — ترقب'},
+    ];
+  } else {
+    timing='4–8 أسابيع أو أكثر';
+    timingReasons=[{l:'القاعدة لم تكتمل',t:'ابتعد وانتظر إشارات التجفيف'}];
+  }
+
+  const action=sepaScore>=80?'BUY 50%':sepaScore>=65?'BUY 25%':ttPass<6?'تجنب':'راقب';
+  const actionColor=sepaScore>=80?'var(--green)':sepaScore>=65?'var(--accent)':'var(--gold)';
+  const posSize=sepaScore>=80?'50%':sepaScore>=65?'25%':'0%';
+  const rr=((t1-pivot)/(pivot-stop)).toFixed(1);
+
+  return {
+    sym,bars,closes,highs,lows,vols,source,
+    cur,m50,m150,m200,hi52,lo52,vol50,
+    ma50,ma150,ma200,
+    tt,ttPass,pivot,stop,t1,t2,
+    baseStart,baseHigh,baseLow,baseDepth,baseLenWeeks,
+    volPct,volDryup,isNR7,nearPivot,
+    rsRating,epsRating,compRating,
+    sepaScore,prob,timing,timingReasons,
+    action,actionColor,posSize,rr,
+    change1y,
+  };
+}
+
+// ═══════════════════════════════════════════════════════════
+// SCANNER LOOP
+// ═══════════════════════════════════════════════════════════
+let scanQueue=[];
+function setList(id,btn){
+  activeList=id;
+  document.querySelectorAll('.ls-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+}
+
+function setFilter(id,btn){
+  activeFilter=id;
+  document.querySelectorAll('.sf-btn').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  renderList();
+}
+
+async function startScan(){
+  if(scanRunning)return;
+  scanRunning=true;scanAbort=false;
+  scanResults=[];
+  document.getElementById('scanBtn').disabled=true;
+  document.getElementById('stopBtn').style.display='block';
+  document.getElementById('progressWrap').style.display='flex';
+  document.getElementById('scannerList').innerHTML='';
+  document.getElementById('scanCount').textContent='جاري…';
+  document.getElementById('progressText').textContent='جاري جلب البيانات من السوق عبر yfinance…';
+  document.getElementById('progressFill').style.width='10%';
+
+  try{
+    // استدعاء API المحلي — Python يمسح كل الأسهم بيانياً بدون CORS
+    const r=await fetch(`/api/scan?list=${activeList}`);
+    if(!r.ok)throw new Error('تعذّر الاتصال بـ Python server — تأكد من تشغيله');
+    document.getElementById('progressFill').style.width='80%';
+    const results=await r.json();
+    document.getElementById('progressFill').style.width='100%';
+
+    // تحويل نتائج API إلى صيغة الواجهة
+    scanResults=results.map(d=>apiResultToUIData(d));
+    document.getElementById('sb-found').textContent='مؤهل: '+scanResults.length;
+    document.getElementById('sb-scanned').textContent='تمت المسح: '+scanResults.length+' سهم';
+    renderList();
+  }catch(e){
+    document.getElementById('scanCount').textContent='⚠ خطأ: '+e.message;
+    console.error(e);
+  }
+
+  scanRunning=false;scanAbort=false;
+  document.getElementById('scanBtn').disabled=false;
+  document.getElementById('stopBtn').style.display='none';
+  document.getElementById('progressWrap').style.display='none';
+  document.getElementById('progressText').textContent='';
+  document.getElementById('scanCount').textContent=scanResults.length+' سهم مؤهل';
+  document.getElementById('sb-time').textContent='آخر مسح: '+new Date().toLocaleTimeString('ar');
+  document.getElementById('sb-src').textContent='🐍 yfinance — بيانات حية';
+}
+
+// تحويل نتيجة API إلى صيغة كائن الـ UI الداخلي
+function apiResultToUIData(d){
+  const bars=(d.bars_60||[]).map(b=>({
+    t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,up:b.c>=b.o
+  }));
+  const closes=bars.map(b=>b.c);
+  const highs=bars.map(b=>b.h);
+  const lows=bars.map(b=>b.l);
+  const vols=bars.map(b=>b.v);
+  // إعادة بناء timingReasons بناءً على العلامات
+  let timing=d.timing||'—', timingReasons=[];
+  if(d.is_nr7&&d.vol_dryup&&d.near_pivot){
+    timingReasons=[
+      {l:'NR7 نشط + قرب Pivot',t:'الاختراق وشيك'},
+      {l:'تجفيف الحجم '+d.vol_pct+'%',t:'جفاف كامل'},
+    ];
+  } else if(d.vol_dryup&&d.near_pivot){
+    timingReasons=[{l:'قرب Pivot + تجفيف',t:'ضمن 4% من نقطة الاختراق'}];
+  } else if(d.vol_dryup||d.is_nr7){
+    timingReasons=[{l:'تجفيف '+(d.vol_pct||'—')+'%',t:'إشارات تجفيف مبدئية'}];
+  } else {
+    timingReasons=[{l:'القاعدة لم تكتمل',t:'ابتعد وانتظر'}];
+  }
+  const sc=d.sepa_score;
+  const actionColor=sc>=80?'var(--green)':sc>=65?'var(--accent)':'var(--gold)';
+  const posSize=sc>=80?'50%':sc>=65?'25%':'0%';
+  // إعادة بناء tt checklist
+  const cur=d.cur,m50=d.m50,m150=d.m150,m200=d.m200;
+  const hi52=d.hi52,lo52=d.lo52;
+  const tt=d.tt||[
+    {name:'السعر > MA200',  pass:cur>m200, val:m200?((cur/m200-1)*100).toFixed(0)+'%':'—', key:'ma200'},
+    {name:'السعر > MA150',  pass:cur>m150, val:m150?((cur/m150-1)*100).toFixed(0)+'%':'—', key:'ma150'},
+    {name:'MA50 > MA150',   pass:m50>m150, val:m50&&m150?'+':'-',                           key:'ma50'},
+    {name:'MA150 > MA200',  pass:m150>m200,val:m150&&m200?'+':'-',                          key:'ma150_200'},
+    {name:'MA200 صاعد',    pass:!!d.ma200_rising,val:d.ma200_rising?'✓':'✗',               key:'ma200up'},
+    {name:'ضمن 25% من القمة',pass:hi52?cur>hi52*0.75:true,val:hi52?((cur/hi52-1)*100).toFixed(0)+'%':'—',key:'hi25'},
+    {name:'30%+ فوق القاع', pass:lo52?cur>lo52*1.3:true, val:lo52?((cur/lo52-1)*100).toFixed(0)+'%':'—',key:'lo30'},
+    {name:'خط RS عند قمة',  pass:d.rs_rating>=80,        val:'RS~'+d.rs_rating,             key:'rs'},
+  ];
+  return {
+    sym:d.sym, bars, closes, highs, lows, vols, source:d.source,
+    cur, m50, m150, m200, hi52, lo52, vol50:0,
+    ma50:d.ma50||[], ma150:d.ma150||[], ma200:d.ma200||[],
+    tt, ttPass:d.tt_pass,
+    pivot:d.pivot, stop:d.stop, t1:d.t1, t2:d.t2,
+    baseStart:d.base_start_idx||0,
+    baseHigh:d.base_high||d.pivot, baseLow:d.base_low||d.stop,
+    baseDepth:d.base_depth||0, baseLenWeeks:d.base_len_weeks||0,
+    volPct:d.vol_pct, volDryup:d.vol_dryup,
+    isNR7:d.is_nr7, nearPivot:d.near_pivot,
+    rsRating:d.rs_rating, epsRating:d.eps_rating, compRating:d.comp_rating,
+    sepaScore:d.sepa_score, prob:d.prob, timing, timingReasons,
+    action:d.action, actionColor, posSize,
+    rr:d.rr, change1y:d.change_1y||0,
+  };
+}
+
+function stopScan(){
+  scanAbort=true;
+  document.getElementById('stopBtn').style.display='none';
+  document.getElementById('progressWrap').style.display='none';
+  document.getElementById('scanBtn').disabled=false;
+}
+
+function filterResults(results){
+  switch(activeFilter){
+    case 'buy': return results.filter(d=>d.sepaScore>=65);
+    case 'near': return results.filter(d=>d.nearPivot);
+    case 'vcp': return results.filter(d=>d.volDryup||d.isNR7);
+    default: return results;
+  }
+}
+
+let selectedSym=null;
+function renderList(){
+  const list=document.getElementById('scannerList');
+  const filtered=filterResults(scanResults);
+  if(!filtered.length){list.innerHTML='<div class="scan-idle"><div>لا نتائج — جرّب فلتراً مختلفاً</div></div>';return;}
+
+  list.innerHTML=filtered.map((d,i)=>{
+    const scoreCol=d.sepaScore>=80?'var(--green)':d.sepaScore>=65?'var(--accent)':'var(--gold)';
+    const bg=d.sepaScore>=80?'rgba(16,217,160,.12)':d.sepaScore>=65?'rgba(59,130,246,.1)':'rgba(251,191,36,.1)';
+    const sigDots=[
+      d.isNR7?`<div class="sig-dot" style="background:var(--green)" title="NR7"></div>`:'',
+      d.volDryup?`<div class="sig-dot" style="background:var(--cyan)" title="تجفيف الحجم"></div>`:'',
+      d.nearPivot?`<div class="sig-dot" style="background:var(--red)" title="قرب Pivot"></div>`:'',
+    ].join('');
+    const pivBadge=d.nearPivot?`<span class="sr-pivot-badge">≈Pivot</span>`:'';
+    return `<div class="scan-row${selectedSym===d.sym?' selected':''}" onclick="selectStock('${d.sym}')">
+      <span class="sr-rank">${i+1}</span>
+      <span class="sr-sym">${d.sym}</span>
+      <span class="sr-score"><span class="sr-score-pill" style="background:${bg};color:${scoreCol}">${d.sepaScore}</span></span>
+      <span class="sr-tt" style="color:${d.ttPass>=7?'var(--green)':d.ttPass>=5?'var(--gold)':'var(--red)'}">${d.ttPass}/8</span>
+      <span class="sr-prob" style="color:${d.prob>=70?'var(--green)':'var(--gold)'}">${d.prob}%</span>
+      <span class="sr-price" title="آخر شمعة: ${d.bars[d.bars.length-1].t.toLocaleDateString('ar')}">$${d.cur.toFixed(1)}<span style="font-size:7px;color:${d.source.includes('⚠')?'var(--red)':'var(--fg3)'};margin-left:2px">${d.source.includes('⚠')?'⚠':d.source==='synthetic'?'~':d.bars[d.bars.length-1].t.toLocaleDateString('ar',{month:'numeric',day:'numeric'})}</span></span>
+      <span class="sr-signal">${sigDots}${pivBadge}</span>
+    </div>`;
+  }).join('');
+}
+
+async function selectStock(sym){
+  selectedSym=sym;
+  document.querySelectorAll('.scan-row').forEach(r=>r.classList.remove('selected'));
+  document.querySelectorAll('.scan-row').forEach(r=>{if(r.querySelector('.sr-sym')&&r.querySelector('.sr-sym').textContent===sym)r.classList.add('selected')});
+  let d=scanResults.find(r=>r.sym===sym);
+  if(!d){
+    // جلب من API إذا لم يكن في النتائج
+    document.getElementById('progressText').textContent='جاري تحليل '+sym+'…';
+    document.getElementById('progressWrap').style.display='flex';
+    try{
+      const r=await fetch('/api/analyze/'+sym);
+      const apiData=await r.json();
+      if(!apiData.error) d=apiResultToUIData(apiData);
+    }catch(e){}
+    document.getElementById('progressWrap').style.display='none';
+  }
+  if(d){currentData=d;populateUI(d);build3DChart(d);build2DChart(d);}
+}
+
+async function quickAnalyze(){
+  const sym=document.getElementById('tickerIn').value.trim().toUpperCase();
+  if(!sym)return;
+  document.getElementById('progressText').textContent='جاري تحليل '+sym+' عبر yfinance…';
+  document.getElementById('progressWrap').style.display='flex';
+  try{
+    const r=await fetch('/api/analyze/'+sym);
+    const apiData=await r.json();
+    if(apiData.error)throw new Error(apiData.error);
+    const d=apiResultToUIData(apiData);
+    currentData=d;
+    if(!scanResults.find(r=>r.sym===sym)){scanResults.unshift(d);renderList();}
+    selectedSym=sym;
+    populateUI(d);build3DChart(d);build2DChart(d);
+    document.getElementById('scanCount').textContent=scanResults.length+' نتيجة';
+  }catch(e){alert('فشل تحميل '+sym+': '+e.message);}
+  document.getElementById('progressWrap').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// UI POPULATION
+// ═══════════════════════════════════════════════════════════
+const TT_EXPLAIN={
+  ma200:{t:'MA200 — اتجاه كبير',b:'السعر فوق MA200 يعني السهم في Stage 2 — مرحلة الصعود التي تُنتج أضخم الأرباح.'},
+  ma150:{t:'MA150 — ترتيب ذهبي',b:'التسلسل المثالي: السعر>MA50>MA150>MA200. كل الأطر الزمنية تصعد معاً.'},
+  ma50:{t:'MA50>MA150 — زخم متسارع',b:'الحركة الحديثة أقوى من المتوسط — إشارة زخم ممتازة.'},
+  ma150_200:{t:'MA150>MA200',b:'تأكيد إضافي للترتيب الذهبي — جميع المتوسطات في ترتيب صحيح.'},
+  ma200up:{t:'MA200 صاعد منذ 12+ شهر',b:'يقضي على الأسهم التي صعدت حديثاً بعد انهيار طويل.'},
+  hi25:{t:'ضمن 25% من القمة السنوية',b:'السهم يجب أن يكون قريباً من قمته — يعني قوة نسبية حقيقية.'},
+  lo30:{t:'30%+ فوق القاع السنوي',b:'ارتفاع 30%+ من القاع يعني بدء التراكم المؤسسي.'},
+  rs:{t:'RS Line عند قمة تاريخية',b:'"RS يقود السعر" — مينرفيني. RS عند قمته أثناء القاعدة = ذهب.'},
+};
+const BASE_EXPLAIN=`🟠 منطقة القاعدة VCP
+
+القاعدة هي منطقة الراحة والتراكم المؤسسي. الذكاء المؤسسي يشتري ببطء وضغط البيع يتراجع. كل انضغاط (C1، C2، C3) أضيق من السابق والحجم ينخفض = "الهدوء قبل العاصفة".`;
+const PIVOT_EXPLAIN=`🔴 نقطة الاختراق Pivot
+
+أعلى سعر وصله السهم أثناء آخر مرحلة من القاعدة + 10 سنتات. فوقها لا يوجد بائعون عالقون. ادخل عند الكسر مع حجم 40%+ فوق المتوسط. وقف 7-8% تحته.`;
+
+function populateUI(d){
+  const lastDate=d.bars[d.bars.length-1].t.toLocaleDateString('ar',{year:'numeric',month:'long',day:'numeric'});
+  const freshWarn=d.source.includes('⚠')?'  ⚠ بيانات نموذجية':'';
+  document.getElementById('aHdr').textContent=`📊 ${d.sym} · $${d.cur.toFixed(2)} · ${d.source.replace('⚠','').toUpperCase()} · ${lastDate}${freshWarn}`;
+  document.getElementById('sepaNum').textContent=d.sepaScore;
+  document.getElementById('sepaNum').style.color=d.sepaScore>=80?'var(--green)':d.sepaScore>=65?'var(--accent)':'var(--gold)';
+  document.getElementById('sepaAction').textContent=d.action;
+  document.getElementById('sepaAction').style.color=d.actionColor;
+  document.getElementById('sepaAction').style.background=d.sepaScore>=80?'rgba(16,217,160,.12)':'rgba(59,130,246,.1)';
+
+  const pct=Math.min(148,d.prob/100*148);
+  document.getElementById('gaugeArc').setAttribute('stroke-dashoffset',(148-pct+22).toFixed(1));
+  document.getElementById('probPct').textContent=d.prob+'%';
+  document.getElementById('probPct').style.color=d.prob>=70?'var(--green)':d.prob>=50?'var(--accent)':'var(--gold)';
+  document.getElementById('timingEst').textContent='⏱ '+d.timing;
+
+  const ttEl=document.getElementById('ttList');ttEl.innerHTML='';
+  d.tt.forEach(t=>{
+    const row=document.createElement('div');row.className='tt-row';
+    row.onclick=()=>{const fi=TT_EXPLAIN[t.key];if(fi)showDetail(fi.b,fi.t,'var(--accent)',[t.key]);};
+    row.innerHTML=`<div class="tt-icon ${t.pass?'tt-pass':'tt-fail'}">${t.pass?'✓':'✗'}</div>
+      <span class="tt-name">${t.name}</span>
+      <span class="tt-val" style="color:${t.pass?'var(--green)':'var(--red)'}">${t.val}</span>`;
+    ttEl.appendChild(row);
+  });
+
+  const ratEl=document.getElementById('ratList');ratEl.innerHTML='';
+  [[`RS Rating`,d.rsRating],[`EPS Rating`,d.epsRating],[`Composite`,d.compRating]].forEach(([n,v])=>{
+    const col=v>=85?'var(--green)':v>=70?'var(--accent)':'var(--gold)';
+    ratEl.innerHTML+=`<div class="rat-row"><span class="rat-name">${n}</span>
+      <div class="rat-bar"><div class="rat-fill" style="width:${v}%;background:${col}"></div></div>
+      <span class="rat-num" style="color:${col}">${v}</span></div>`;
+  });
+
+  const sigs=[
+    {n:'NR7',v:d.isNR7?'نعم ✓':'لا',on:d.isNR7,c:'var(--green)',e:'أضيق نطاق خلال 7 شمعات — طاقة مضغوطة على وشك الانفجار'},
+    {n:'تجفيف الحجم',v:d.volPct+'%',on:d.volDryup,c:'var(--cyan)',e:'حجم أقل من 70% — جفاف ضغط البيع'},
+    {n:'قرب Pivot',v:d.nearPivot?`ضمن 4% ✓`:'بعيد',on:d.nearPivot,c:'var(--red)',e:'السعر ضمن 4% من نقطة الاختراق — الدخول قريب'},
+    {n:'RS Rating',v:d.rsRating,on:d.rsRating>=80,c:'var(--purple)',e:'RS فوق 80 = السهم يتفوق على 80% من السوق'},
+    {n:'TT مكتملة',v:d.ttPass+'/8',on:d.ttPass>=7,c:'var(--green)',e:'7-8 شروط مكتملة = إعداد ممتاز'},
+  ];
+  const sigEl=document.getElementById('sigList');sigEl.innerHTML='';
+  sigs.forEach(s=>{
+    const row=document.createElement('div');row.className='sig-row';
+    row.onclick=()=>showDetail(s.e,s.n,'var(--accent)',['Signal']);
+    row.innerHTML=`<div class="sig-led" style="background:${s.on?s.c:'var(--border)'}"></div>
+      <span class="sig-name">${s.n}</span>
+      <span class="sig-val" style="color:${s.on?s.c:'var(--fg3)'}">${s.v}</span>`;
+    sigEl.appendChild(row);
+  });
+
+  const trEl=document.getElementById('timingReasons');trEl.innerHTML='';
+  d.timingReasons.forEach(r=>{trEl.innerHTML+=`<div class="tr-block"><div class="tr-label">▸ ${r.l}</div><div class="tr-text">${r.t}</div></div>`;});
+
+  document.getElementById('re-entry').textContent='$'+d.pivot.toFixed(2);
+  document.getElementById('re-stop').textContent='$'+d.stop.toFixed(2);
+  document.getElementById('re-t1').textContent='$'+d.t1.toFixed(2);
+  document.getElementById('re-t2').textContent='$'+d.t2.toFixed(2);
+  document.getElementById('re-rr').textContent='1:'+d.rr;
+  document.getElementById('re-pos').textContent=d.posSize;
+
+  document.getElementById('c2dTitle').textContent=`📈 ${d.sym} — القاعدة 🟠 والـ Pivot 🔴 · $${d.pivot.toFixed(2)}`;
+}
+
+// RULES TAB
+const RULES=[
+  {n:'1',t:'ادخل فقط في Confirmed Uptrend — السوق هو الحكم الأول.',e:'إذا كان السوق في توزيع أو تصحيح، فأفضل الأسهم ستنهار أيضاً.'},
+  {n:'2',t:'اشترِ القادة (RS>80) فقط — السهم المتفوق هو من يرتفع أكثر.',e:'السهم الذي يتفوق على السوق في الصعود سيتفوق عليه في الارتفاع.'},
+  {n:'3',t:'ادخل عند نقطة Pivot المحددة — الدخول الدقيق يصنع الفرق.',e:'الدخول المبكر أو المتأخر يخرب نسبة المخاطرة كاملاً.'},
+  {n:'4',t:'وقف الخسارة 7–8% تحت Pivot — الخسارة الصغيرة تحمي رأس المال.',e:'مينرفيني: "الخاسر يخسر ببطء والرابح يربح بسرعة — هذا بالعكس من السوق."'},
+  {n:'5',t:'الحجم عند الاختراق 40%+ فوق المتوسط — التأكيد المؤسسي إلزامي.',e:'الاختراق بحجم ضعيف = فخ. الحجم العالي = المؤسسات تشتري.'},
+  {n:'6',t:'بيع تدريجي: نصف عند +20% ونصف عند +25% أو عند كسر MA50.',e:'يضمن أخذ الأرباح مع السماح للرابحين بالاستمرار.'},
+  {n:'7',t:'لا تضاعف الخاسر — السهم الذي خسر 7% يُغلق فوراً.',e:'القاعدة الأهم: قطع الخسائر سريعاً يضمن البقاء.'},
+  {n:'8',t:'الصبر فضيلة — 90% انتظار، 10% تداول.',e:'مينرفيني ينتظر شهوراً للفرصة الصحيحة ثم يدخل بقوة.'},
+];
+document.getElementById('rulesFull').innerHTML=RULES.map(r=>
+  `<div style="padding:8px 12px;border-bottom:1px solid var(--border)">
+    <div style="display:flex;gap:7px;align-items:flex-start">
+      <span style="color:var(--gold);font-weight:700;font-family:'JetBrains Mono',monospace;flex-shrink:0">${r.n}.</span>
+      <div><div style="font-size:10px;font-weight:600;color:var(--fg);margin-bottom:3px">${r.t}</div>
+      <div style="font-size:9.5px;color:var(--fg2);line-height:1.6">${r.e}</div></div>
+    </div></div>`).join('');
+
+// ═══════════════════════════════════════════════════════════
+// THREE.JS 3D CHART
+// ═══════════════════════════════════════════════════════════
+let scene,camera,renderer,animId;
+let isDragging=false,prevMouse={x:0,y:0},rotY=0.3,rotX=0.15,camDist=120;
+let chartObjects=[],clickables=[],pivotMeshRef=null;
+let raycaster,mouse3,animT=0;
+
+function initThree(){
+  const wrap=document.getElementById('threeWrap');
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x020810);
+  scene.fog=new THREE.FogExp2(0x020810,0.008);
+  camera=new THREE.PerspectiveCamera(45,W/H,0.1,2000);
+  renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c3d'),antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(W,H);
+  scene.add(new THREE.GridHelper(200,40,0x0d1521,0x0a1119));
+  scene.add(new THREE.AmbientLight(0x334466,0.8));
+  const dl=new THREE.DirectionalLight(0x88aaff,0.6);dl.position.set(50,100,50);scene.add(dl);
+  raycaster=new THREE.Raycaster();mouse3=new THREE.Vector2();
+  animate();
+  const cv=document.getElementById('c3d');
+  cv.addEventListener('mousedown',e=>{isDragging=true;prevMouse={x:e.clientX,y:e.clientY}});
+  cv.addEventListener('mousemove',e=>{
+    if(isDragging){rotY+=(e.clientX-prevMouse.x)*0.005;rotX+=(e.clientY-prevMouse.y)*0.005;
+      rotX=Math.max(-0.6,Math.min(0.6,rotX));prevMouse={x:e.clientX,y:e.clientY};}
+    updateHover(e);
+  });
+  cv.addEventListener('mouseup',e=>{isDragging=false;if(Math.abs(e.movementX)<3&&Math.abs(e.movementY)<3)handleClick3D(e);});
+  cv.addEventListener('wheel',e=>{camDist=Math.max(40,Math.min(280,camDist+e.deltaY*0.1));e.preventDefault();},{passive:false});
+  cv.addEventListener('mouseleave',()=>{isDragging=false;document.getElementById('hoverTip').style.display='none';});
+  window.addEventListener('resize',()=>{
+    const w=wrap.clientWidth,h=wrap.clientHeight;
+    camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
+  });
+}
+
+function animate(){
+  animId=requestAnimationFrame(animate);animT+=0.005;
+  if(!isDragging)rotY+=0.0007;
+  camera.position.x=Math.sin(rotY)*Math.cos(rotX)*camDist;
+  camera.position.y=Math.sin(rotX)*camDist+10;
+  camera.position.z=Math.cos(rotY)*Math.cos(rotX)*camDist;
+  camera.lookAt(0,0,0);
+  if(pivotMeshRef) pivotMeshRef.material.opacity=0.15+0.12*Math.sin(animT*2.5);
+  renderer.render(scene,camera);
+}
+
+function clearChart3D(){
+  chartObjects.forEach(o=>scene.remove(o));
+  chartObjects=[];clickables=[];pivotMeshRef=null;
+}
+
+function build3DChart(d){
+  clearChart3D();
+  if(!d)return;
+  const n=d.bars.length;
+  const pMin=Math.min(...d.lows)*0.95,pMax=Math.max(...d.highs)*1.03;
+  const CH=50,CW=180;
+  const toY=p=>(p-pMin)/(pMax-pMin)*CH-CH/2;
+  const toX=i=>(i/n)*CW-CW/2;
+  const add=m=>{scene.add(m);chartObjects.push(m);};
+  const addC=m=>{add(m);clickables.push(m);};
+
+  // Candles
+  d.bars.forEach((b,i)=>{
+    const col=b.up?0x10d9a0:0xf43f5e;
+    const mat=new THREE.MeshLambertMaterial({color:col});
+    const bodyH=Math.max(0.3,Math.abs(toY(b.c)-toY(b.o)));
+    const body=new THREE.Mesh(new THREE.BoxGeometry(CW/n*0.6,bodyH,CW/n*0.6),mat);
+    body.position.set(toX(i),(toY(b.o)+toY(b.c))/2,0);
+    body.userData={type:'candle',bar:b};addC(body);
+    const wick=new THREE.Mesh(new THREE.BoxGeometry(0.2,Math.max(0.1,toY(b.h)-toY(b.l)),0.2),mat);
+    wick.position.set(toX(i),(toY(b.h)+toY(b.l))/2,0);add(wick);
+  });
+
+  // MA lines
+  const drawMA=(maArr,col,z)=>{
+    const pts=[];
+    for(let i=0;i<n;i++){if(maArr[i])pts.push(new THREE.Vector3(toX(i),toY(maArr[i]),z));}
+    if(pts.length<2)return;
+    const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length,0.3,4,false);
+    add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:0.9})));
+  };
+  drawMA(d.ma50,0x3b82f6,1.5);drawMA(d.ma150,0xfbbf24,2.5);drawMA(d.ma200,0xf97316,3.5);
+
+  // Base region
+  const bx0=toX(d.baseStart),bx1=toX(n-1);
+  const by0=toY(d.baseLow),by1=toY(d.baseHigh);
+  const bW=bx1-bx0,bH=by1-by0;
+  const baseGeo=new THREE.BoxGeometry(bW,bH,4);
+  const baseMesh=new THREE.Mesh(baseGeo,new THREE.MeshLambertMaterial({color:0xf97316,transparent:true,opacity:0.07,side:THREE.DoubleSide}));
+  baseMesh.position.set((bx0+bx1)/2,(by0+by1)/2,7);
+  baseMesh.userData={type:'base'};addC(baseMesh);
+  const edgeLine=new THREE.LineSegments(new THREE.EdgesGeometry(baseGeo),new THREE.LineBasicMaterial({color:0xf97316,transparent:true,opacity:0.65}));
+  edgeLine.position.copy(baseMesh.position);add(edgeLine);
+
+  // VCP arcs
+  for(let arc=0;arc<3;arc++){
+    const s=d.baseStart+Math.floor((n-1-d.baseStart)/3*arc);
+    const e=d.baseStart+Math.floor((n-1-d.baseStart)/3*(arc+1));
+    const sb=d.bars.slice(s,e);if(!sb.length)continue;
+    const aH=Math.max(...sb.map(b=>b.h)),aL=Math.min(...sb.map(b=>b.l));
+    const r=(toY(aH)-toY(aL))*0.42;
+    const ell=new THREE.Mesh(new THREE.RingGeometry(r*0.9,r,32),
+      new THREE.MeshBasicMaterial({color:[0xf97316,0xfbbf24,0x10d9a0][arc],transparent:true,opacity:0.2+arc*0.08,side:THREE.DoubleSide}));
+    ell.position.set(toX(Math.floor((s+e)/2)),(toY(aH)+toY(aL))/2,8);add(ell);
+  }
+
+  // Pivot
+  const pivY=toY(d.pivot);
+  const pivGeo=new THREE.BoxGeometry(CW,0.5,8);
+  pivotMeshRef=new THREE.Mesh(pivGeo,new THREE.MeshLambertMaterial({color:0xf43f5e,transparent:true,opacity:0.25,emissive:0xf43f5e,emissiveIntensity:0.2}));
+  pivotMeshRef.position.set(0,pivY,4);
+  pivotMeshRef.userData={type:'pivot',price:d.pivot};addC(pivotMeshRef);
+  const pivEdge=new THREE.LineSegments(new THREE.EdgesGeometry(pivGeo),new THREE.LineBasicMaterial({color:0xf43f5e}));
+  pivEdge.position.copy(pivotMeshRef.position);add(pivEdge);
+
+  // Current price
+  const curMesh=new THREE.Mesh(new THREE.SphereGeometry(1.3,16,16),
+    new THREE.MeshLambertMaterial({color:0xfbbf24,emissive:0xfbbf24,emissiveIntensity:0.5}));
+  curMesh.position.set(toX(n-1),toY(d.cur),2);add(curMesh);
+
+  // Volume
+  const maxV=Math.max(...d.vols);
+  d.bars.forEach((b,i)=>{
+    const h=(b.v/maxV)*10+0.1;
+    add(new THREE.Mesh(new THREE.BoxGeometry(CW/n*0.6,h,CW/n*0.6),
+      new THREE.MeshLambertMaterial({color:b.up?0x1a5c40:0x5c1a26,transparent:true,opacity:0.75})));
+    chartObjects[chartObjects.length-1].position.set(toX(i),-CH/2-h/2-2,0);
+  });
+}
+
+function getHits(e){
+  const wrap=document.getElementById('threeWrap');
+  const rect=wrap.getBoundingClientRect();
+  mouse3.x=((e.clientX-rect.left)/wrap.clientWidth)*2-1;
+  mouse3.y=-((e.clientY-rect.top)/wrap.clientHeight)*2+1;
+  raycaster.setFromCamera(mouse3,camera);
+  return raycaster.intersectObjects(clickables);
+}
+function updateHover(e){
+  const hits=getHits(e);const tip=document.getElementById('hoverTip');
+  if(!hits.length){tip.style.display='none';return;}
+  const wrap=document.getElementById('threeWrap'),rect=wrap.getBoundingClientRect();
+  tip.style.left=(e.clientX-rect.left+14)+'px';tip.style.top=(e.clientY-rect.top-40)+'px';tip.style.display='block';
+  const d=hits[0].object.userData;
+  if(d.type==='candle'){
+    document.getElementById('htTitle').textContent='شمعة';
+    document.getElementById('htBody').innerHTML=`<div class="ht-row"><span class="ht-k">الإغلاق</span><span class="ht-v" style="color:${d.bar.up?'var(--green)':'var(--red)'}">$${d.bar.c.toFixed(2)}</span></div><div class="ht-row"><span class="ht-k">التاريخ</span><span class="ht-v">${d.bar.t.toLocaleDateString('ar')}</span></div>`;
+  } else if(d.type==='pivot'){
+    document.getElementById('htTitle').textContent='🔴 Pivot — نقطة الدخول';
+    document.getElementById('htBody').innerHTML=`<div class="ht-row"><span class="ht-k">السعر</span><span class="ht-v" style="color:var(--red)">$${d.price?.toFixed(2)}</span></div><div class="ht-row"><span class="ht-k">انقر للشرح</span><span class="ht-v">↓</span></div>`;
+  } else if(d.type==='base'){
+    document.getElementById('htTitle').textContent='🟠 قاعدة VCP';
+    document.getElementById('htBody').innerHTML=`<div class="ht-row"><span class="ht-k">انقر للشرح</span><span class="ht-v">↓</span></div>`;
+  }
+}
+function handleClick3D(e){
+  const hits=getHits(e);if(!hits.length)return;
+  const d=hits[0].object.userData;
+  if(d.type==='pivot') showDetail(PIVOT_EXPLAIN,'🔴 نقطة الاختراق','var(--red)',['Pivot','Volume 40%+','Stop 7%']);
+  else if(d.type==='base') showDetail(BASE_EXPLAIN,'🟠 قاعدة VCP','var(--orange)',['VCP','Accumulation']);
+}
+
+// ═══════════════════════════════════════════════════════════
+// 2D CHART
+// ═══════════════════════════════════════════════════════════
+function build2DChart(d){
+  if(chartInstance){chartInstance.destroy();chartInstance=null;}
+  if(!d)return;
+  const slice=d.bars.slice(-60);const n=slice.length;
+  const labels=slice.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
+  const closes=slice.map(b=>b.c);
+  const maSlice=(arr,p)=>{const full=d.bars.slice(-60-p);const mf=[];for(let i=p-1;i<full.length;i++)mf.push(full.slice(i-p+1,i+1).reduce((s,v)=>s+v.c,0)/p);return mf.slice(-n);};
+
+  const annotPlugin={id:'ann',afterDraw(chart){
+    const {ctx,chartArea:{left,right},scales:{x,y}}=chart;
+    const bxi=x.getPixelForValue(Math.max(0,n-Math.round((d.bars.length-d.baseStart)*n/d.bars.length)));
+    const bxe=x.getPixelForValue(n-1);
+    const byH=y.getPixelForValue(d.baseHigh),byL=y.getPixelForValue(d.baseLow);
+    ctx.save();
+    ctx.fillStyle='rgba(249,115,22,0.07)';ctx.fillRect(bxi,byH,bxe-bxi,byL-byH);
+    ctx.strokeStyle='rgba(249,115,22,0.6)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+    ctx.strokeRect(bxi,byH,bxe-bxi,byL-byH);ctx.setLineDash([]);
+    ctx.fillStyle='rgba(249,115,22,0.85)';ctx.font='bold 8px Inter';
+    ctx.fillText(`VCP · عمق ${d.baseDepth.toFixed(0)}% · ${d.baseLenWeeks}w`,bxi+4,byH-3);
+    ['C1','C2','C3'].forEach((lb,i)=>{
+      const sx=bxi+(bxe-bxi)/3*i+(bxe-bxi)/6;
+      ctx.fillStyle=['rgba(249,115,22,.7)','rgba(251,191,36,.8)','rgba(16,217,160,.8)'][i];
+      ctx.font='bold 7px JetBrains Mono';ctx.textAlign='center';ctx.fillText(lb,sx,byL+11);
+    });
+    const pivY=y.getPixelForValue(d.pivot);
+    ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
+    ctx.strokeStyle='rgba(244,63,94,.85)';ctx.lineWidth=1.5;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(244,63,94,.08)';ctx.fillRect(left,pivY-10,right-left,20);
+    ctx.fillStyle='rgba(244,63,94,.9)';ctx.font='bold 8px JetBrains Mono';ctx.textAlign='right';
+    ctx.fillText(`Pivot $${d.pivot.toFixed(2)}  Stop $${d.stop.toFixed(2)}`,right-4,pivY-2);
+    ctx.restore();
+  }};
+
+  const ctx2=document.getElementById('chart2d').getContext('2d');
+  chartInstance=new Chart(ctx2,{
+    type:'line',plugins:[annotPlugin],
+    data:{labels,datasets:[
+      {label:'السعر',data:closes,borderColor:'rgba(255,255,255,.7)',borderWidth:1.2,pointRadius:0,fill:'origin',backgroundColor:'rgba(59,130,246,.03)',tension:.2},
+      {label:'MA50',data:maSlice(d.bars,50),borderColor:'#3b82f6',borderWidth:1,pointRadius:0,tension:.3},
+      {label:'MA150',data:maSlice(d.bars,150),borderColor:'#fbbf24',borderWidth:1,pointRadius:0,tension:.3},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(6,11,20,.95)',titleColor:'#3b82f6',bodyColor:'#6b8daa',borderColor:'#1a2d42',borderWidth:1}},
+      scales:{x:{grid:{color:'rgba(26,45,66,.4)'},ticks:{color:'#2a4155',font:{size:7},maxTicksLimit:8}},
+              y:{grid:{color:'rgba(26,45,66,.4)'},ticks:{color:'#2a4155',font:{size:7},callback:v=>'$'+v.toFixed(0)},position:'right'}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════
+function setTab(id,btn){
+  currentTab=id;
+  document.querySelectorAll('.dt').forEach(b=>b.classList.remove('active'));
+  if(btn)btn.classList.add('active');
+  document.getElementById('tab-chart').style.display=id==='chart'?'grid':'none';
+  document.getElementById('tab-analysis').style.display=id==='analysis'?'flex':'none';
+  document.getElementById('tab-rules').style.display=id==='rules'?'flex':'none';
+}
+
+function showDetail(body,title,color,tags){
+  document.getElementById('fdTitle').style.color=color;
+  document.getElementById('fdTitle').textContent=title;
+  document.getElementById('fdBody').innerHTML=body.replace(/\n/g,'<br>');
+  document.getElementById('fdTags').innerHTML=tags.map(t=>`<span class="fd-tag">${t}</span>`).join('');
+  document.getElementById('factorDetail').style.display='block';
+  document.getElementById('fdOverlay').style.display='block';
+}
+function closeDetail(){
+  document.getElementById('factorDetail').style.display='none';
+  document.getElementById('fdOverlay').style.display='none';
+}
+
+// BOOT
+initThree();
+// Auto-scan on load after short delay
+setTimeout(()=>{
+  // Load a quick preview with NVDA
+  fetchData('NVDA').then(raw=>{
+    const d=analyzeStock('NVDA',raw);
+    if(d){currentData=d;build3DChart(d);build2DChart(d);}
+  });
+},400);
+</script>
+
+</body></html>
