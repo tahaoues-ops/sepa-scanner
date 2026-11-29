@@ -91,25 +91,24 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .idle-s{font-size:11px;color:var(--fg2);line-height:1.7}
 
 /* Stock Row — eToro style */
-.srow{display:flex;align-items:center;gap:0;padding:10px 12px;
-  border-bottom:1px solid rgba(38,48,72,.6);cursor:pointer;transition:.12s;position:relative}
+.srow{display:flex;align-items:center;gap:0;padding:9px 10px;
+  border-bottom:1px solid rgba(38,48,72,.5);cursor:pointer;transition:.12s;position:relative}
 .srow:hover{background:rgba(255,255,255,.025)}
 .srow.sel{background:var(--hover);border-right:3px solid var(--green)}
-.srow-rank{width:18px;font-size:9px;color:var(--fg3);flex-shrink:0}
-.srow-av{width:36px;height:36px;border-radius:50%;flex-shrink:0;
+.srow-rank{width:16px;font-size:9px;color:var(--fg3);flex-shrink:0;text-align:center}
+.srow-av{width:34px;height:34px;border-radius:50%;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
-  font-size:10px;font-weight:800;margin-left:8px;border:2px solid transparent}
-.srow-info{flex:1;min-width:0}
-.srow-sym{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px}
-.srow-sub{font-size:10px;color:var(--fg2);margin-top:1px;display:flex;gap:5px;align-items:center}
-.srow-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.srow-price{font-size:14px;font-weight:800;color:#fff}
-.srow-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:12px;
-  font-size:10px;font-weight:800}
+  font-size:10px;font-weight:800;margin-left:7px;border:2px solid transparent}
+.srow-info{flex:1;min-width:0;overflow:hidden}
+.srow-sym{font-size:14px;font-weight:800;color:#fff;letter-spacing:-.3px;white-space:nowrap}
+.srow-sub{font-size:9px;color:var(--fg2);margin-top:2px;display:flex;gap:4px;align-items:center}
+.srow-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-right:0}
+.srow-price{font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.srow-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;
+  font-size:9px;font-weight:800;white-space:nowrap}
 .tt-dots{display:flex;gap:2px}
 .tt-dot{width:5px;height:5px;border-radius:50%;background:var(--border)}
 .tt-dot.on{background:var(--green)}
-.chg{font-size:10px;font-weight:700}
 
 /* ══ RIGHT PANEL ══ */
 .right{overflow:hidden;display:flex;flex-direction:column}
@@ -121,17 +120,17 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 
 /* ══ CHART TAB ══ */
 .chart-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;background:#0a0d18}
-.chart-hdr{padding:10px 16px;display:flex;align-items:center;gap:10px;
+.chart-hdr{padding:8px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
   background:var(--surface);border-bottom:1px solid var(--border)}
-.chart-sym{font-size:20px;font-weight:900;letter-spacing:-.5px}
-.chart-price{font-size:28px;font-weight:900}
-.chart-chg{font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px}
-.chart-badges{display:flex;gap:6px;margin-right:auto}
-.cbadge{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;
+.chart-sym{font-size:22px;font-weight:900;letter-spacing:-.5px}
+.chart-price{font-size:26px;font-weight:900}
+.chart-chg{font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px}
+.chart-badges{display:flex;gap:5px;flex-wrap:wrap;margin-right:auto}
+.cbadge{padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;
   border:1px solid;display:flex;align-items:center;gap:4px}
-.chart-main{flex:1;position:relative;padding:10px}
-#mainChart{width:100%;height:100%}
-.chart-leg{display:flex;gap:12px;padding:6px 16px;background:var(--surface);border-top:1px solid var(--border)}
+.chart-main{flex:1;position:relative;min-height:0}
+.chart-main canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.chart-leg{display:flex;gap:10px;padding:5px 14px;background:var(--surface);border-top:1px solid var(--border);flex-wrap:wrap}
 .leg-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--fg2)}
 .leg-line{width:16px;height:2px;border-radius:1px}
 
@@ -337,7 +336,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
         <div class="chart-chg" id="chartChg">—</div>
         <div class="chart-badges" id="chartBadges"></div>
       </div>
-      <div class="chart-main">
+      <div class="chart-main" id="chartMain">
         <canvas id="mainChart"></canvas>
       </div>
       <div class="chart-leg">
@@ -722,7 +721,13 @@ function buildChart(d){
     ctx.restore();
   }};
 
-  const ctx=document.getElementById('mainChart').getContext('2d');
+  // ensure canvas fills container
+  const wrap=document.getElementById('chartMain');
+  const cv=document.getElementById('mainChart');
+  cv.style.width='100%'; cv.style.height='100%';
+  cv.width=wrap.clientWidth||800; cv.height=wrap.clientHeight||400;
+
+  const ctx=cv.getContext('2d');
   chartInst=new Chart(ctx,{
     type:'line', plugins:[annotPlugin],
     data:{labels,datasets:[
@@ -734,7 +739,7 @@ function buildChart(d){
     ]},
     options:{
       responsive:true,maintainAspectRatio:false,
-      animation:{duration:400},
+      animation:{duration:300},
       plugins:{
         legend:{display:false},
         tooltip:{
