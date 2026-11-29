@@ -78,10 +78,16 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 /* ══ LEFT PANEL ══ */
 .left{background:var(--surface);border-left:1px solid var(--border);
   display:flex;flex-direction:column;overflow:hidden}
-.left-hdr{padding:10px 14px 8px;display:flex;align-items:center;justify-content:space-between;
+.left-hdr{padding:8px 12px;display:flex;align-items:center;justify-content:space-between;
   border-bottom:1px solid var(--border)}
 .left-title{font-size:10px;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em}
 .left-count{font-size:10px;color:var(--green);font-weight:700}
+/* Column headers */
+.list-cols{display:grid;grid-template-columns:20px 1fr auto;
+  padding:5px 12px;border-bottom:1px solid var(--border);gap:8px;background:rgba(0,0,0,.2)}
+.list-col{font-size:9px;font-weight:700;color:var(--fg3);text-transform:uppercase;letter-spacing:.06em}
+.list-col:nth-child(2){text-align:right}
+.list-col:last-child{text-align:right}
 .slist{flex:1;overflow-y:auto}
 .slist::-webkit-scrollbar{width:3px}
 .slist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
@@ -94,21 +100,20 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .idle-s{font-size:11px;color:var(--fg2);line-height:1.7}
 
 /* Stock Row — eToro style */
-.srow{display:flex;align-items:center;gap:0;padding:9px 10px;
+.srow{display:grid;grid-template-columns:20px 1fr auto;
+  align-items:center;gap:8px;padding:11px 12px;
   border-bottom:1px solid rgba(38,48,72,.5);cursor:pointer;transition:.12s;position:relative}
-.srow:hover{background:rgba(255,255,255,.025)}
+.srow:hover{background:rgba(255,255,255,.04)}
 .srow.sel{background:var(--hover);border-right:3px solid var(--green)}
-.srow-rank{width:16px;font-size:9px;color:var(--fg3);flex-shrink:0;text-align:center}
-.srow-av{width:34px;height:34px;border-radius:50%;flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  font-size:10px;font-weight:800;margin-left:7px;border:2px solid transparent}
-.srow-info{flex:1;min-width:0;overflow:hidden}
-.srow-sym{font-size:14px;font-weight:800;color:#fff;letter-spacing:-.3px;white-space:nowrap}
-.srow-sub{font-size:9px;color:var(--fg2);margin-top:2px;display:flex;gap:4px;align-items:center}
-.srow-right{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0;margin-right:0}
-.srow-price{font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
-.srow-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;
-  font-size:9px;font-weight:800;white-space:nowrap}
+.srow-rank{font-size:10px;font-weight:700;color:var(--fg3);text-align:center}
+.srow-av{display:none}
+.srow-info{min-width:0;overflow:hidden}
+.srow-sym{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px;white-space:nowrap}
+.srow-sub{font-size:10px;color:var(--fg2);margin-top:3px;display:flex;gap:5px;align-items:center}
+.srow-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.srow-price{font-size:14px;font-weight:800;color:#fff;white-space:nowrap}
+.srow-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:10px;
+  font-size:10px;font-weight:800;white-space:nowrap}
 .tt-dots{display:flex;gap:2px}
 .tt-dot{width:5px;height:5px;border-radius:50%;background:var(--border)}
 .tt-dot.on{background:var(--green)}
@@ -310,6 +315,11 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
   <div class="left-hdr">
     <span class="left-title">نتائج المسح</span>
     <span class="left-count" id="leftCount">لم يبدأ</span>
+  </div>
+  <div class="list-cols">
+    <span class="list-col">#</span>
+    <span class="list-col" style="text-align:right">الرمز · شروط TT</span>
+    <span class="list-col">سعر · تغيّر</span>
   </div>
   <div class="slist" id="slist">
     <div class="idle">
@@ -596,19 +606,18 @@ function renderList(){
     const sel=selectedSym===d.sym?' sel':'';
     return `<div class="srow${sel}" onclick="selectStock('${d.sym}')">
       <span class="srow-rank">${i+1}</span>
-      <div class="srow-av" style="background:${bg};border-color:${fg}30;color:${fg}">${d.sym.slice(0,2)}</div>
       <div class="srow-info">
         <div class="srow-sym">${d.sym}</div>
         <div class="srow-sub">
           <div class="tt-dots">${dots}</div>
-          <span>${d.ttPass}/8</span>
-          ${d.isNR7?'<span style="color:var(--green);font-size:9px">NR7</span>':''}
-          ${d.volDryup?'<span style="color:var(--cyan);font-size:9px">جفاف</span>':''}
+          <span style="color:var(--fg2)">${d.ttPass}/8</span>
+          ${d.isNR7?'<span style="color:var(--green)">NR7</span>':''}
+          ${d.volDryup?'<span style="color:var(--cyan)">جفاف</span>':''}
         </div>
       </div>
       <div class="srow-right">
         <div class="srow-price">$${d.cur.toFixed(1)}</div>
-        <div class="srow-badge" style="background:${scoreBg};color:${scoreColor}">${d.sepaScore} · <span style="color:${chgColor}">${chgTxt}</span></div>
+        <div class="srow-badge" style="background:${scoreBg};color:${scoreColor}">${d.sepaScore}<span style="color:${chgColor};margin-right:4px"> ${chgTxt}</span></div>
       </div>
     </div>`;
   }).join('');
@@ -724,11 +733,14 @@ function buildChart(d){
     ctx.restore();
   }};
 
-  // ensure canvas fills container
+  // ensure canvas fills container — wait for layout
   const wrap=document.getElementById('chartMain');
   const cv=document.getElementById('mainChart');
+  cv.style.position='absolute'; cv.style.inset='0';
   cv.style.width='100%'; cv.style.height='100%';
-  cv.width=wrap.clientWidth||800; cv.height=wrap.clientHeight||400;
+  const W=wrap.getBoundingClientRect().width||wrap.clientWidth||800;
+  const H=wrap.getBoundingClientRect().height||wrap.clientHeight||400;
+  cv.width=Math.round(W); cv.height=Math.round(H);
 
   const ctx=cv.getContext('2d');
   chartInst=new Chart(ctx,{
