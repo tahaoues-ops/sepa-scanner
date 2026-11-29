@@ -7,14 +7,14 @@
 
 <style>
 :root{
-  --bg:#060b14;--surface:#0d1521;--panel:#0f1a28;--border:#1a2d42;
-  --accent:#3b82f6;--green:#10d9a0;--red:#f43f5e;--orange:#f97316;
-  --gold:#fbbf24;--purple:#a855f7;--cyan:#22d3ee;
-  --fg:#cde0f7;--fg2:#6b8daa;--fg3:#2a4155;
-  color-scheme:dark;
+  --bg:#f0f4f8;--surface:#ffffff;--panel:#f7fafc;--border:#cbd5e0;
+  --accent:#2563eb;--green:#059669;--red:#dc2626;--orange:#ea580c;
+  --gold:#d97706;--purple:#7c3aed;--cyan:#0891b2;
+  --fg:#1e293b;--fg2:#475569;--fg3:#94a3b8;
+  color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;font-size:12px;overflow:hidden}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;font-size:12px;overflow:hidden;color-scheme:light}
 
 .app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:50px 1fr 36px;height:100%}
 
@@ -42,9 +42,9 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .ls-btn{padding:3px 8px;border:1px solid var(--border);border-radius:3px;
   background:transparent;color:var(--fg2);font-size:9px;cursor:pointer;transition:.2s}
 .ls-btn.active,.ls-btn:hover{background:rgba(59,130,246,.15);border-color:var(--accent);color:var(--accent)}
-.ticker-in-wrap{display:flex;align-items:center;gap:3px;background:#0d1b2e;
+.ticker-in-wrap{display:flex;align-items:center;gap:3px;background:#e2e8f0;
   border:1px solid var(--border);border-radius:4px;padding:2px 6px;margin-left:auto}
-.ticker-in{background:transparent;border:none;color:#fff;font-family:'JetBrains Mono',monospace;
+.ticker-in{background:transparent;border:none;color:#1e293b;font-family:'JetBrains Mono',monospace;
   font-size:12px;font-weight:600;width:65px;text-transform:uppercase}
 .ticker-in:focus{outline:none}
 .analyze-btn{padding:3px 9px;background:var(--accent);border:none;border-radius:3px;
@@ -73,7 +73,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .scan-row:hover{background:rgba(59,130,246,.06)}
 .scan-row.selected{background:rgba(59,130,246,.1);border-left:2px solid var(--accent)}
 .sr-rank{width:20px;font-size:9px;color:var(--fg3);font-family:'JetBrains Mono',monospace;flex-shrink:0}
-.sr-sym{width:52px;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#fff;flex-shrink:0}
+.sr-sym{width:52px;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;color:#1e293b;flex-shrink:0}
 .sr-score{width:34px;text-align:center;flex-shrink:0}
 .sr-score-pill{display:inline-block;padding:1px 5px;border-radius:8px;font-size:9px;
   font-weight:700;font-family:'JetBrains Mono',monospace}
@@ -95,12 +95,12 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .detail-content{flex:1;overflow:hidden;display:flex;flex-direction:column}
 
 /* CHART TAB */
-.chart-area{flex:1;overflow:hidden;display:grid;grid-template-rows:1fr 180px;background:#020810}
+.chart-area{flex:1;overflow:hidden;display:grid;grid-template-rows:1fr 180px;background:#e8edf2}
 .three-wrap{position:relative;overflow:hidden}
 #c3d{display:block;width:100%;height:100%}
-.chart2d-panel{background:#070e1a;border-top:1px solid var(--border);position:relative}
+.chart2d-panel{background:#f0f4f8;border-top:1px solid var(--border);position:relative}
 .c2d-hdr{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;
-  padding:3px 8px;background:rgba(7,14,26,.92);border-bottom:1px solid var(--border);z-index:5;font-size:9px}
+  padding:3px 8px;background:rgba(240,244,248,.97);border-bottom:1px solid var(--border);z-index:5;font-size:9px}
 .c2d-title{font-weight:700;color:var(--accent)}
 .c2d-leg{display:flex;gap:7px;margin-left:auto}
 .leg-row{display:flex;align-items:center;gap:3px;font-size:8px;color:var(--fg2)}
@@ -112,7 +112,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .legend-3d{position:absolute;bottom:7px;left:7px;display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .leg3d-row{display:flex;align-items:center;gap:4px;font-size:8px;color:var(--fg2)}
 .leg3d-box{width:11px;height:5px;border-radius:1px}
-.hover-tip{position:absolute;background:rgba(6,11,20,.97);border:1px solid var(--accent);
+.hover-tip{position:absolute;background:rgba(255,255,255,.98);border:1px solid var(--accent);
   border-radius:6px;padding:5px 9px;font-size:9.5px;pointer-events:none;display:none;
   min-width:140px;box-shadow:0 4px 20px rgba(0,0,0,.8);z-index:20}
 .ht-title{font-weight:700;font-size:10px;color:var(--accent);margin-bottom:3px}
@@ -159,10 +159,60 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
 .tr-label{font-size:8px;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1px}
 .tr-text{font-size:9.5px;color:var(--fg2);line-height:1.6}
 
+/* ═══ OPPORTUNITY CARD ═══ */
+.opp-card{margin:8px 10px;border-radius:10px;overflow:hidden;border:1px solid rgba(59,130,246,.25)}
+.opp-header{padding:10px 12px;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;transition:.15s}
+.opp-header:hover{background:rgba(255,255,255,.03)}
+.opp-emoji{font-size:18px}
+.opp-title{font-size:11.5px;font-weight:700;flex:1}
+.opp-chevron{font-size:10px;color:var(--fg2);transition:transform .3s}
+.opp-chevron.open{transform:rotate(180deg)}
+.opp-body{padding:0 12px;max-height:0;overflow:hidden;transition:max-height .4s ease,padding .3s}
+.opp-body.open{max-height:700px;padding:4px 12px 14px}
+.opp-section{margin-bottom:12px}
+.opp-section-title{font-size:8.5px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:5px;font-weight:700;padding-bottom:3px;border-bottom:1px solid var(--border)}
+.opp-explain{font-size:10.5px;line-height:1.8;color:var(--fg)}
+.opp-explain strong{color:#1e293b}
+.opp-explain em{color:var(--gold)}
+
+/* VCP steps */
+.vcp-steps{display:flex;gap:5px;margin-top:8px;align-items:flex-end;height:56px}
+.vcp-step{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer;transition:.2s}
+.vcp-step:hover{opacity:.8;transform:scaleY(1.08);transform-origin:bottom}
+.vcp-step-label{position:absolute;bottom:-18px;width:100%;text-align:center;font-size:8px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.vcp-step-pct{position:absolute;top:-16px;width:100%;text-align:center;font-size:7.5px;color:var(--fg2)}
+
+/* Signal badges */
+.sig-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.sig-badge{padding:4px 10px;border-radius:12px;font-size:9.5px;font-weight:700;cursor:pointer;transition:.2s;border:1px solid transparent}
+.sig-badge:hover{transform:scale(1.06)}
+.sig-badge.on{box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.sig-badge.off{opacity:.3;filter:grayscale(60%)}
+
+/* Trade plan boxes */
+.trade-plan{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.tp-box{border-radius:8px;padding:9px 10px;text-align:center;border:1px solid rgba(255,255,255,.06)}
+.tp-box-label{font-size:7.5px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:3px;opacity:.7}
+.tp-box-val{font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.tp-box-sub{font-size:7.5px;margin-top:2px;opacity:.6}
+.rr-meter{margin-top:8px;border-radius:6px;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.rr-label{font-size:8px;color:var(--fg2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.08em}
+.rr-track{height:12px;background:var(--border);border-radius:6px;overflow:hidden;display:flex}
+.rr-loss{background:linear-gradient(90deg,#f43f5e,#f97316)}
+.rr-gain{background:linear-gradient(90deg,#3b82f6,#10d9a0)}
+.rr-text{display:flex;justify-content:space-between;font-size:8px;margin-top:3px}
+
+/* Timing visual */
+.timing-visual{margin-top:6px;display:grid;gap:4px}
+.timing-bar-wrap{display:flex;align-items:center;gap:6px;font-size:9px}
+.timing-label{width:90px;color:var(--fg2);font-size:8.5px;flex-shrink:0}
+.timing-track{flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden}
+.timing-fill{height:100%;border-radius:4px;transition:width 1s ease}
+
 /* Factor popup */
 .fd-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:29;display:none}
 .factor-detail{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
-  background:rgba(9,16,30,.99);border:1px solid var(--accent);border-radius:10px;
+  background:rgba(255,255,255,.99);border:1px solid var(--accent);border-radius:10px;
   padding:14px 16px;max-width:420px;width:92%;z-index:30;display:none;
   box-shadow:0 8px 50px rgba(0,0,0,.9)}
 .fd-close{position:absolute;top:8px;right:10px;cursor:pointer;color:var(--fg3);font-size:14px}
@@ -208,7 +258,7 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
     <button class="sf-btn" onclick="setFilter('vcp',this)">VCP قوي</button>
   </div>
   <div class="ticker-in-wrap">
-    <input class="ticker-in" id="tickerIn" value="NVDA" maxlength="8" placeholder="رمز…"
+    <input class="ticker-in" id="tickerIn" value="" maxlength="8" placeholder="رمز…"
       onkeydown="if(event.key==='Enter')quickAnalyze()">
     <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
   </div>
@@ -330,6 +380,10 @@ html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',s
           <tr><td>حجم المركز</td><td id="re-pos" style="color:var(--cyan)">—</td></tr>
         </table>
       </div>
+
+      <!-- OPPORTUNITY CARDS -->
+      <div id="oppCards"></div>
+
     </div>
 
     <!-- RULES TAB -->
@@ -400,7 +454,7 @@ let chartInstance=null;
 // جلب البيانات من Python server مباشرة (yfinance — بيانات حية 100%)
 async function fetchData(sym){
   try{
-    const r=await fetch(`/api/analyze/${sym}`);
+    const r=await fetch(`https://sepa-scanner-qoxw.onrender.com/api/analyze/${sym}`);
     if(!r.ok)throw new Error('server error');
     const d=await r.json();
     if(d.error)throw new Error(d.error);
@@ -582,32 +636,104 @@ async function startScan(){
   document.getElementById('progressText').textContent='جاري جلب البيانات من السوق عبر yfinance…';
   document.getElementById('progressFill').style.width='10%';
 
-  try{
-    // استدعاء API المحلي — Python يمسح كل الأسهم بيانياً بدون CORS
-    const r=await fetch(`/api/scan?list=${activeList}`);
-    if(!r.ok)throw new Error('تعذّر الاتصال بـ Python server — تأكد من تشغيله');
-    document.getElementById('progressFill').style.width='80%';
-    const results=await r.json();
-    document.getElementById('progressFill').style.width='100%';
+  const MAX_RETRIES=3;
+  let attempt=0;
+  let lastError='';
 
-    // تحويل نتائج API إلى صيغة الواجهة
-    scanResults=results.map(d=>apiResultToUIData(d));
-    document.getElementById('sb-found').textContent='مؤهل: '+scanResults.length;
-    document.getElementById('sb-scanned').textContent='تمت المسح: '+scanResults.length+' سهم';
-    renderList();
-  }catch(e){
-    document.getElementById('scanCount').textContent='⚠ خطأ: '+e.message;
-    console.error(e);
+  // ping مسبق لإيقاظ الخادم بدون انتظار
+  fetch('https://sepa-scanner-qoxw.onrender.com/').catch(()=>{});
+
+  while(attempt<MAX_RETRIES){
+    attempt++;
+    if(scanAbort) break;
+
+    document.getElementById('progressFill').style.background='linear-gradient(90deg,var(--accent),var(--green))';
+    document.getElementById('progressText').textContent=
+      attempt===1
+        ? `⏳ جاري إيقاظ الخادم… قد يستغرق 30-90 ثانية (Render Free Tier)`
+        : `🔄 المحاولة ${attempt} من ${MAX_RETRIES} — الخادم يستيقظ…`;
+    document.getElementById('progressFill').style.width='15%';
+
+    // countdown timer
+    let secs=0;
+    const countTimer=setInterval(()=>{
+      if(scanAbort){clearInterval(countTimer);return;}
+      secs++;
+      document.getElementById('progressFill').style.width=Math.min(75,15+secs*0.8)+'%';
+      if(secs<30) document.getElementById('progressText').textContent=
+        `⏳ المحاولة ${attempt}/${MAX_RETRIES} — الخادم يستيقظ… ${secs}ث`;
+      else document.getElementById('progressText').textContent=
+        `🔄 المحاولة ${attempt}/${MAX_RETRIES} — يجلب بيانات ${activeList.toUpperCase()}… ${secs}ث`;
+    },1000);
+
+    try{
+      const ctrl=new AbortController();
+      // timeout 3 دقائق لكل محاولة
+      const toId=setTimeout(()=>ctrl.abort(),180000);
+      let r;
+      try{
+        r=await fetch(`https://sepa-scanner-qoxw.onrender.com/api/scan?list=${activeList}`,{signal:ctrl.signal});
+      }finally{clearTimeout(toId);}
+      clearInterval(countTimer);
+
+      if(!r.ok) throw new Error(`خطأ ${r.status} من الخادم`);
+
+      document.getElementById('progressFill').style.width='85%';
+      document.getElementById('progressText').textContent='✅ جاري معالجة النتائج…';
+      const results=await r.json();
+      document.getElementById('progressFill').style.width='100%';
+
+      if(!Array.isArray(results)||results.length===0){
+        throw new Error('الخادم رد بقائمة فارغة');
+      }
+
+      // نجاح!
+      scanResults=results.map(d=>apiResultToUIData(d));
+      document.getElementById('sb-found').textContent='مؤهل: '+scanResults.length;
+      document.getElementById('sb-scanned').textContent='تمت المسح: '+scanResults.length+' سهم';
+      renderList();
+      scanRunning=false;scanAbort=false;
+      document.getElementById('scanBtn').disabled=false;
+      document.getElementById('stopBtn').style.display='none';
+      document.getElementById('progressWrap').style.display='none';
+      document.getElementById('progressText').textContent='';
+      document.getElementById('scanCount').textContent=scanResults.length+' سهم مؤهل';
+      document.getElementById('sb-time').textContent='آخر مسح: '+new Date().toLocaleTimeString('ar');
+      document.getElementById('sb-src').textContent='🐍 yfinance — بيانات حية';
+      return; // خروج نهائي
+
+    }catch(e){
+      clearInterval(countTimer);
+      lastError=e.name==='AbortError'?'انتهت مهلة الانتظار (3 دقائق)':(e.message||String(e));
+      document.getElementById('scanCount').textContent=`❌ محاولة ${attempt} فشلت: ${lastError}`;
+      console.warn(`المحاولة ${attempt} فشلت:`,e);
+
+      if(attempt<MAX_RETRIES && !scanAbort){
+        // انتظر 5 ثوانٍ قبل المحاولة التالية
+        document.getElementById('progressFill').style.width='5%';
+        document.getElementById('progressFill').style.background='var(--gold)';
+        for(let w=5;w>0;w--){
+          if(scanAbort) break;
+          document.getElementById('progressText').textContent=
+            `⚠ المحاولة ${attempt} فشلت — إعادة المحاولة بعد ${w}ث… (${lastError})`;
+          await new Promise(res=>setTimeout(res,1000));
+        }
+      }
+    }
   }
 
+  // كل المحاولات فشلت — عرض الخطأ الحقيقي
+  document.getElementById('scannerList').innerHTML=`
+    <div style="padding:24px 16px;text-align:center">
+      <div style="font-size:28px;margin-bottom:12px">❌</div>
+      <div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px">فشلت كل المحاولات</div>
+      <div style="font-size:9.5px;color:var(--gold);line-height:1.8;margin-bottom:14px;direction:ltr;text-align:left;padding:8px;background:#1a0a0a;border-radius:4px">${lastError}</div>
+      <button onclick="startScan()" style="padding:8px 20px;background:var(--accent);border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:700;cursor:pointer">🔄 حاول مجدداً</button>
+    </div>`;
   scanRunning=false;scanAbort=false;
   document.getElementById('scanBtn').disabled=false;
   document.getElementById('stopBtn').style.display='none';
-  document.getElementById('progressWrap').style.display='none';
-  document.getElementById('progressText').textContent='';
-  document.getElementById('scanCount').textContent=scanResults.length+' سهم مؤهل';
-  document.getElementById('sb-time').textContent='آخر مسح: '+new Date().toLocaleTimeString('ar');
-  document.getElementById('sb-src').textContent='🐍 yfinance — بيانات حية';
+  setTimeout(()=>{document.getElementById('progressWrap').style.display='none';},1500);
 }
 
 // تحويل نتيجة API إلى صيغة كائن الـ UI الداخلي
@@ -667,6 +793,32 @@ function apiResultToUIData(d){
   };
 }
 
+function useDemoData(){
+  // لا نعرض بيانات مزيفة — نعرض رسالة واضحة فقط
+  scanResults=[];
+  document.getElementById('scannerList').innerHTML=`
+    <div style="padding:24px 16px;text-align:center">
+      <div style="font-size:28px;margin-bottom:12px">😴</div>
+      <div style="font-size:11px;font-weight:700;color:var(--gold);margin-bottom:6px">الخادم نائم أو بطيء</div>
+      <div style="font-size:9.5px;color:var(--fg2);line-height:1.8;margin-bottom:14px">
+        Render Free Tier ينام بعد 15 دقيقة بدون استخدام.<br>
+        أول طلب يستغرق 60-90 ثانية للاستيقاظ.
+      </div>
+      <button onclick="startScan()" style="padding:8px 20px;background:var(--accent);border:none;border-radius:6px;color:#fff;font-size:11px;font-weight:700;cursor:pointer">
+        🔄 حاول مجدداً
+      </button>
+    </div>`;
+  document.getElementById('sb-found').textContent='⚠ خطأ في الاتصال';
+  document.getElementById('sb-scanned').textContent='اضغط "حاول مجدداً"';
+  document.getElementById('scanCount').textContent='⚠ لم يتم المسح';
+  document.getElementById('progressFill').style.background='var(--gold)';
+  document.getElementById('progressText').textContent='';
+  scanRunning=false;scanAbort=false;
+  document.getElementById('scanBtn').disabled=false;
+  document.getElementById('stopBtn').style.display='none';
+  setTimeout(()=>{document.getElementById('progressWrap').style.display='none';},1500);
+}
+
 function stopScan(){
   scanAbort=true;
   document.getElementById('stopBtn').style.display='none';
@@ -720,13 +872,27 @@ async function selectStock(sym){
     document.getElementById('progressText').textContent='جاري تحليل '+sym+'…';
     document.getElementById('progressWrap').style.display='flex';
     try{
-      const r=await fetch('/api/analyze/'+sym);
+      const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
       const apiData=await r.json();
       if(!apiData.error) d=apiResultToUIData(apiData);
     }catch(e){}
     document.getElementById('progressWrap').style.display='none';
   }
-  if(d){currentData=d;populateUI(d);build3DChart(d);build2DChart(d);}
+  if(d){
+    currentData=d;
+    // تأكد من أن الـ tab الشارت ظاهر قبل الرسم
+    setTab('chart', document.querySelector('.dt'));
+    populateUI(d);
+    // انتظر frame واحد حتى يُعاد حساب حجم الـ canvas
+    requestAnimationFrame(()=>{
+      if(renderer){
+        const wrap=document.getElementById('threeWrap');
+        const w=wrap.clientWidth,h=wrap.clientHeight;
+        if(w>0&&h>0){camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+      }
+      build3DChart(d);build2DChart(d);
+    });
+  }
 }
 
 async function quickAnalyze(){
@@ -735,7 +901,7 @@ async function quickAnalyze(){
   document.getElementById('progressText').textContent='جاري تحليل '+sym+' عبر yfinance…';
   document.getElementById('progressWrap').style.display='flex';
   try{
-    const r=await fetch('/api/analyze/'+sym);
+    const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
     const apiData=await r.json();
     if(apiData.error)throw new Error(apiData.error);
     const d=apiResultToUIData(apiData);
@@ -746,6 +912,218 @@ async function quickAnalyze(){
     document.getElementById('scanCount').textContent=scanResults.length+' نتيجة';
   }catch(e){alert('فشل تحميل '+sym+': '+e.message);}
   document.getElementById('progressWrap').style.display='none';
+}
+
+// ═══════════════════════════════════════════════════════════
+// OPPORTUNITY CARDS — شرح مبسط تفاعلي
+// ═══════════════════════════════════════════════════════════
+function buildOpportunityCards(d){
+  const el=document.getElementById('oppCards');
+  if(!el)return;
+
+  // ── بطاقة 1: القاعدة VCP ──
+  const vcpColor=d.baseDepth<20?'var(--green)':d.baseDepth<30?'var(--accent)':'var(--gold)';
+  const vcpQuality=d.baseDepth<20?'قاعدة ضيقة ممتازة':d.baseDepth<30?'قاعدة جيدة':'قاعدة عريضة — ترقب';
+  const c1p=d.baseDepth.toFixed(0), c2p=(d.baseDepth*0.65).toFixed(0), c3p=(d.baseDepth*0.35).toFixed(0);
+  const c1h=Math.round(56), c2h=Math.round(56*0.65), c3h=Math.round(56*0.35);
+
+  const vcpExplain=d.baseDepth<20
+    ? `السهم يتحرك في نطاق <strong>ضيق جداً (${d.baseDepth.toFixed(0)}%)</strong> — هذا يعني أن المؤسسات تشتري بهدوء دون إثارة ضغط بيع. <em>كلما كانت القاعدة أضيق، كان الاختراق أقوى.</em>`
+    : `السهم يبني قاعدة بعمق <strong>${d.baseDepth.toFixed(0)}%</strong> على مدى <strong>${d.baseLenWeeks} أسبوع</strong>. الانضغاطات المتتالية (C1→C2→C3) تُظهر تراجع ضغط البيع تدريجياً.`;
+
+  // ── بطاقة 2: إشارات الدخول ──
+  const signals=[
+    {key:'NR7',label:'نطاق NR7',on:d.isNR7,color:'#10d9a0',explain:'أضيق نطاق خلال 7 أيام — الطاقة مضغوطة كالنابض قبل الانطلاق'},
+    {key:'VOL',label:'تجفيف الحجم',on:d.volDryup,color:'#22d3ee',explain:`الحجم ${d.volPct}% من المتوسط — البائعون نفدوا والمشترون يتراكمون بصمت`},
+    {key:'PIV',label:'قرب نقطة الدخول',on:d.nearPivot,color:'#f43f5e',explain:`السعر ضمن 4% من $${d.pivot?.toFixed(2)} — الاختراق قريب`},
+    {key:'RS',label:'قوة نسبية RS',on:d.rsRating>=80,color:'#a855f7',explain:`RS ${d.rsRating} — السهم يتفوق على ${d.rsRating}% من الأسهم في السوق`},
+    {key:'TT',label:`Trend ${d.ttPass}/8`,on:d.ttPass>=7,color:'#fbbf24',explain:`${d.ttPass} من 8 شروط مكتملة — ${d.ttPass>=7?'إعداد ممتاز':'يحتاج مزيداً من القوة'}`},
+  ];
+  const sigHtml=signals.map(s=>`
+    <span class="sig-badge ${s.on?'on':'off'}"
+      style="${s.on?`background:${s.color}22;color:${s.color};border-color:${s.color}44`:''}"
+      onclick="showDetail('${s.explain}','${s.label}','${s.color}',['Signal'])"
+      title="${s.explain}">${s.on?'✓':'○'} ${s.label}</span>
+  `).join('');
+
+  // ── بطاقة 3: خطة التداول ──
+  const rrNum=parseFloat(d.rr)||0;
+  const lossPct=7, gainPct=Math.round(rrNum*lossPct);
+  const lossW=Math.round(100/(1+rrNum));
+  const gainW=100-lossW;
+
+  const timingColor=d.prob>=78?'var(--green)':d.prob>=60?'var(--accent)':'var(--gold)';
+  const readiness=[
+    {label:'جاهزية الإعداد',val:Math.round(d.ttPass/8*100),color:'var(--accent)'},
+    {label:'احتمال الاختراق',val:d.prob,color:'var(--green)'},
+    {label:'قوة RS',val:d.rsRating,color:'var(--purple)'},
+    {label:'تجفيف الحجم',val:d.volDryup?Math.round((1-d.volPct/100)*100):20,color:'var(--cyan)'},
+  ];
+
+  const scoreColor=d.sepaScore>=80?'#10d9a0':d.sepaScore>=65?'#3b82f6':d.sepaScore>=50?'#fbbf24':'#f43f5e';
+  const scoreLabel=d.sepaScore>=80?'فرصة ممتازة 🔥':d.sepaScore>=65?'فرصة جيدة ⭐':d.sepaScore>=50?'راقب وانتظر 👀':'غير جاهز ⏳';
+
+  el.innerHTML=`
+  <!-- بطاقة القاعدة VCP -->
+  <div class="opp-card" style="border-color:rgba(249,115,22,.35);background:linear-gradient(135deg,rgba(249,115,22,.04),rgba(6,11,20,0))">
+    <div class="opp-header" onclick="toggleOpp(this)" style="background:rgba(249,115,22,.06)">
+      <span class="opp-emoji">🟠</span>
+      <div>
+        <div class="opp-title" style="color:#f97316">القاعدة VCP — ${vcpQuality}</div>
+        <div style="font-size:9px;color:var(--fg2);margin-top:1px">عمق ${d.baseDepth.toFixed(0)}% · ${d.baseLenWeeks} أسبوع · انقر للتفاصيل</div>
+      </div>
+      <span class="opp-chevron">▼</span>
+    </div>
+    <div class="opp-body">
+      <div class="opp-section">
+        <div class="opp-section-title" style="color:#f97316">ماذا يعني هذا؟</div>
+        <div class="opp-explain">${vcpExplain}</div>
+      </div>
+      <div class="opp-section">
+        <div class="opp-section-title" style="color:#f97316">الانضغاطات المتتالية (VCP)</div>
+        <div class="opp-explain" style="font-size:9.5px;color:var(--fg2);margin-bottom:6px">كل انضغاط أضيق من السابق = البائعون يتراجعون</div>
+        <div class="vcp-steps">
+          <div class="vcp-step" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.7),rgba(249,115,22,.2));border:1px solid rgba(249,115,22,.5)"
+            onclick="showDetail('الانضغاط الأول — أوسع انضغاط. البائعون كثيرون لكن القاعدة بدأت.','C1 — الانضغاط الأول','#f97316',['VCP'])"
+            title="انقر للشرح">
+            <div class="vcp-step-pct">${c1p}%</div>
+            <div class="vcp-step-label" style="color:#f97316">C1</div>
+          </div>
+          <div class="vcp-step" style="height:${c2h}px;background:linear-gradient(180deg,rgba(251,191,36,.7),rgba(251,191,36,.2));border:1px solid rgba(251,191,36,.5)"
+            onclick="showDetail('الانضغاط الثاني — أضيق. البائعون بدأوا ينفدون والمؤسسات تراكم.','C2 — الانضغاط الثاني','#fbbf24',['VCP'])"
+            title="انقر للشرح">
+            <div class="vcp-step-pct">${c2p}%</div>
+            <div class="vcp-step-label" style="color:#fbbf24">C2</div>
+          </div>
+          <div class="vcp-step" style="height:${c3h}px;background:linear-gradient(180deg,rgba(16,217,160,.7),rgba(16,217,160,.2));border:1px solid rgba(16,217,160,.5)"
+            onclick="showDetail('الانضغاط الثالث — الأضيق. البائعون نفدوا تقريباً. الاختراق وشيك!','C3 — الانضغاط الأخير 🚀','#10d9a0',['VCP','Pivot قريب'])"
+            title="انقر للشرح">
+            <div class="vcp-step-pct">${c3p}%</div>
+            <div class="vcp-step-label" style="color:#10d9a0">C3 🚀</div>
+          </div>
+          <div class="vcp-step" style="height:4px;background:linear-gradient(90deg,#f43f5e,#f43f5e55);border:1px solid rgba(244,63,94,.7);border-radius:2px;align-self:center;margin-bottom:4px"
+            onclick="showDetail('نقطة الاختراق — ادخل هنا بحجم كبير (40%+ فوق المتوسط). فوقها لا يوجد بائعون عالقون!','🔴 Pivot — نقطة الدخول','#f43f5e',['Pivot','Volume 40%+'])"
+            title="Pivot — انقر للشرح">
+            <div class="vcp-step-label" style="color:#f43f5e;bottom:-16px">Pivot 🎯</div>
+          </div>
+        </div>
+        <div style="margin-top:24px;font-size:9px;color:var(--fg3);text-align:center">↑ انقر على أي انضغاط للشرح التفصيلي</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- بطاقة الإشارات -->
+  <div class="opp-card" style="border-color:rgba(59,130,246,.3);background:linear-gradient(135deg,rgba(59,130,246,.04),rgba(6,11,20,0))">
+    <div class="opp-header" onclick="toggleOpp(this)" style="background:rgba(59,130,246,.06)">
+      <span class="opp-emoji">⚡</span>
+      <div>
+        <div class="opp-title" style="color:var(--accent)">إشارات ما قبل الاختراق</div>
+        <div style="font-size:9px;color:var(--fg2);margin-top:1px">${signals.filter(s=>s.on).length} من 5 إشارات نشطة — انقر لشرح كل إشارة</div>
+      </div>
+      <span class="opp-chevron">▼</span>
+    </div>
+    <div class="opp-body">
+      <div class="opp-section">
+        <div class="opp-section-title" style="color:var(--accent)">الإشارات الحالية</div>
+        <div class="sig-badges">${sigHtml}</div>
+        <div style="margin-top:8px;font-size:9.5px;color:var(--fg2);line-height:1.7">
+          ${signals.filter(s=>s.on).length>=4
+            ? `<span style="color:var(--green);font-weight:700">✓ ${signals.filter(s=>s.on).length} إشارات نشطة</span> — الإعداد في أعلى مستوياته. الاختراق وشيك.`
+            : signals.filter(s=>s.on).length>=2
+            ? `<span style="color:var(--accent);font-weight:700">${signals.filter(s=>s.on).length} إشارات نشطة</span> — إعداد جيد، ابقَ منتبهاً لمزيد من التجفيف.`
+            : `<span style="color:var(--gold);font-weight:700">إشارات محدودة</span> — الإعداد لم يكتمل بعد. الصبر مطلوب.`}
+        </div>
+      </div>
+      <div class="opp-section">
+        <div class="opp-section-title" style="color:var(--accent)">متى أتوقع الاختراق؟</div>
+        <div class="opp-explain"><strong style="color:${timingColor}">${d.timing}</strong></div>
+        <div class="timing-visual" style="margin-top:8px">
+          ${readiness.map(r=>`
+          <div class="timing-bar-wrap">
+            <div class="timing-label">${r.label}</div>
+            <div class="timing-track">
+              <div class="timing-fill" style="width:${Math.min(100,r.val)}%;background:${r.color}"></div>
+            </div>
+            <div style="width:30px;text-align:right;font-family:'JetBrains Mono',monospace;font-size:9px;color:${r.color}">${r.val}%</div>
+          </div>`).join('')}
+        </div>
+        ${d.timingReasons.map(r=>`
+        <div style="margin-top:5px;padding:5px 8px;background:rgba(255,255,255,.03);border-radius:5px;border-left:2px solid var(--accent)">
+          <div style="font-size:9px;color:var(--accent);font-weight:700">▸ ${r.l}</div>
+          <div style="font-size:9px;color:var(--fg2);margin-top:1px">${r.t}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+  </div>
+
+  <!-- بطاقة فرصة التداول -->
+  <div class="opp-card" style="border-color:${d.sepaScore>=80?'rgba(16,217,160,.4)':d.sepaScore>=65?'rgba(59,130,246,.35)':'rgba(251,191,36,.3)'};background:linear-gradient(135deg,${d.sepaScore>=80?'rgba(16,217,160,.05)':d.sepaScore>=65?'rgba(59,130,246,.05)':'rgba(251,191,36,.04)'},rgba(6,11,20,0))">
+    <div class="opp-header" onclick="toggleOpp(this)" style="background:${d.sepaScore>=80?'rgba(16,217,160,.08)':d.sepaScore>=65?'rgba(59,130,246,.07)':'rgba(251,191,36,.06)'}">
+      <span class="opp-emoji">${d.sepaScore>=80?'🔥':d.sepaScore>=65?'⭐':'👀'}</span>
+      <div>
+        <div class="opp-title" style="color:${scoreColor}">${scoreLabel}</div>
+        <div style="font-size:9px;color:var(--fg2);margin-top:1px">SEPA ${d.sepaScore}/100 · نسبة عائد/مخاطرة 1:${d.rr} · انقر لخطة التداول</div>
+      </div>
+      <span class="opp-chevron">▼</span>
+    </div>
+    <div class="opp-body">
+      <div class="opp-section">
+        <div class="opp-section-title" style="color:${scoreColor}">خطة التداول الكاملة</div>
+        <div class="trade-plan">
+          <div class="tp-box" style="background:rgba(244,63,94,.08);border-color:rgba(244,63,94,.2)">
+            <div class="tp-box-label" style="color:var(--red)">🎯 نقطة الدخول</div>
+            <div class="tp-box-val" style="color:var(--red)">$${d.pivot?.toFixed(2)}</div>
+            <div class="tp-box-sub">عند كسر Pivot</div>
+          </div>
+          <div class="tp-box" style="background:rgba(244,63,94,.05);border-color:rgba(244,63,94,.15)">
+            <div class="tp-box-label" style="color:var(--orange)">🛑 وقف الخسارة</div>
+            <div class="tp-box-val" style="color:var(--orange)">$${d.stop?.toFixed(2)}</div>
+            <div class="tp-box-sub">-7% من Pivot</div>
+          </div>
+          <div class="tp-box" style="background:rgba(16,217,160,.07);border-color:rgba(16,217,160,.2)">
+            <div class="tp-box-label" style="color:var(--green)">✅ هدف 1</div>
+            <div class="tp-box-val" style="color:var(--green)">$${d.t1?.toFixed(2)}</div>
+            <div class="tp-box-sub">+20% · بيع نصف المركز</div>
+          </div>
+          <div class="tp-box" style="background:rgba(16,217,160,.05);border-color:rgba(16,217,160,.15)">
+            <div class="tp-box-label" style="color:var(--cyan)">🏆 هدف 2</div>
+            <div class="tp-box-val" style="color:var(--cyan)">$${d.t2?.toFixed(2)}</div>
+            <div class="tp-box-sub">+25% · بيع الباقي أو Trail</div>
+          </div>
+        </div>
+        <div class="rr-meter">
+          <div class="rr-label">نسبة العائد / المخاطرة — 1:${d.rr}</div>
+          <div class="rr-track">
+            <div class="rr-loss" style="width:${lossW}%"></div>
+            <div class="rr-gain" style="width:${gainW}%"></div>
+          </div>
+          <div class="rr-text">
+            <span style="color:var(--red)">خسارة ${lossPct}%</span>
+            <span style="color:var(--green)">ربح ~${gainPct}%</span>
+          </div>
+        </div>
+      </div>
+      <div class="opp-section">
+        <div class="opp-section-title" style="color:${scoreColor}">ماذا تفعل الآن؟</div>
+        <div class="opp-explain">
+          ${d.sepaScore>=80 && d.nearPivot
+            ? `<strong style="color:var(--green)">الإعداد ممتاز والسهم قرب نقطة الدخول.</strong> ضع أوردر شراء فوق $${d.pivot?.toFixed(2)} مباشرة. إذا اخترق بحجم 40%+ فوق المتوسط — <em>ادخل بـ ${d.posSize} من رأس مالك</em>.`
+            : d.sepaScore>=80
+            ? `<strong style="color:var(--accent)">الإعداد ممتاز لكن السهم بعيد عن نقطة الدخول.</strong> ضع السهم على قائمة المراقبة وانتظر اقترابه من $${d.pivot?.toFixed(2)}.`
+            : d.sepaScore>=65
+            ? `<strong style="color:var(--accent)">إعداد جيد.</strong> راقب السهم يومياً. ابحث عن: تجفيف الحجم + NR7 + السعر يقترب من $${d.pivot?.toFixed(2)}.`
+            : `<strong style="color:var(--gold)">الإعداد لم يكتمل بعد.</strong> لا تتعجل. انتظر حتى يستوفي السهم 7+ شروط من Trend Template ويبني قاعدة أوضح.`}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleOpp(hdr){
+  const body=hdr.nextElementSibling;
+  const chevron=hdr.querySelector('.opp-chevron');
+  body.classList.toggle('open');
+  chevron.classList.toggle('open');
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -830,6 +1208,7 @@ function populateUI(d){
   document.getElementById('re-pos').textContent=d.posSize;
 
   document.getElementById('c2dTitle').textContent=`📈 ${d.sym} — القاعدة 🟠 والـ Pivot 🔴 · $${d.pivot.toFixed(2)}`;
+  buildOpportunityCards(d);
 }
 
 // RULES TAB
@@ -863,15 +1242,15 @@ function initThree(){
   const wrap=document.getElementById('threeWrap');
   const W=wrap.clientWidth,H=wrap.clientHeight;
   scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x020810);
-  scene.fog=new THREE.FogExp2(0x020810,0.008);
+  scene.background=new THREE.Color(0xdde6f0);
+  scene.fog=new THREE.FogExp2(0xdde6f0,0.008);
   camera=new THREE.PerspectiveCamera(45,W/H,0.1,2000);
   renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c3d'),antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.setSize(W,H);
-  scene.add(new THREE.GridHelper(200,40,0x0d1521,0x0a1119));
-  scene.add(new THREE.AmbientLight(0x334466,0.8));
-  const dl=new THREE.DirectionalLight(0x88aaff,0.6);dl.position.set(50,100,50);scene.add(dl);
+  scene.add(new THREE.GridHelper(200,40,0xbfcad8,0xccd5e0));
+  scene.add(new THREE.AmbientLight(0xffffff,1.2));
+  const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(50,100,50);scene.add(dl);
   raycaster=new THREE.Raycaster();mouse3=new THREE.Vector2();
   animate();
   const cv=document.getElementById('c3d');
@@ -1058,14 +1437,14 @@ function build2DChart(d){
   chartInstance=new Chart(ctx2,{
     type:'line',plugins:[annotPlugin],
     data:{labels,datasets:[
-      {label:'السعر',data:closes,borderColor:'rgba(255,255,255,.7)',borderWidth:1.2,pointRadius:0,fill:'origin',backgroundColor:'rgba(59,130,246,.03)',tension:.2},
-      {label:'MA50',data:maSlice(d.bars,50),borderColor:'#3b82f6',borderWidth:1,pointRadius:0,tension:.3},
-      {label:'MA150',data:maSlice(d.bars,150),borderColor:'#fbbf24',borderWidth:1,pointRadius:0,tension:.3},
+      {label:'السعر',data:closes,borderColor:'#334155',borderWidth:1.5,pointRadius:0,fill:'origin',backgroundColor:'rgba(37,99,235,.06)',tension:.2},
+      {label:'MA50',data:maSlice(d.bars,50),borderColor:'#2563eb',borderWidth:1.5,pointRadius:0,tension:.3},
+      {label:'MA150',data:maSlice(d.bars,150),borderColor:'#d97706',borderWidth:1.5,pointRadius:0,tension:.3},
     ]},
     options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(6,11,20,.95)',titleColor:'#3b82f6',bodyColor:'#6b8daa',borderColor:'#1a2d42',borderWidth:1}},
-      scales:{x:{grid:{color:'rgba(26,45,66,.4)'},ticks:{color:'#2a4155',font:{size:7},maxTicksLimit:8}},
-              y:{grid:{color:'rgba(26,45,66,.4)'},ticks:{color:'#2a4155',font:{size:7},callback:v=>'$'+v.toFixed(0)},position:'right'}}}
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(255,255,255,.97)',titleColor:'#2563eb',bodyColor:'#475569',borderColor:'#cbd5e0',borderWidth:1}},
+      scales:{x:{grid:{color:'rgba(203,213,224,.5)'},ticks:{color:'#64748b',font:{size:7},maxTicksLimit:8}},
+              y:{grid:{color:'rgba(203,213,224,.5)'},ticks:{color:'#64748b',font:{size:7},callback:v=>'$'+v.toFixed(0)},position:'right'}}}
   });
 }
 
@@ -1096,14 +1475,6 @@ function closeDetail(){
 
 // BOOT
 initThree();
-// Auto-scan on load after short delay
-setTimeout(()=>{
-  // Load a quick preview with NVDA
-  fetchData('NVDA').then(raw=>{
-    const d=analyzeStock('NVDA',raw);
-    if(d){currentData=d;build3DChart(d);build2DChart(d);}
-  });
-},400);
 </script>
 
 </body></html>
