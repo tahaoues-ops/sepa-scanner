@@ -1,517 +1,301 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>SEPA Scanner · Minervini</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEPA Scanner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-/* ═══════════════════════════════════════════
-   eToro Design System
-═══════════════════════════════════════════ */
 :root {
-  --bg:       #161b2e;   /* navy deep */
-  --surface:  #1e2540;   /* card background */
-  --panel:    #232b47;   /* sidebar */
-  --elevated: #2a3357;   /* hover/selected */
-  --border:   #2f3b5c;   /* subtle divider */
-  --input-bg: #1a2038;
-
-  --green:    #00C853;   /* eToro signature green */
-  --green-dim:#00C85322;
-  --green-glow:0 0 20px rgba(0,200,83,.3);
-  --red:      #FF3B4E;
-  --red-dim:  #FF3B4E22;
-  --amber:    #FFB020;
-  --blue:     #4F8EF7;
-  --purple:   #9B6DFF;
-  --cyan:     #00D4FF;
-
-  --fg:       #FFFFFF;
-  --fg2:      #8B9CC8;   /* muted */
-  --fg3:      #4A5680;   /* very muted */
-
-  --radius:   12px;
-  --radius-sm:8px;
-  color-scheme: dark;
+  --bg:      #0b0e1a;
+  --surface: #131929;
+  --card:    #1a2235;
+  --hover:   #202c42;
+  --border:  #263048;
+  --green:   #00d26a;
+  --green2:  rgba(0,210,106,.12);
+  --red:     #ff4560;
+  --red2:    rgba(255,69,96,.12);
+  --amber:   #ffa726;
+  --blue:    #4d9fff;
+  --blue2:   rgba(77,159,255,.12);
+  --cyan:    #00e5ff;
+  --purple:  #b06dff;
+  --fg:      #ffffff;
+  --fg2:     #7b8db0;
+  --fg3:     #3d4f70;
 }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:'Inter',sans-serif;font-size:14px;overflow:hidden}
 
-*,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
-html,body { height:100%; background:var(--bg); color:var(--fg); font-family:'Inter',sans-serif; font-size:13px; overflow:hidden }
+/* ══ LAYOUT ══ */
+.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:52px 1fr 28px;height:100%}
 
-/* ══════════════════════════════
-   APP LAYOUT
-══════════════════════════════ */
-.app {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  grid-template-rows: 56px 1fr 32px;
-  height: 100%;
-}
+/* ══ TOPBAR ══ */
+.top{grid-column:1/-1;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:8px;padding:0 14px}
+.logo{display:flex;align-items:center;gap:8px}
+.logo-icon{width:30px;height:30px;border-radius:8px;
+  background:linear-gradient(135deg,var(--green),#009949);
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#000}
+.logo-name{font-size:14px;font-weight:800;letter-spacing:-.3px}
+.logo-sub{font-size:9px;color:var(--fg2);letter-spacing:.08em;text-transform:uppercase}
+.vdiv{width:1px;height:24px;background:var(--border);margin:0 2px}
 
-/* ══════════════════════════════
-   TOP BAR — eToro style
-══════════════════════════════ */
-.topbar {
-  grid-column: 1/-1;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  display: flex; align-items: center; gap: 10px;
-  padding: 0 16px;
-}
+.list-tabs{display:flex;gap:3px;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
+.lt{padding:5px 12px;border-radius:5px;border:none;background:transparent;color:var(--fg2);
+  font-size:11px;font-weight:600;cursor:pointer;transition:.15s}
+.lt.on{background:var(--card);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 
-.logo-wrap { display:flex; align-items:center; gap:8px; }
-.logo-mark {
-  width: 32px; height: 32px; border-radius: 8px;
-  background: linear-gradient(135deg,#00C853,#00962e);
-  display: flex; align-items:center; justify-content:center;
-  font-size: 16px; font-weight: 800; color: #fff;
-  box-shadow: var(--green-glow);
-}
-.logo-text { font-size:15px; font-weight:700; color:#fff; letter-spacing:-.3px }
-.logo-sub  { font-size:9px;  color:var(--fg2); letter-spacing:.08em; text-transform:uppercase; }
+.scan-btn{display:flex;align-items:center;gap:6px;padding:7px 18px;border:none;border-radius:8px;
+  background:var(--green);color:#000;font-size:12px;font-weight:800;cursor:pointer;transition:.2s;
+  box-shadow:0 0 16px rgba(0,210,106,.3)}
+.scan-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,210,106,.5)}
+.scan-btn:disabled{background:#2a3a2a;color:var(--fg3);box-shadow:none;transform:none;cursor:not-allowed}
+.stop-btn{padding:6px 12px;border-radius:7px;border:1px solid var(--red);
+  background:var(--red2);color:var(--red);font-size:11px;font-weight:700;cursor:pointer;display:none}
 
-.topbar-divider { width:1px; height:28px; background:var(--border); margin:0 4px; }
+.prog{display:none;flex-direction:column;gap:2px;min-width:180px}
+.prog-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;width:5%;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .3s}
+.prog-txt{font-size:9px;color:var(--fg2)}
 
-/* List selector — eToro pill tabs */
-.list-tabs { display:flex; gap:4px; background:var(--input-bg); border-radius:10px; padding:3px; }
-.lt-btn {
-  padding:5px 14px; border-radius:7px; border:none;
-  background:transparent; color:var(--fg2);
-  font-size:11px; font-weight:500; cursor:pointer; transition:.2s;
-}
-.lt-btn.active {
-  background:var(--elevated); color:#fff; font-weight:600;
-  box-shadow:0 1px 4px rgba(0,0,0,.3);
-}
+.filter-row{display:flex;gap:4px}
+.fc{padding:4px 10px;border-radius:16px;border:1px solid var(--border);
+  background:transparent;color:var(--fg2);font-size:10px;font-weight:600;cursor:pointer;transition:.15s}
+.fc.on,.fc:hover{background:var(--green2);border-color:var(--green);color:var(--green)}
 
-/* Filter chips */
-.filter-chips { display:flex; gap:5px; }
-.fc {
-  padding:4px 11px; border-radius:20px;
-  border:1px solid var(--border);
-  background:transparent; color:var(--fg2);
-  font-size:10px; cursor:pointer; transition:.18s;
-}
-.fc.active,.fc:hover { background:var(--green-dim); border-color:var(--green); color:var(--green); }
+.ticker-box{display:flex;align-items:center;gap:4px;margin-right:auto;
+  background:rgba(255,255,255,.06);border:1px solid var(--border);border-radius:8px;padding:3px 4px 3px 10px}
+.ticker-box input{background:none;border:none;outline:none;color:#fff;font-size:12px;
+  font-weight:700;font-family:'Inter',monospace;width:70px;text-transform:uppercase}
+.ticker-box input::placeholder{color:var(--fg3);font-weight:400}
+.analyze-btn{padding:4px 10px;border-radius:5px;background:var(--blue);border:none;
+  color:#fff;font-size:10px;font-weight:700;cursor:pointer}
 
-/* Scan button — eToro CTA */
-.scan-btn {
-  display:flex; align-items:center; gap:7px;
-  padding:8px 20px; border:none; border-radius:10px;
-  background:linear-gradient(135deg,#00C853,#00962e);
-  color:#fff; font-size:12px; font-weight:700;
-  cursor:pointer; transition:.2s; white-space:nowrap;
-  box-shadow: var(--green-glow);
-}
-.scan-btn:hover { transform:translateY(-1px); box-shadow:0 6px 24px rgba(0,200,83,.4); }
-.scan-btn:disabled { background:var(--fg3); box-shadow:none; transform:none; cursor:not-allowed; }
-.stop-btn {
-  padding:7px 14px; border-radius:9px;
-  border:1px solid var(--red); background:var(--red-dim);
-  color:var(--red); font-size:11px; font-weight:600;
-  cursor:pointer; display:none;
-}
+/* ══ LEFT PANEL ══ */
+.left{background:var(--surface);border-left:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden}
+.left-hdr{padding:10px 14px 8px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border)}
+.left-title{font-size:10px;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em}
+.left-count{font-size:10px;color:var(--green);font-weight:700}
+.slist{flex:1;overflow-y:auto}
+.slist::-webkit-scrollbar{width:3px}
+.slist::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
 
-/* Ticker search */
-.ticker-box {
-  display:flex; align-items:center; gap:5px;
-  margin-left:auto; background:var(--input-bg);
-  border:1px solid var(--border); border-radius:9px;
-  padding:4px 6px 4px 10px;
-}
-.ticker-box input {
-  background:none; border:none; outline:none;
-  color:#fff; font-size:12px; font-weight:600;
-  font-family:'Inter',monospace; width:70px;
-  text-transform:uppercase;
-}
-.ticker-box input::placeholder { color:var(--fg3); font-weight:400; }
-.analyze-btn {
-  padding:4px 10px; border-radius:6px;
-  background:var(--blue); border:none;
-  color:#fff; font-size:10px; font-weight:600; cursor:pointer;
-}
+/* Idle */
+.idle{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;padding:20px;text-align:center;gap:10px}
+.idle-icon{font-size:36px}
+.idle-t{font-size:14px;font-weight:800;color:#fff}
+.idle-s{font-size:11px;color:var(--fg2);line-height:1.7}
 
-/* Progress bar */
-.progress-wrap { display:none; flex-direction:column; gap:3px; min-width:200px; }
-.progress-track { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
-.progress-fill { height:100%; border-radius:2px; width:5%; background:linear-gradient(90deg,var(--blue),var(--green)); transition:width .3s; }
-.progress-txt { font-size:9px; color:var(--fg2); }
+/* Stock Row — eToro style */
+.srow{display:flex;align-items:center;gap:0;padding:10px 12px;
+  border-bottom:1px solid rgba(38,48,72,.6);cursor:pointer;transition:.12s;position:relative}
+.srow:hover{background:rgba(255,255,255,.025)}
+.srow.sel{background:var(--hover);border-right:3px solid var(--green)}
+.srow-rank{width:18px;font-size:9px;color:var(--fg3);flex-shrink:0}
+.srow-av{width:36px;height:36px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:10px;font-weight:800;margin-left:8px;border:2px solid transparent}
+.srow-info{flex:1;min-width:0}
+.srow-sym{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.3px}
+.srow-sub{font-size:10px;color:var(--fg2);margin-top:1px;display:flex;gap:5px;align-items:center}
+.srow-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.srow-price{font-size:14px;font-weight:800;color:#fff}
+.srow-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:12px;
+  font-size:10px;font-weight:800}
+.tt-dots{display:flex;gap:2px}
+.tt-dot{width:5px;height:5px;border-radius:50%;background:var(--border)}
+.tt-dot.on{background:var(--green)}
+.chg{font-size:10px;font-weight:700}
 
-/* ══════════════════════════════
-   LEFT PANEL — Scanner list
-══════════════════════════════ */
-.left-panel {
-  background:var(--panel);
-  border-left:1px solid var(--border);
-  display:flex; flex-direction:column; overflow:hidden;
-}
+/* ══ RIGHT PANEL ══ */
+.right{overflow:hidden;display:flex;flex-direction:column}
+.tabs{display:flex;gap:0;background:var(--surface);border-bottom:1px solid var(--border);padding:0 14px}
+.tab{padding:14px 16px;font-size:11px;font-weight:600;color:var(--fg2);
+  border:none;background:none;border-bottom:2px solid transparent;cursor:pointer;transition:.15s;white-space:nowrap}
+.tab.on{color:#fff;border-bottom-color:var(--green);font-weight:800}
+.detail{flex:1;overflow:hidden;display:flex;flex-direction:column}
 
-.panel-hdr {
-  padding:10px 14px 8px;
-  display:flex; align-items:center; justify-content:space-between;
-}
-.panel-title { font-size:11px; font-weight:700; color:var(--fg2); text-transform:uppercase; letter-spacing:.08em; }
-.panel-count { font-size:10px; color:var(--green); font-weight:600; }
+/* ══ CHART TAB ══ */
+.chart-wrap{flex:1;overflow:hidden;display:flex;flex-direction:column;background:#0a0d18}
+.chart-hdr{padding:10px 16px;display:flex;align-items:center;gap:10px;
+  background:var(--surface);border-bottom:1px solid var(--border)}
+.chart-sym{font-size:20px;font-weight:900;letter-spacing:-.5px}
+.chart-price{font-size:28px;font-weight:900}
+.chart-chg{font-size:13px;font-weight:700;padding:3px 10px;border-radius:6px}
+.chart-badges{display:flex;gap:6px;margin-right:auto}
+.cbadge{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;
+  border:1px solid;display:flex;align-items:center;gap:4px}
+.chart-main{flex:1;position:relative;padding:10px}
+#mainChart{width:100%;height:100%}
+.chart-leg{display:flex;gap:12px;padding:6px 16px;background:var(--surface);border-top:1px solid var(--border)}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--fg2)}
+.leg-line{width:16px;height:2px;border-radius:1px}
 
-.scanner-list { flex:1; overflow-y:auto; }
-.scanner-list::-webkit-scrollbar { width:3px; }
-.scanner-list::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
-
-/* Idle state */
-.idle-state {
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
-  height:100%; padding:24px 20px; text-align:center; gap:10px;
-}
-.idle-icon { font-size:40px; }
-.idle-title { font-size:13px; font-weight:700; color:#fff; }
-.idle-sub { font-size:11px; color:var(--fg2); line-height:1.7; }
-.idle-hint {
-  margin-top:4px; padding:10px 14px; border-radius:10px;
-  background:var(--elevated); border:1px solid var(--border);
-  font-size:10px; color:var(--fg2); line-height:1.8; text-align:right;
-}
-
-/* Stock row — eToro instrument row */
-.stock-row {
-  display:flex; align-items:center; gap:0;
-  padding:9px 14px; border-bottom:1px solid rgba(47,59,92,.5);
-  cursor:pointer; transition:.15s; position:relative;
-}
-.stock-row:hover { background:rgba(255,255,255,.03); }
-.stock-row.selected { background:var(--elevated); border-left:3px solid var(--green); }
-
-.row-rank { width:22px; font-size:10px; color:var(--fg3); flex-shrink:0; }
-
-/* Avatar-style symbol */
-.row-avatar {
-  width:34px; height:34px; border-radius:50%; flex-shrink:0;
-  display:flex; align-items:center; justify-content:center;
-  font-size:9px; font-weight:800; margin-left:8px;
-  border:2px solid transparent;
-}
-
-.row-info { flex:1; min-width:0; }
-.row-sym  { font-size:12px; font-weight:700; color:#fff; }
-.row-meta { font-size:10px; color:var(--fg2); display:flex; gap:5px; align-items:center; margin-top:1px; }
-
-.row-right { display:flex; flex-direction:column; align-items:flex-end; gap:3px; }
-.row-price { font-size:12px; font-weight:600; }
-.row-score-pill {
-  display:inline-flex; align-items:center; gap:3px;
-  padding:1px 7px; border-radius:12px;
-  font-size:9px; font-weight:700;
-}
-
-.tt-stars { display:flex; gap:1px; }
-.tt-star  { width:5px; height:5px; border-radius:50%; background:var(--border); }
-.tt-star.on { background:var(--green); }
-
-.signal-dots { display:flex; gap:3px; margin-top:2px; }
-.sdot { width:6px; height:6px; border-radius:50%; }
-
-/* ══════════════════════════════
-   RIGHT PANEL — Detail view
-══════════════════════════════ */
-.right-panel { overflow:hidden; display:flex; flex-direction:column; }
-
-/* Tab bar */
-.tab-bar {
-  display:flex; gap:0;
-  background:var(--surface);
-  border-bottom:1px solid var(--border);
-  padding:0 16px;
-}
-.tab-btn {
-  padding:14px 18px; font-size:11px; font-weight:500;
-  color:var(--fg2); border:none; background:none;
-  border-bottom:2px solid transparent; cursor:pointer;
-  transition:.2s; white-space:nowrap;
-}
-.tab-btn.active { color:#fff; border-bottom-color:var(--green); font-weight:700; }
-
-.detail-content { flex:1; overflow:hidden; display:flex; flex-direction:column; }
-
-/* ══════════════════════════════
-   CHART TAB
-══════════════════════════════ */
-.chart-area {
-  flex:1; overflow:hidden;
-  display:grid; grid-template-rows:1fr 170px;
-  background:#0d1120;
-}
-.three-wrap { position:relative; overflow:hidden; }
-#c3d { display:block; width:100%; height:100%; }
-
-.chart2d-panel { background:#0f1424; border-top:1px solid var(--border); position:relative; }
-.c2d-hdr {
-  position:absolute; top:0; left:0; right:0;
-  display:flex; align-items:center; gap:7px;
-  padding:4px 10px; z-index:5; font-size:9px;
-  background:rgba(15,20,36,.95); border-bottom:1px solid var(--border);
-}
-.c2d-title { font-weight:700; color:var(--blue); }
-.c2d-leg { display:flex; gap:8px; margin-left:auto; }
-.leg-row { display:flex; align-items:center; gap:3px; font-size:8px; color:var(--fg2); }
-.leg-line { width:14px; height:2px; border-radius:1px; }
-#chart2d { display:block; width:100%; height:100%; padding-top:22px; }
-
-.legend-3d {
-  position:absolute; bottom:8px; right:8px;
-  display:flex; flex-direction:column; gap:3px; pointer-events:none;
-  background:rgba(13,17,32,.7); border-radius:8px; padding:6px 9px;
-  border:1px solid var(--border);
-}
-.leg3d-row { display:flex; align-items:center; gap:5px; font-size:8px; color:var(--fg2); }
-.leg3d-box { width:12px; height:5px; border-radius:2px; }
-
-.hover-tip {
-  position:absolute; background:rgba(26,32,56,.97);
-  border:1px solid var(--border); border-radius:10px;
-  padding:8px 12px; font-size:9.5px; pointer-events:none;
-  display:none; min-width:150px; box-shadow:0 8px 30px rgba(0,0,0,.7); z-index:20;
-}
-.ht-title { font-weight:700; font-size:11px; color:var(--green); margin-bottom:4px; }
-.ht-row { display:flex; justify-content:space-between; gap:10px; padding:1px 0; }
-.ht-k { color:var(--fg2); } .ht-v { font-weight:600; }
-
-/* ══════════════════════════════
-   ANALYSIS TAB — eToro card style
-══════════════════════════════ */
-.analysis-scroll { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:12px; }
-.analysis-scroll::-webkit-scrollbar { width:3px; }
-.analysis-scroll::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
-
-/* eToro-style stat card */
-.et-card {
-  background:var(--surface);
-  border:1px solid var(--border);
-  border-radius:var(--radius);
-  overflow:hidden;
-}
-.et-card-hdr {
-  padding:10px 14px; display:flex; align-items:center;
-  justify-content:space-between; border-bottom:1px solid var(--border);
-}
-.et-card-title { font-size:10px; font-weight:700; color:var(--fg2); text-transform:uppercase; letter-spacing:.08em; }
-.et-card-body { padding:12px 14px; }
+/* ══ ANALYSIS TAB ══ */
+.anal-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.anal-scroll::-webkit-scrollbar{width:3px}
+.anal-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
 
 /* Score hero */
-.score-hero {
-  background: linear-gradient(135deg, var(--surface), var(--elevated));
-  border:1px solid var(--border); border-radius:var(--radius);
-  padding:16px; display:flex; align-items:center; gap:14px;
-}
-.score-ring {
-  width:80px; height:80px; flex-shrink:0; position:relative;
-}
-.score-ring svg { width:100%; height:100%; transform:rotate(-90deg); }
-.score-ring-num {
-  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-  flex-direction:column;
-}
-.score-num { font-size:24px; font-weight:800; }
-.score-lbl { font-size:8px; color:var(--fg2); text-transform:uppercase; letter-spacing:.06em; }
-.score-info { flex:1; }
-.score-action {
-  display:inline-block; padding:5px 14px; border-radius:20px;
-  font-size:12px; font-weight:700; margin-bottom:6px;
-}
-.score-prob { font-size:28px; font-weight:800; }
-.score-prob-lbl { font-size:10px; color:var(--fg2); }
-.score-timing { margin-top:4px; font-size:11px; color:var(--amber); font-weight:600; }
+.score-hero{background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:16px;display:flex;gap:14px;align-items:center}
+.score-circle{width:76px;height:76px;border-radius:50%;flex-shrink:0;position:relative;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  border:4px solid var(--border)}
+.score-circle svg{position:absolute;inset:-4px;width:calc(100%+8px);height:calc(100%+8px);transform:rotate(-90deg)}
+.sc-num{font-size:22px;font-weight:900;position:relative;z-index:1}
+.sc-lbl{font-size:7px;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
+.score-info{flex:1}
+.score-action{display:inline-block;padding:5px 14px;border-radius:8px;
+  font-size:13px;font-weight:800;margin-bottom:6px}
+.score-pct{font-size:30px;font-weight:900}
+.score-pct-lbl{font-size:10px;color:var(--fg2)}
+.score-timing{font-size:11px;color:var(--amber);font-weight:700;margin-top:4px}
 
-/* Gauge mini */
-.gauge-mini { width:100%; height:8px; border-radius:4px; background:var(--elevated); overflow:hidden; margin:4px 0; }
-.gauge-fill { height:100%; border-radius:4px; transition:width .6s; }
+/* Card */
+.ec{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.ec-hdr{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border)}
+.ec-title{font-size:10px;font-weight:700;color:var(--fg2);text-transform:uppercase;letter-spacing:.08em}
+.ec-body{padding:12px 14px}
 
-/* Trend template grid */
-.tt-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-.tt-cell {
-  display:flex; align-items:center; gap:7px;
-  padding:8px 10px; border-radius:var(--radius-sm);
-  border:1px solid var(--border); cursor:pointer; transition:.15s;
-}
-.tt-cell:hover { background:var(--elevated); }
-.tt-cell.pass { border-color:rgba(0,200,83,.25); background:rgba(0,200,83,.05); }
-.tt-cell.fail { border-color:rgba(255,59,78,.2); background:rgba(255,59,78,.04); }
-.tt-icon {
-  width:20px; height:20px; border-radius:6px;
-  display:flex; align-items:center; justify-content:center;
-  font-size:11px; font-weight:800; flex-shrink:0;
-}
-.tt-icon.p { background:rgba(0,200,83,.2); color:var(--green); }
-.tt-icon.f { background:rgba(255,59,78,.15); color:var(--red); }
-.tt-name { flex:1; font-size:10px; color:var(--fg2); }
-.tt-val  { font-size:10px; font-weight:700; }
+/* TT grid */
+.tt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tt-cell{display:flex;align-items:center;gap:7px;padding:9px 10px;
+  border-radius:8px;border:1px solid var(--border);cursor:pointer;transition:.12s}
+.tt-cell:hover{background:var(--hover)}
+.tt-cell.p{border-color:rgba(0,210,106,.3);background:rgba(0,210,106,.06)}
+.tt-cell.f{border-color:rgba(255,69,96,.2);background:rgba(255,69,96,.05)}
+.tt-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;
+  justify-content:center;font-size:12px;font-weight:900;flex-shrink:0}
+.tt-ico.p{background:rgba(0,210,106,.2);color:var(--green)}
+.tt-ico.f{background:rgba(255,69,96,.15);color:var(--red)}
+.tt-name{flex:1;font-size:10px;color:var(--fg2)}
+.tt-val{font-size:10px;font-weight:800}
 
-/* IBD ratings — horizontal bars */
-.rating-row { display:flex; align-items:center; gap:10px; padding:5px 0; }
-.rating-name { width:90px; font-size:10px; color:var(--fg2); flex-shrink:0; }
-.rating-track { flex:1; height:6px; background:var(--elevated); border-radius:3px; overflow:hidden; }
-.rating-fill  { height:100%; border-radius:3px; transition:width .6s; }
-.rating-num   { width:30px; text-align:right; font-size:11px; font-weight:700; }
+/* Rating bars */
+.rat-row{display:flex;align-items:center;gap:10px;padding:5px 0}
+.rat-name{width:88px;font-size:10px;color:var(--fg2);flex-shrink:0}
+.rat-track{flex:1;height:7px;background:var(--border);border-radius:4px;overflow:hidden}
+.rat-fill{height:100%;border-radius:4px;transition:width .6s}
+.rat-num{width:28px;text-align:right;font-size:12px;font-weight:800}
 
-/* Signal badges — eToro instrument tag style */
-.signals-row { display:flex; flex-wrap:wrap; gap:6px; }
-.sig-tag {
-  display:flex; align-items:center; gap:5px;
-  padding:5px 11px; border-radius:20px;
-  border:1px solid var(--border); cursor:pointer; transition:.18s;
-  font-size:10px; font-weight:600;
-}
-.sig-tag.on  { box-shadow:0 2px 12px rgba(0,0,0,.3); }
-.sig-tag.off { opacity:.35; }
-.sig-dot-s { width:7px; height:7px; border-radius:50%; }
+/* Signal tags */
+.sig-row{display:flex;flex-wrap:wrap;gap:6px}
+.sig-tag{display:flex;align-items:center;gap:5px;padding:6px 12px;border-radius:20px;
+  border:1px solid var(--border);cursor:pointer;transition:.15s;font-size:10px;font-weight:700}
+.sig-tag.on{box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.sig-dot{width:7px;height:7px;border-radius:50%}
 
-/* Trade plan — eToro order card style */
-.trade-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.trade-card {
-  border-radius:10px; padding:10px 12px;
-  border:1px solid var(--border);
-}
-.trade-card-label { font-size:9px; text-transform:uppercase; letter-spacing:.08em; opacity:.7; margin-bottom:3px; }
-.trade-card-val   { font-size:17px; font-weight:800; }
-.trade-card-sub   { font-size:9px; opacity:.6; margin-top:2px; }
+/* Trade plan */
+.trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tc{border-radius:10px;padding:11px 13px;border:1px solid var(--border)}
+.tc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:.08em;opacity:.65;margin-bottom:3px}
+.tc-val{font-size:18px;font-weight:900}
+.tc-sub{font-size:9px;opacity:.55;margin-top:2px}
+.rr-wrap{margin-top:10px}
+.rr-lbl{font-size:10px;color:var(--fg2);margin-bottom:4px;display:flex;justify-content:space-between}
+.rr-track{height:11px;background:var(--border);border-radius:6px;overflow:hidden;display:flex}
+.rr-l{background:linear-gradient(90deg,var(--red),#ff7a86)}
+.rr-g{background:linear-gradient(90deg,var(--blue),var(--green))}
 
-/* R:R meter */
-.rr-wrap { margin-top:10px; }
-.rr-label { font-size:10px; color:var(--fg2); margin-bottom:5px; display:flex; justify-content:space-between; }
-.rr-track { height:12px; background:var(--elevated); border-radius:6px; overflow:hidden; display:flex; }
-.rr-loss { background:linear-gradient(90deg,var(--red),#ff6b77); }
-.rr-gain { background:linear-gradient(90deg,var(--blue),var(--green)); }
+/* Opp cards */
+.opp{border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.opp-hdr{padding:12px 14px;display:flex;align-items:center;gap:9px;cursor:pointer;transition:.12s}
+.opp-hdr:hover{background:rgba(255,255,255,.025)}
+.opp-emoji{font-size:18px}
+.opp-hdr-info{flex:1}
+.opp-hdr-t{font-size:12px;font-weight:800}
+.opp-hdr-s{font-size:9px;color:var(--fg2);margin-top:1px}
+.opp-chev{font-size:9px;color:var(--fg3);transition:transform .25s}
+.opp-chev.o{transform:rotate(180deg)}
+.opp-body{max-height:0;overflow:hidden;transition:max-height .35s ease}
+.opp-body.o{max-height:900px}
+.opp-inner{padding:4px 14px 14px}
+.opp-sec-t{font-size:9px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;
+  color:var(--fg3);padding-bottom:5px;border-bottom:1px solid var(--border);margin-bottom:7px}
+.opp-txt{font-size:11px;line-height:1.8;color:var(--fg2)}
+.opp-txt strong{color:#fff}
+.opp-txt em{color:var(--amber)}
 
-/* Opportunity card — collapsible */
-.opp-card {
-  border-radius:var(--radius); overflow:hidden;
-  border:1px solid var(--border);
-}
-.opp-hdr {
-  padding:11px 14px; display:flex; align-items:center;
-  gap:9px; cursor:pointer; transition:.15s;
-}
-.opp-hdr:hover { background:rgba(255,255,255,.03); }
-.opp-emoji { font-size:18px; }
-.opp-hdr-info { flex:1; }
-.opp-hdr-title { font-size:11px; font-weight:700; }
-.opp-hdr-sub   { font-size:9px; color:var(--fg2); margin-top:1px; }
-.opp-chev { font-size:10px; color:var(--fg3); transition:transform .3s; }
-.opp-chev.open { transform:rotate(180deg); }
-.opp-body { max-height:0; overflow:hidden; transition:max-height .4s ease,padding .3s; }
-.opp-body.open { max-height:800px; padding:4px 14px 14px; }
-.opp-section { margin-bottom:10px; }
-.opp-sec-title {
-  font-size:9px; text-transform:uppercase; letter-spacing:.1em;
-  font-weight:700; color:var(--fg3); padding-bottom:5px;
-  border-bottom:1px solid var(--border); margin-bottom:7px;
-}
-.opp-text { font-size:10.5px; line-height:1.8; color:var(--fg2); }
-.opp-text strong { color:#fff; }
-.opp-text em { color:var(--amber); }
-
-/* VCP steps */
-.vcp-steps { display:flex; gap:6px; align-items:flex-end; height:60px; margin:8px 0 20px; }
-.vcp-step { flex:1; border-radius:5px 5px 0 0; position:relative; cursor:pointer; transition:.2s; }
-.vcp-step:hover { opacity:.8; transform:scaleY(1.06); transform-origin:bottom; }
-.vcp-pct { position:absolute; top:-18px; width:100%; text-align:center; font-size:8px; color:var(--fg2); }
-.vcp-lbl { position:absolute; bottom:-18px; width:100%; text-align:center; font-size:8px; font-weight:700; }
+/* VCP bars */
+.vcp-row{display:flex;gap:5px;align-items:flex-end;height:50px;margin:8px 0 20px}
+.vcp-b{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer}
+.vcp-pct{position:absolute;top:-16px;width:100%;text-align:center;font-size:7px;color:var(--fg2)}
+.vcp-lbl{position:absolute;bottom:-16px;width:100%;text-align:center;font-size:7px;font-weight:800}
 
 /* Timing bars */
-.timing-wrap { display:flex; flex-direction:column; gap:5px; margin-top:6px; }
-.timing-row { display:flex; align-items:center; gap:8px; }
-.timing-lbl { width:100px; font-size:9px; color:var(--fg2); flex-shrink:0; }
-.timing-track { flex:1; height:6px; background:var(--elevated); border-radius:3px; overflow:hidden; }
-.timing-fill { height:100%; border-radius:3px; transition:width 1s ease; }
-.timing-num { width:32px; font-size:9px; font-weight:600; text-align:right; }
+.timing{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.tim-row{display:flex;align-items:center;gap:8px}
+.tim-lbl{width:95px;font-size:9px;color:var(--fg2);flex-shrink:0}
+.tim-track{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.tim-fill{height:100%;border-radius:3px;transition:width 1s}
+.tim-num{width:28px;font-size:9px;font-weight:700;text-align:right}
 
-/* Factor detail popup */
-.fd-overlay { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:29; display:none; backdrop-filter:blur(3px); }
-.fd-popup {
-  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
-  background:var(--surface); border:1px solid var(--border);
-  border-radius:16px; padding:20px; max-width:380px; width:92%;
-  z-index:30; box-shadow:0 20px 60px rgba(0,0,0,.8);
-  display:none;
-}
-.fd-close { position:absolute; top:12px; right:14px; cursor:pointer; color:var(--fg3); font-size:16px; }
-.fd-title { font-size:14px; font-weight:700; margin-bottom:8px; }
-.fd-body  { font-size:11px; color:var(--fg2); line-height:1.75; }
-.fd-tags  { display:flex; gap:5px; flex-wrap:wrap; margin-top:10px; }
-.fd-tag   { padding:3px 9px; border-radius:12px; font-size:9px; font-weight:600; background:rgba(79,142,247,.12); color:var(--blue); border:1px solid rgba(79,142,247,.25); }
+/* Factor popup */
+.fd-ov{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:29;display:none;backdrop-filter:blur(4px)}
+.fd-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  padding:20px;max-width:360px;width:92%;z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.8);display:none}
+.fd-x{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--fg3);font-size:15px}
+.fd-t{font-size:14px;font-weight:800;margin-bottom:8px}
+.fd-b{font-size:11px;color:var(--fg2);line-height:1.75}
+.fd-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:10px}
+.fd-tag{padding:3px 9px;border-radius:10px;font-size:9px;font-weight:700;
+  background:var(--blue2);color:var(--blue);border:1px solid rgba(77,159,255,.25)}
 
-/* ══════════════════════════════
-   STATUS BAR
-══════════════════════════════ */
-.statusbar {
-  grid-column:1/-1;
-  background:var(--surface); border-top:1px solid var(--border);
-  display:flex; align-items:center; gap:14px;
-  padding:0 14px; font-size:9px; color:var(--fg3);
-}
-.sb-dot { width:5px; height:5px; border-radius:50%; margin-left:4px; flex-shrink:0; }
+/* ══ RULES TAB ══ */
+.rules-scroll{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:7px}
+.rule-card{display:flex;gap:10px;padding:12px 14px;background:var(--card);
+  border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:.12s}
+.rule-card:hover{background:var(--hover)}
+.rule-num{width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  background:var(--blue2);border:1px solid rgba(77,159,255,.25);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--blue)}
+.rule-t{font-size:11px;font-weight:700;color:#fff;margin-bottom:4px}
+.rule-b{font-size:10px;color:var(--fg2);line-height:1.6}
 
-/* ══════════════════════════════
-   RULES TAB
-══════════════════════════════ */
-.rules-scroll { flex:1; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:8px; }
-.rule-card {
-  display:flex; gap:10px; padding:12px 14px;
-  background:var(--surface); border:1px solid var(--border);
-  border-radius:10px; cursor:pointer; transition:.15s;
-}
-.rule-card:hover { background:var(--elevated); }
-.rule-num {
-  width:28px; height:28px; border-radius:8px; flex-shrink:0;
-  background:rgba(79,142,247,.12); border:1px solid rgba(79,142,247,.25);
-  display:flex; align-items:center; justify-content:center;
-  font-size:12px; font-weight:800; color:var(--blue);
-}
-.rule-title { font-size:11px; font-weight:600; color:#fff; margin-bottom:4px; }
-.rule-body  { font-size:10px; color:var(--fg2); line-height:1.6; }
+/* ══ STATUS BAR ══ */
+.sbar{grid-column:1/-1;background:var(--surface);border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:14px;padding:0 14px;font-size:9px;color:var(--fg3)}
+.sbar-dot{width:5px;height:5px;border-radius:50%;margin-left:4px}
 </style>
 
 <div class="app">
 
-<!-- ════ TOP BAR ════ -->
-<header class="topbar">
-  <div class="logo-wrap">
-    <div class="logo-mark">S</div>
+<!-- TOPBAR -->
+<header class="top">
+  <div class="logo">
+    <div class="logo-icon">S</div>
     <div>
-      <div class="logo-text">SEPA Scanner</div>
-      <div class="logo-sub">Minervini Method</div>
+      <div class="logo-name">SEPA Scanner</div>
+      <div class="logo-sub">Minervini</div>
     </div>
   </div>
-
-  <div class="topbar-divider"></div>
-
+  <div class="vdiv"></div>
   <div class="list-tabs">
-    <button class="lt-btn active" onclick="setList('sp100',this)">S&P 100</button>
-    <button class="lt-btn" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
-    <button class="lt-btn" onclick="setList('leaders30',this)">Leaders 30</button>
+    <button class="lt on" onclick="setList('sp100',this)">S&P 100</button>
+    <button class="lt" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
+    <button class="lt" onclick="setList('leaders30',this)">Leaders 30</button>
   </div>
-
-  <div class="topbar-divider"></div>
-
-  <button class="scan-btn" id="scanBtn" onclick="startScan()">
-    🔍 ابدأ المسح
-  </button>
+  <div class="vdiv"></div>
+  <button class="scan-btn" id="scanBtn" onclick="startScan()">🔍 ابدأ المسح</button>
   <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
-
-  <div class="progress-wrap" id="progressWrap">
-    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
-    <div class="progress-txt" id="progressText">جاري…</div>
+  <div class="prog" id="prog">
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-txt" id="progTxt">جاري…</div>
   </div>
-
-  <div class="topbar-divider"></div>
-
-  <div class="filter-chips">
-    <button class="fc active" onclick="setFilter('all',this)">الكل</button>
+  <div class="vdiv"></div>
+  <div class="filter-row">
+    <button class="fc on" onclick="setFilter('all',this)">الكل</button>
     <button class="fc" onclick="setFilter('buy',this)">BUY</button>
     <button class="fc" onclick="setFilter('near',this)">قرب Pivot</button>
     <button class="fc" onclick="setFilter('vcp',this)">VCP</button>
   </div>
-
   <div class="ticker-box">
     <input id="tickerIn" placeholder="رمز السهم…" maxlength="8"
       onkeydown="if(event.key==='Enter')quickAnalyze()">
@@ -519,158 +303,113 @@ html,body { height:100%; background:var(--bg); color:var(--fg); font-family:'Int
   </div>
 </header>
 
-<!-- ════ LEFT PANEL ════ -->
-<aside class="left-panel">
-  <div class="panel-hdr">
-    <span class="panel-title">نتائج المسح</span>
-    <span class="panel-count" id="scanCount">لم يبدأ</span>
+<!-- LEFT: Scanner list -->
+<aside class="left">
+  <div class="left-hdr">
+    <span class="left-title">نتائج المسح</span>
+    <span class="left-count" id="leftCount">لم يبدأ</span>
   </div>
-  <div class="scanner-list" id="scannerList">
-    <div class="idle-state">
+  <div class="slist" id="slist">
+    <div class="idle">
       <div class="idle-icon">📡</div>
-      <div class="idle-title">ماسح SEPA الذكي</div>
-      <div class="idle-sub">اضغط <strong style="color:var(--green)">ابدأ المسح</strong> لفحص الأسهم وترتيبها حسب شروط مينرفيني</div>
-      <div class="idle-hint">
-        ✅ Trend Template (8 شروط)<br>
-        ✅ VCP + تجفيف الحجم<br>
-        ✅ RS Rating عالٍ<br>
-        ✅ قرب نقطة الاختراق Pivot
-      </div>
+      <div class="idle-t">ماسح SEPA</div>
+      <div class="idle-s">اضغط <strong style="color:var(--green)">ابدأ المسح</strong><br>لفحص الأسهم وترتيبها حسب<br>شروط مينرفيني الثمانية</div>
     </div>
   </div>
 </aside>
 
-<!-- ════ RIGHT PANEL ════ -->
-<main class="right-panel">
-  <div class="tab-bar">
-    <button class="tab-btn active" onclick="setTab('chart',this)">📈 الشارت</button>
-    <button class="tab-btn" onclick="setTab('analysis',this)">📊 التحليل</button>
-    <button class="tab-btn" onclick="setTab('rules',this)">📜 شروط مينرفيني</button>
+<!-- RIGHT: Detail -->
+<main class="right">
+  <div class="tabs">
+    <button class="tab on" onclick="setTab('chart',this)">📈 الشارت</button>
+    <button class="tab" onclick="setTab('analysis',this)">📊 التحليل</button>
+    <button class="tab" onclick="setTab('rules',this)">📜 شروط مينرفيني</button>
   </div>
-
-  <div class="detail-content">
+  <div class="detail">
 
     <!-- CHART TAB -->
-    <div id="tab-chart" class="chart-area">
-      <div class="three-wrap" id="threeWrap">
-        <canvas id="c3d"></canvas>
-        <div class="legend-3d">
-          <div class="leg3d-row"><div class="leg3d-box" style="background:#f97316"></div>قاعدة VCP</div>
-          <div class="leg3d-row"><div class="leg3d-box" style="background:#FF3B4E"></div>Pivot</div>
-          <div class="leg3d-row"><div class="leg3d-box" style="background:#4F8EF7"></div>MA50</div>
-          <div class="leg3d-row"><div class="leg3d-box" style="background:#FFB020"></div>MA150</div>
+    <div id="tab-chart" class="chart-wrap">
+      <div class="chart-hdr">
+        <div>
+          <div class="chart-sym" id="chartSym" style="color:var(--green)">—</div>
         </div>
-        <div class="hover-tip" id="hoverTip">
-          <div class="ht-title" id="htTitle"></div>
-          <div id="htBody"></div>
-        </div>
+        <div class="chart-price" id="chartPrice">—</div>
+        <div class="chart-chg" id="chartChg">—</div>
+        <div class="chart-badges" id="chartBadges"></div>
       </div>
-      <div class="chart2d-panel">
-        <div class="c2d-hdr">
-          <span class="c2d-title" id="c2dTitle">اختر سهماً لعرض الشارت</span>
-          <div class="c2d-leg">
-            <div class="leg-row"><div class="leg-line" style="background:#4F8EF7"></div>MA50</div>
-            <div class="leg-row"><div class="leg-line" style="background:#FFB020"></div>MA150</div>
-            <div class="leg-row"><div class="leg-line" style="border:1px dashed #f97316;height:1px;width:14px"></div>Base</div>
-          </div>
-        </div>
-        <canvas id="chart2d"></canvas>
+      <div class="chart-main">
+        <canvas id="mainChart"></canvas>
+      </div>
+      <div class="chart-leg">
+        <div class="leg-item"><div class="leg-line" style="background:#fff;opacity:.5"></div>السعر</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--blue)"></div>MA50</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--amber)"></div>MA150</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--purple)"></div>MA200</div>
+        <div class="leg-item"><div class="leg-line" style="background:var(--green);border-top:1px dashed"></div>Pivot</div>
+        <div class="leg-item"><div class="leg-line" style="background:#f97316;border-top:1px dashed"></div>Base VCP</div>
       </div>
     </div>
 
     <!-- ANALYSIS TAB -->
-    <div id="tab-analysis" class="analysis-scroll" style="display:none">
-
-      <!-- Score Hero Card -->
+    <div id="tab-analysis" class="anal-scroll" style="display:none">
       <div class="score-hero">
-        <div class="score-ring">
-          <svg viewBox="0 0 80 80">
-            <circle cx="40" cy="40" r="34" fill="none" stroke="var(--elevated)" stroke-width="8"/>
-            <circle cx="40" cy="40" r="34" fill="none" id="scoreArc"
-              stroke="var(--green)" stroke-width="8" stroke-linecap="round"
-              stroke-dasharray="213.6" stroke-dashoffset="213.6"
-              transform="rotate(-90 40 40)"/>
-          </svg>
-          <div class="score-ring-num">
-            <div class="score-num" id="sepaNum" style="color:var(--green)">—</div>
-            <div class="score-lbl">SEPA</div>
-          </div>
+        <div class="score-circle">
+          <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="var(--border)" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" id="scoreArc" stroke="var(--green)" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
+          <div class="sc-num" id="scNum">—</div>
+          <div class="sc-lbl">SEPA</div>
         </div>
         <div class="score-info">
-          <div class="score-action" id="sepaAction">—</div>
-          <div class="score-prob" id="probPct" style="color:var(--green)">—%</div>
-          <div class="score-prob-lbl">احتمالية الاختراق</div>
-          <div class="score-timing" id="timingEst">⏱ —</div>
+          <div class="score-action" id="scAction">—</div>
+          <div class="score-pct" id="scProb">—%</div>
+          <div class="score-pct-lbl">احتمالية الاختراق</div>
+          <div class="score-timing" id="scTiming">⏱ —</div>
         </div>
       </div>
-
-      <!-- Trend Template -->
-      <div class="et-card">
-        <div class="et-card-hdr">
-          <span class="et-card-title">📐 Trend Template</span>
-          <span id="ttPassCount" style="font-size:11px;font-weight:700;color:var(--green)">—/8</span>
-        </div>
-        <div class="et-card-body">
-          <div class="tt-grid" id="ttList"></div>
-        </div>
+      <div class="ec">
+        <div class="ec-hdr"><span class="ec-title">📐 Trend Template</span><span id="ttCount" style="font-size:12px;font-weight:800;color:var(--green)">—/8</span></div>
+        <div class="ec-body"><div class="tt-grid" id="ttList"></div></div>
       </div>
-
-      <!-- IBD Ratings -->
-      <div class="et-card">
-        <div class="et-card-hdr"><span class="et-card-title">⭐ IBD Ratings</span></div>
-        <div class="et-card-body" id="ratList"></div>
+      <div class="ec">
+        <div class="ec-hdr"><span class="ec-title">⭐ IBD Ratings</span></div>
+        <div class="ec-body" id="ratList"></div>
       </div>
-
-      <!-- Pre-breakout signals -->
-      <div class="et-card">
-        <div class="et-card-hdr">
-          <span class="et-card-title">⚡ إشارات ما قبل الاختراق</span>
-        </div>
-        <div class="et-card-body">
-          <div class="signals-row" id="sigList"></div>
-        </div>
+      <div class="ec">
+        <div class="ec-hdr"><span class="ec-title">⚡ إشارات ما قبل الاختراق</span></div>
+        <div class="ec-body"><div class="sig-row" id="sigList"></div></div>
       </div>
-
-      <!-- Opportunity Cards -->
       <div id="oppCards"></div>
-
     </div>
 
     <!-- RULES TAB -->
-    <div id="tab-rules" class="rules-scroll" style="display:none">
-      <div id="rulesFull"></div>
-    </div>
+    <div id="tab-rules" class="rules-scroll" style="display:none" id="rulesTab"></div>
 
   </div>
 </main>
 
-<!-- ════ STATUS BAR ════ -->
-<div class="statusbar">
-  <div style="display:flex;align-items:center">
-    <div class="sb-dot" id="mktDot" style="background:var(--green)"></div>
-    السوق: Confirmed Uptrend
-  </div>
-  <div id="sb-scanned">تمت المسح: —</div>
-  <div id="sb-found">مؤهل: —</div>
-  <div style="margin-right:auto" id="sb-src">🐍 yfinance — بيانات حية</div>
-  <div id="sb-time">—</div>
+<!-- STATUS BAR -->
+<div class="sbar">
+  <div style="display:flex;align-items:center"><div class="sbar-dot" style="background:var(--green)"></div>السوق: Confirmed Uptrend</div>
+  <div id="sb1">مسح: —</div>
+  <div id="sb2">مؤهل: —</div>
+  <div style="margin-right:auto" id="sb3">📡 yfinance — بيانات حية</div>
+  <div id="sb4">—</div>
+</div>
+
 </div>
 
 <!-- Factor popup -->
-<div class="fd-overlay" id="fdOverlay" onclick="closeDetail()"></div>
-<div class="fd-popup" id="factorDetail">
-  <div class="fd-close" onclick="closeDetail()">✕</div>
-  <div class="fd-title" id="fdTitle"></div>
-  <div class="fd-body"  id="fdBody"></div>
-  <div class="fd-tags"  id="fdTags"></div>
+<div class="fd-ov" id="fdOv" onclick="closeD()"></div>
+<div class="fd-pop" id="fdPop">
+  <div class="fd-x" onclick="closeD()">✕</div>
+  <div class="fd-t" id="fdT"></div>
+  <div class="fd-b" id="fdB"></div>
+  <div class="fd-tags" id="fdTags"></div>
 </div>
 
-</div><!-- /.app -->
-
 <script>
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 // UNIVERSE
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 const LISTS={
   sp100:['AAPL','MSFT','NVDA','AMZN','META','GOOGL','TSLA','BRK.B','AVGO','JPM',
     'V','MA','UNH','XOM','LLY','JNJ','PG','HD','MRK','ABBV','CVX','WMT','BAC',
@@ -691,21 +430,21 @@ const LISTS={
 };
 
 let activeList='sp100', activeFilter='all', currentTab='chart';
-let scanResults=[], scanRunning=false, scanAbort=false;
-let currentData=null, chartInstance=null, selectedSym=null;
+let scanResults=[], scanAbort=false, scanRunning=false;
+let currentData=null, chartInst=null, selectedSym=null;
 
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 // SCAN
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 function setList(id,btn){
   activeList=id;
-  document.querySelectorAll('.lt-btn').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
+  document.querySelectorAll('.lt').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
 }
 function setFilter(id,btn){
   activeFilter=id;
-  document.querySelectorAll('.fc').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
+  document.querySelectorAll('.fc').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
   renderList();
 }
 
@@ -714,29 +453,25 @@ async function startScan(){
   scanRunning=true; scanAbort=false; scanResults=[];
   document.getElementById('scanBtn').disabled=true;
   document.getElementById('stopBtn').style.display='block';
-  document.getElementById('progressWrap').style.display='flex';
-  document.getElementById('scannerList').innerHTML='';
-  document.getElementById('scanCount').textContent='جاري…';
-
-  const MAX=3; let attempt=0, lastErr='';
+  document.getElementById('prog').style.display='flex';
+  document.getElementById('slist').innerHTML='';
+  document.getElementById('leftCount').textContent='جاري…';
   fetch('https://sepa-scanner-qoxw.onrender.com/').catch(()=>{});
 
+  const MAX=3; let attempt=0, lastErr='';
   while(attempt<MAX){
     attempt++;
-    if(scanAbort) break;
-    document.getElementById('progressText').textContent=
-      attempt===1?'⏳ إيقاظ الخادم… قد يستغرق 60-90 ث':`🔄 محاولة ${attempt}/${MAX}…`;
-    document.getElementById('progressFill').style.width='10%';
-
+    if(scanAbort)break;
+    document.getElementById('progTxt').textContent=
+      attempt===1?'⏳ إيقاظ الخادم… 60-90ث':`🔄 محاولة ${attempt}/${MAX}…`;
+    document.getElementById('progFill').style.width='8%';
     let secs=0;
     const timer=setInterval(()=>{
       if(scanAbort){clearInterval(timer);return;}
       secs++;
-      document.getElementById('progressFill').style.width=Math.min(75,10+secs*.8)+'%';
-      document.getElementById('progressText').textContent=
-        `${attempt===1?'⏳':'🔄'} محاولة ${attempt}/${MAX} — ${secs}ث`;
+      document.getElementById('progFill').style.width=Math.min(75,8+secs*.7)+'%';
+      document.getElementById('progTxt').textContent=`محاولة ${attempt}/${MAX} — ${secs}ث`;
     },1000);
-
     try{
       const ctrl=new AbortController();
       const tid=setTimeout(()=>ctrl.abort(),180000);
@@ -744,74 +479,60 @@ async function startScan(){
       try{ r=await fetch(`https://sepa-scanner-qoxw.onrender.com/api/scan?list=${activeList}`,{signal:ctrl.signal}); }
       finally{ clearTimeout(tid); }
       clearInterval(timer);
-      if(!r.ok) throw new Error(`خطأ ${r.status}`);
-      document.getElementById('progressFill').style.width='90%';
+      if(!r.ok)throw new Error('خطأ '+r.status);
+      document.getElementById('progFill').style.width='92%';
       const data=await r.json();
-      if(!Array.isArray(data)||!data.length) throw new Error('قائمة فارغة');
+      if(!Array.isArray(data)||!data.length)throw new Error('قائمة فارغة');
       scanResults=data.map(d=>apiToUI(d));
-      document.getElementById('progressFill').style.width='100%';
-      document.getElementById('scanCount').textContent=scanResults.length+' سهم';
-      document.getElementById('sb-found').textContent='مؤهل: '+scanResults.length;
-      document.getElementById('sb-scanned').textContent='تمت المسح: '+scanResults.length;
-      document.getElementById('sb-time').textContent='آخر مسح: '+new Date().toLocaleTimeString('ar');
+      document.getElementById('progFill').style.width='100%';
+      document.getElementById('leftCount').textContent=scanResults.length+' سهم';
+      document.getElementById('sb1').textContent='مسح: '+scanResults.length;
+      document.getElementById('sb2').textContent='مؤهل: '+scanResults.length;
+      document.getElementById('sb4').textContent=new Date().toLocaleTimeString('ar');
       renderList();
-      scanRunning=false; scanAbort=false;
-      document.getElementById('scanBtn').disabled=false;
-      document.getElementById('stopBtn').style.display='none';
-      document.getElementById('progressWrap').style.display='none';
-      return;
+      done(); return;
     }catch(e){
       clearInterval(timer);
-      lastErr=e.name==='AbortError'?'انتهت المهلة (3 دق)':(e.message||String(e));
-      document.getElementById('scanCount').textContent=`❌ محاولة ${attempt} فشلت`;
+      lastErr=e.name==='AbortError'?'انتهت المهلة':(e.message||String(e));
+      document.getElementById('leftCount').textContent='❌ محاولة '+attempt+' فشلت';
       if(attempt<MAX&&!scanAbort){
-        document.getElementById('progressFill').style.width='5%';
         for(let w=5;w>0;w--){
-          if(scanAbort) break;
-          document.getElementById('progressText').textContent=`⚠ إعادة المحاولة بعد ${w}ث…`;
+          if(scanAbort)break;
+          document.getElementById('progTxt').textContent=`إعادة بعد ${w}ث…`;
           await new Promise(res=>setTimeout(res,1000));
         }
       }
     }
   }
-
-  // فشل كل المحاولات
-  document.getElementById('scannerList').innerHTML=`
-    <div class="idle-state">
-      <div class="idle-icon">❌</div>
-      <div class="idle-title" style="color:var(--red)">فشل الاتصال بالخادم</div>
-      <div class="idle-sub" style="direction:ltr;text-align:left;background:rgba(255,59,78,.08);border:1px solid rgba(255,59,78,.2);border-radius:8px;padding:8px 10px">${lastErr}</div>
-      <button onclick="startScan()" style="margin-top:4px;padding:9px 24px;background:linear-gradient(135deg,var(--green),#00962e);border:none;border-radius:10px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;box-shadow:var(--green-glow)">🔄 حاول مجدداً</button>
-    </div>`;
+  document.getElementById('slist').innerHTML=`<div class="idle">
+    <div class="idle-icon">❌</div>
+    <div class="idle-t" style="color:var(--red)">فشل الاتصال</div>
+    <div style="font-size:10px;color:var(--fg2);direction:ltr;text-align:left;
+      background:rgba(255,69,96,.08);border:1px solid rgba(255,69,96,.2);border-radius:8px;padding:8px;margin-top:4px">${lastErr}</div>
+    <button onclick="startScan()" style="margin-top:6px;padding:9px 20px;background:var(--green);
+      border:none;border-radius:8px;color:#000;font-size:12px;font-weight:800;cursor:pointer">🔄 حاول مجدداً</button>
+  </div>`;
+  done();
+}
+function done(){
   scanRunning=false; scanAbort=false;
   document.getElementById('scanBtn').disabled=false;
   document.getElementById('stopBtn').style.display='none';
-  setTimeout(()=>{ document.getElementById('progressWrap').style.display='none'; },1500);
+  setTimeout(()=>document.getElementById('prog').style.display='none',1500);
 }
-
 function stopScan(){
   scanAbort=true;
   document.getElementById('stopBtn').style.display='none';
-  document.getElementById('progressWrap').style.display='none';
   document.getElementById('scanBtn').disabled=false;
   scanRunning=false;
+  document.getElementById('prog').style.display='none';
 }
 
-// ═══════════════════════════════════════════════════════
-// API → UI conversion
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
+// API → UI
+// ═══════════════════════════════════
 function apiToUI(d){
   const bars=(d.bars_60||[]).map(b=>({t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v,up:b.c>=b.o}));
-  const closes=bars.map(b=>b.c), highs=bars.map(b=>b.h);
-  const lows=bars.map(b=>b.l), vols=bars.map(b=>b.v);
-  let timing=d.timing||'—', timingReasons=[];
-  if(d.is_nr7&&d.vol_dryup&&d.near_pivot) timingReasons=[{l:'NR7 + قرب Pivot',t:'الاختراق وشيك'},{l:'تجفيف '+d.vol_pct+'%',t:'جفاف كامل'}];
-  else if(d.vol_dryup&&d.near_pivot) timingReasons=[{l:'قرب Pivot + تجفيف',t:'ضمن 4% من نقطة الاختراق'}];
-  else if(d.vol_dryup||d.is_nr7) timingReasons=[{l:'تجفيف '+(d.vol_pct||'—')+'%',t:'إشارات تجفيف مبدئية'}];
-  else timingReasons=[{l:'القاعدة لم تكتمل',t:'ابتعد وانتظر'}];
-  const sc=d.sepa_score;
-  const scoreColor=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
-  const posSize=sc>=80?'50%':sc>=65?'25%':'0%';
   const cur=d.cur,m50=d.m50,m150=d.m150,m200=d.m200,hi52=d.hi52,lo52=d.lo52;
   const tt=d.tt||[
     {name:'السعر > MA200',pass:cur>m200,val:m200?((cur/m200-1)*100).toFixed(0)+'%':'—',key:'ma200'},
@@ -823,154 +544,257 @@ function apiToUI(d){
     {name:'ضمن 25% القمة',pass:hi52?cur>hi52*.75:true,val:hi52?((cur/hi52-1)*100).toFixed(0)+'%':'—',key:'hi25'},
     {name:'30%+ فوق القاع',pass:lo52?cur>lo52*1.3:true,val:lo52?((cur/lo52-1)*100).toFixed(0)+'%':'—',key:'lo30'},
   ];
+  const sc=d.sepa_score||0;
   return {
-    sym:d.sym,bars,closes,highs,lows,vols,source:d.source,
+    sym:d.sym,bars,source:d.source,
     cur,m50,m150,m200,hi52,lo52,
     ma50:d.ma50||[],ma150:d.ma150||[],ma200:d.ma200||[],
-    tt,ttPass:d.tt_pass,
+    tt,ttPass:d.tt_pass||tt.filter(t=>t.pass).length,
     pivot:d.pivot,stop:d.stop,t1:d.t1,t2:d.t2,
     baseStart:d.base_start_idx||0,
     baseHigh:d.base_high||d.pivot,baseLow:d.base_low||d.stop,
     baseDepth:d.base_depth||0,baseLenWeeks:d.base_len_weeks||0,
-    volPct:d.vol_pct,volDryup:d.vol_dryup,
-    isNR7:d.is_nr7,nearPivot:d.near_pivot,
-    rsRating:d.rs_rating,epsRating:d.eps_rating,compRating:d.comp_rating,
-    sepaScore:sc,prob:d.prob,timing,timingReasons,
-    action:d.action,scoreColor,posSize,rr:d.rr,change1y:d.change_1y||0,
+    volPct:d.vol_pct||100,volDryup:!!d.vol_dryup,
+    isNR7:!!d.is_nr7,nearPivot:!!d.near_pivot,
+    rsRating:d.rs_rating||50,epsRating:d.eps_rating||50,compRating:d.comp_rating||50,
+    sepaScore:sc,prob:d.prob||50,timing:d.timing||'—',
+    action:d.action||'راقب',rr:d.rr||2,change1y:d.change_1y||0,
+    ma200Rising:!!d.ma200_rising,
   };
 }
 
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 // RENDER LIST
-// ═══════════════════════════════════════════════════════
-// Symbol color palette — eToro avatar style
-const SYM_COLORS=[
-  ['#4F8EF7','#1a3570'],['#00C853','#005c26'],['#FF3B4E','#5c0010'],
-  ['#FFB020','#5c3f00'],['#9B6DFF','#2d0d6b'],['#00D4FF','#004d5c'],
-  ['#FF7A45','#5c2200'],['#E040FB','#3d006b'],
+// ═══════════════════════════════════
+const PAL=[
+  ['#4d9fff','#0a1e3d'],['#00d26a','#002616'],['#ff4560','#3d0010'],
+  ['#ffa726','#3d2800'],['#b06dff','#1e0a3d'],['#00e5ff','#002830'],
+  ['#ff7a45','#3d1400'],['#e040fb','#280040'],
 ];
-function symColor(sym){ return SYM_COLORS[sym.charCodeAt(0)%SYM_COLORS.length]; }
+function sc(sym){return PAL[sym.charCodeAt(0)%PAL.length]}
 
-function filterResults(r){
-  if(activeFilter==='buy') return r.filter(d=>d.sepaScore>=65);
-  if(activeFilter==='near') return r.filter(d=>d.nearPivot);
-  if(activeFilter==='vcp') return r.filter(d=>d.volDryup||d.isNR7);
+function filterR(r){
+  if(activeFilter==='buy')return r.filter(d=>d.sepaScore>=65);
+  if(activeFilter==='near')return r.filter(d=>d.nearPivot);
+  if(activeFilter==='vcp')return r.filter(d=>d.volDryup||d.isNR7);
   return r;
 }
 
 function renderList(){
-  const list=document.getElementById('scannerList');
-  const filtered=filterResults(scanResults);
-  if(!filtered.length){
-    list.innerHTML='<div class="idle-state"><div>لا نتائج — جرّب فلتراً مختلفاً</div></div>';return;
-  }
-  list.innerHTML=filtered.map((d,i)=>{
-    const [fg,bg]=symColor(d.sym);
+  const el=document.getElementById('slist');
+  const list=filterR(scanResults);
+  if(!list.length){el.innerHTML='<div class="idle"><div>لا نتائج — جرّب فلتراً مختلفاً</div></div>';return;}
+  el.innerHTML=list.map((d,i)=>{
+    const [fg,bg]=sc(d.sym);
     const scoreColor=d.sepaScore>=80?'var(--green)':d.sepaScore>=65?'var(--blue)':'var(--amber)';
-    const scoreBg=d.sepaScore>=80?'rgba(0,200,83,.12)':d.sepaScore>=65?'rgba(79,142,247,.12)':'rgba(255,176,32,.12)';
-    const stars=Array.from({length:8},(_, j)=>`<div class="tt-star${j<d.ttPass?' on':''}"></div>`).join('');
-    const sigDots=[
-      d.isNR7?`<div class="sdot" style="background:var(--green)" title="NR7"></div>`:'',
-      d.volDryup?`<div class="sdot" style="background:var(--cyan)" title="تجفيف الحجم"></div>`:'',
-      d.nearPivot?`<div class="sdot" style="background:var(--red)" title="قرب Pivot"></div>`:'',
-    ].join('');
-    const chg=d.change1y>=0?`<span style="color:var(--green)">+${d.change1y.toFixed(1)}%</span>`:`<span style="color:var(--red)">${d.change1y.toFixed(1)}%</span>`;
-    return `<div class="stock-row${selectedSym===d.sym?' selected':''}" onclick="selectStock('${d.sym}')">
-      <span class="row-rank">${i+1}</span>
-      <div class="row-avatar" style="background:${bg};border-color:${fg}22;color:${fg}">${d.sym.slice(0,2)}</div>
-      <div class="row-info">
-        <div class="row-sym">${d.sym}</div>
-        <div class="row-meta">
-          <div class="tt-stars">${stars}</div>
+    const scoreBg=d.sepaScore>=80?'rgba(0,210,106,.15)':d.sepaScore>=65?'rgba(77,159,255,.15)':'rgba(255,167,38,.15)';
+    const dots=Array.from({length:8},(_,j)=>`<div class="tt-dot${j<d.ttPass?' on':''}"></div>`).join('');
+    const chgColor=d.change1y>=0?'var(--green)':'var(--red)';
+    const chgTxt=(d.change1y>=0?'+':'')+d.change1y.toFixed(1)+'%';
+    const sel=selectedSym===d.sym?' sel':'';
+    return `<div class="srow${sel}" onclick="selectStock('${d.sym}')">
+      <span class="srow-rank">${i+1}</span>
+      <div class="srow-av" style="background:${bg};border-color:${fg}30;color:${fg}">${d.sym.slice(0,2)}</div>
+      <div class="srow-info">
+        <div class="srow-sym">${d.sym}</div>
+        <div class="srow-sub">
+          <div class="tt-dots">${dots}</div>
           <span>${d.ttPass}/8</span>
-          ${sigDots}
+          ${d.isNR7?'<span style="color:var(--green);font-size:9px">NR7</span>':''}
+          ${d.volDryup?'<span style="color:var(--cyan);font-size:9px">جفاف</span>':''}
         </div>
       </div>
-      <div class="row-right">
-        <div class="row-price">$${d.cur.toFixed(1)}</div>
-        <div class="row-score-pill" style="background:${scoreBg};color:${scoreColor}">${d.sepaScore} ${chg}</div>
+      <div class="srow-right">
+        <div class="srow-price">$${d.cur.toFixed(1)}</div>
+        <div class="srow-badge" style="background:${scoreBg};color:${scoreColor}">${d.sepaScore} · <span style="color:${chgColor}">${chgTxt}</span></div>
       </div>
     </div>`;
   }).join('');
 }
 
+// ═══════════════════════════════════
+// SELECT STOCK
+// ═══════════════════════════════════
 async function selectStock(sym){
   selectedSym=sym;
-  document.querySelectorAll('.stock-row').forEach(r=>{
-    const s=r.querySelector('.row-sym');
-    r.classList.toggle('selected', s&&s.textContent===sym);
+  document.querySelectorAll('.srow').forEach(r=>{
+    const s=r.querySelector('.srow-sym');
+    r.classList.toggle('sel',s&&s.textContent===sym);
   });
   let d=scanResults.find(r=>r.sym===sym);
   if(!d){
-    document.getElementById('progressWrap').style.display='flex';
-    document.getElementById('progressText').textContent='جاري تحليل '+sym+'…';
+    document.getElementById('prog').style.display='flex';
+    document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
     try{
       const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
       const a=await r.json();
       if(!a.error) d=apiToUI(a);
     }catch(e){}
-    document.getElementById('progressWrap').style.display='none';
+    document.getElementById('prog').style.display='none';
   }
-  if(d){ currentData=d; setTab('chart',document.querySelector('.tab-btn')); populateUI(d); requestAnimationFrame(()=>{ resizeRenderer(); build3DChart(d); build2DChart(d); }); }
+  if(!d)return;
+  currentData=d;
+  if(currentTab==='chart')buildChart(d);
+  populateUI(d);
 }
 
 async function quickAnalyze(){
   const sym=document.getElementById('tickerIn').value.trim().toUpperCase();
   if(!sym)return;
-  document.getElementById('progressWrap').style.display='flex';
-  document.getElementById('progressText').textContent='جاري تحليل '+sym+'…';
+  document.getElementById('prog').style.display='flex';
+  document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
   try{
     const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
     const a=await r.json();
     if(a.error)throw new Error(a.error);
     const d=apiToUI(a);
-    if(!scanResults.find(r=>r.sym===sym)){ scanResults.unshift(d); renderList(); }
+    if(!scanResults.find(r=>r.sym===sym)){scanResults.unshift(d);renderList();}
     selectedSym=sym; currentData=d;
-    populateUI(d); build3DChart(d); build2DChart(d);
-    document.getElementById('scanCount').textContent=scanResults.length+' نتيجة';
-  }catch(e){ alert('فشل تحليل '+sym+': '+e.message); }
-  document.getElementById('progressWrap').style.display='none';
+    document.getElementById('leftCount').textContent=scanResults.length+' نتيجة';
+    if(currentTab==='chart')buildChart(d);
+    populateUI(d);
+  }catch(e){alert('فشل تحليل '+sym+': '+e.message);}
+  document.getElementById('prog').style.display='none';
 }
 
-// ═══════════════════════════════════════════════════════
-// POPULATE UI
-// ═══════════════════════════════════════════════════════
-const TT_EXPLAIN={
+// ═══════════════════════════════════
+// CHART
+// ═══════════════════════════════════
+function buildChart(d){
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  if(!d)return;
+
+  document.getElementById('chartSym').textContent=d.sym;
+  document.getElementById('chartPrice').textContent='$'+d.cur.toFixed(2);
+  const chgEl=document.getElementById('chartChg');
+  const chgColor=d.change1y>=0?'var(--green)':'var(--red)';
+  const chgBg=d.change1y>=0?'rgba(0,210,106,.15)':'rgba(255,69,96,.15)';
+  chgEl.textContent=(d.change1y>=0?'+':'')+d.change1y.toFixed(1)+'% سنوي';
+  chgEl.style.color=chgColor; chgEl.style.background=chgBg;
+
+  const badgesEl=document.getElementById('chartBadges');
+  badgesEl.innerHTML=[
+    d.isNR7?`<div class="cbadge" style="color:var(--green);border-color:rgba(0,210,106,.3);background:rgba(0,210,106,.08)"><span>NR7</span></div>`:'',
+    d.volDryup?`<div class="cbadge" style="color:var(--cyan);border-color:rgba(0,229,255,.3);background:rgba(0,229,255,.08)"><span>تجفيف ${d.volPct}%</span></div>`:'',
+    d.nearPivot?`<div class="cbadge" style="color:var(--red);border-color:rgba(255,69,96,.3);background:rgba(255,69,96,.08)"><span>قرب Pivot</span></div>`:'',
+    `<div class="cbadge" style="color:${d.sepaScore>=80?'var(--green)':d.sepaScore>=65?'var(--blue)':'var(--amber)'};border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.05)"><span>SEPA ${d.sepaScore}</span></div>`,
+  ].join('');
+
+  const slice=d.bars.slice(-60);const n=slice.length;
+  const labels=slice.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
+  const closes=slice.map(b=>b.c);
+
+  const maCalc=(arr,p)=>{
+    const full=d.bars.slice(-60-p);
+    const mf=[];
+    for(let i=p-1;i<full.length;i++) mf.push(full.slice(i-p+1,i+1).reduce((s,v)=>s+v.c,0)/p);
+    return mf.slice(-n);
+  };
+
+  // Annotation plugin inline
+  const annotPlugin={id:'ann',afterDraw(chart){
+    const {ctx,chartArea:{left,right,top,bottom},scales:{y}}=chart;
+    const bxi=left+Math.max(0,n-Math.round((d.bars.length-d.baseStart)*n/d.bars.length))*(right-left)/n;
+    const byH=y.getPixelForValue(d.baseHigh||d.pivot*1.001);
+    const byL=y.getPixelForValue(d.baseLow||d.pivot*.93);
+    ctx.save();
+    // Base box
+    ctx.fillStyle='rgba(249,115,22,.07)';
+    ctx.fillRect(bxi,byH,right-bxi,byL-byH);
+    ctx.strokeStyle='rgba(249,115,22,.5)';ctx.lineWidth=1;ctx.setLineDash([5,4]);
+    ctx.strokeRect(bxi,byH,right-bxi,byL-byH);ctx.setLineDash([]);
+    ctx.font='bold 9px Inter';ctx.fillStyle='rgba(249,115,22,.85)';
+    ctx.fillText(`VCP Base ${(d.baseDepth||0).toFixed(0)}%`,bxi+4,byH-3);
+    // Pivot line
+    const pivY=y.getPixelForValue(d.pivot);
+    ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
+    ctx.strokeStyle='rgba(0,210,106,.8)';ctx.lineWidth=1.5;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(0,210,106,.85)';ctx.font='bold 9px Inter';ctx.textAlign='right';
+    ctx.fillText(`Pivot $${d.pivot?.toFixed(2)}`,right-4,pivY-3);
+    // Stop line
+    if(d.stop){
+      const stopY=y.getPixelForValue(d.stop);
+      ctx.beginPath();ctx.moveTo(left,stopY);ctx.lineTo(right,stopY);
+      ctx.strokeStyle='rgba(255,69,96,.6)';ctx.lineWidth=1;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='rgba(255,69,96,.7)';ctx.textAlign='right';
+      ctx.fillText(`Stop $${d.stop?.toFixed(2)}`,right-4,stopY-3);
+    }
+    ctx.restore();
+  }};
+
+  const ctx=document.getElementById('mainChart').getContext('2d');
+  chartInst=new Chart(ctx,{
+    type:'line', plugins:[annotPlugin],
+    data:{labels,datasets:[
+      {label:'السعر',data:closes,borderColor:'rgba(255,255,255,.75)',borderWidth:2,
+       pointRadius:0,fill:false,tension:.15,order:1},
+      {label:'MA50', data:maCalc(d.bars,50), borderColor:'#4d9fff',borderWidth:1.5,pointRadius:0,tension:.3,order:2},
+      {label:'MA150',data:maCalc(d.bars,150),borderColor:'#ffa726',borderWidth:1.5,pointRadius:0,tension:.3,order:3},
+      {label:'MA200',data:maCalc(d.bars,200),borderColor:'#b06dff',borderWidth:1.5,pointRadius:0,tension:.3,order:4},
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      animation:{duration:400},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(19,25,41,.97)',
+          titleColor:chgColor,bodyColor:'#7b8db0',
+          borderColor:'#263048',borderWidth:1,
+          callbacks:{label:ctx=>`${ctx.dataset.label}: $${ctx.parsed.y.toFixed(2)}`}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(38,48,72,.4)'},ticks:{color:'#3d4f70',font:{size:8},maxTicksLimit:10}},
+        y:{grid:{color:'rgba(38,48,72,.4)'},ticks:{color:'#3d4f70',font:{size:9},
+          callback:v=>'$'+v.toFixed(0)},position:'right',}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════
+// POPULATE ANALYSIS TAB
+// ═══════════════════════════════════
+const TT_INFO={
   ma200:{t:'MA200 — الاتجاه الكبير',b:'السعر فوق MA200 يعني السهم في Stage 2 — مرحلة الصعود التي تُنتج أضخم الأرباح.'},
   ma150:{t:'MA150 — الترتيب الذهبي',b:'التسلسل المثالي: السعر>MA50>MA150>MA200.'},
   ma50cur:{t:'السعر > MA50',b:'السعر فوق المتوسط قصير الأمد — يؤكد الزخم الحديث.'},
-  ma50:{t:'MA50 > MA150 — زخم متسارع',b:'الحركة الحديثة أقوى من المتوسط — إشارة زخم ممتازة.'},
+  ma50:{t:'MA50 > MA150',b:'الحركة الحديثة أقوى من المتوسط — إشارة زخم ممتازة.'},
   ma150_200:{t:'MA150 > MA200',b:'تأكيد إضافي للترتيب الذهبي.'},
   ma200up:{t:'MA200 صاعد',b:'يقضي على الأسهم التي صعدت حديثاً بعد انهيار طويل.'},
-  hi25:{t:'ضمن 25% من القمة السنوية',b:'السهم قريب من قمته — يعني قوة نسبية حقيقية.'},
-  lo30:{t:'30%+ فوق القاع السنوي',b:'ارتفاع 30%+ من القاع يعني بدء التراكم المؤسسي.'},
+  hi25:{t:'ضمن 25% من القمة',b:'السهم قريب من قمته — يعني قوة نسبية حقيقية.'},
+  lo30:{t:'30%+ فوق القاع',b:'ارتفاع 30%+ من القاع يعني بدء التراكم المؤسسي.'},
 };
 
 function populateUI(d){
-  // Score ring
-  const sc=d.sepaScore, scoreColor=d.scoreColor;
-  const circ=213.6, offset=circ-(sc/100)*circ;
+  if(currentTab==='chart')buildChart(d);
+
+  const sc=d.sepaScore, scoreColor=sc>=80?'#00d26a':sc>=65?'#4d9fff':'#ffa726';
+  const circ=226.2, offset=circ-(sc/100)*circ;
   const arc=document.getElementById('scoreArc');
   arc.style.stroke=scoreColor; arc.setAttribute('stroke-dashoffset',offset.toFixed(1));
-  document.getElementById('sepaNum').textContent=sc;
-  document.getElementById('sepaNum').style.color=scoreColor;
-  const actionEl=document.getElementById('sepaAction');
-  actionEl.textContent=d.action;
-  actionEl.style.color=sc>=80?'#000':sc>=65?'#fff':'#000';
-  actionEl.style.background=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
+  document.getElementById('scNum').textContent=sc;
+  document.getElementById('scNum').style.color=scoreColor;
+
+  const actEl=document.getElementById('scAction');
+  actEl.textContent=d.action;
+  actEl.style.background=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
+  actEl.style.color=sc>=65?'#000':'#000';
+
   const probColor=d.prob>=70?'var(--green)':d.prob>=50?'var(--blue)':'var(--amber)';
-  document.getElementById('probPct').textContent=d.prob+'%';
-  document.getElementById('probPct').style.color=probColor;
-  document.getElementById('timingEst').textContent='⏱ '+d.timing;
+  document.getElementById('scProb').textContent=d.prob+'%';
+  document.getElementById('scProb').style.color=probColor;
+  document.getElementById('scTiming').textContent='⏱ '+d.timing;
 
   // TT
   const ttEl=document.getElementById('ttList'); ttEl.innerHTML='';
-  document.getElementById('ttPassCount').textContent=d.ttPass+'/8';
+  document.getElementById('ttCount').textContent=d.ttPass+'/8';
   d.tt.forEach(t=>{
     const cell=document.createElement('div');
-    cell.className='tt-cell '+(t.pass?'pass':'fail');
-    cell.onclick=()=>{ const fi=TT_EXPLAIN[t.key]; if(fi)showDetail(fi.b,fi.t,t.pass?'var(--green)':'var(--red)',[t.key]); };
-    cell.innerHTML=`<div class="tt-icon ${t.pass?'p':'f'}">${t.pass?'✓':'✗'}</div>
+    cell.className='tt-cell '+(t.pass?'p':'f');
+    cell.onclick=()=>{const fi=TT_INFO[t.key];if(fi)showD(fi.t,fi.b,t.pass?'var(--green)':'var(--red)',[t.key])};
+    cell.innerHTML=`<div class="tt-ico ${t.pass?'p':'f'}">${t.pass?'✓':'✗'}</div>
       <span class="tt-name">${t.name}</span>
       <span class="tt-val" style="color:${t.pass?'var(--green)':'var(--red)'}">${t.val}</span>`;
     ttEl.appendChild(cell);
@@ -980,201 +804,165 @@ function populateUI(d){
   const ratEl=document.getElementById('ratList'); ratEl.innerHTML='';
   [['RS Rating',d.rsRating],['EPS Rating',d.epsRating],['Composite',d.compRating]].forEach(([n,v])=>{
     const col=v>=85?'var(--green)':v>=70?'var(--blue)':'var(--amber)';
-    ratEl.innerHTML+=`<div class="rating-row">
-      <span class="rating-name">${n}</span>
-      <div class="rating-track"><div class="rating-fill" style="width:${v}%;background:${col}"></div></div>
-      <span class="rating-num" style="color:${col}">${v}</span>
+    ratEl.innerHTML+=`<div class="rat-row">
+      <span class="rat-name">${n}</span>
+      <div class="rat-track"><div class="rat-fill" style="width:${v}%;background:${col}"></div></div>
+      <span class="rat-num" style="color:${col}">${v}</span>
     </div>`;
   });
 
   // Signals
   const sigs=[
     {n:'NR7',v:d.isNR7?'نشط ✓':'غير نشط',on:d.isNR7,c:'var(--green)',e:'أضيق نطاق خلال 7 شمعات — طاقة مضغوطة على وشك الانفجار'},
-    {n:'تجفيف الحجم',v:d.volPct+'%',on:d.volDryup,c:'var(--cyan)',e:`حجم ${d.volPct}% من المتوسط — جفاف ضغط البيع`},
-    {n:'قرب Pivot',v:d.nearPivot?'ضمن 4% ✓':'بعيد',on:d.nearPivot,c:'var(--red)',e:'السعر ضمن 4% من نقطة الاختراق — الدخول قريب'},
-    {n:'RS Rating',v:d.rsRating,on:d.rsRating>=80,c:'var(--purple)',e:'RS فوق 80 = السهم يتفوق على 80% من السوق'},
+    {n:'تجفيف الحجم',v:d.volPct+'%',on:d.volDryup,c:'var(--cyan)',e:'حجم أقل من 70% من المتوسط — ضغط البيع انتهى'},
+    {n:'قرب Pivot',v:d.nearPivot?'ضمن 4% ✓':'بعيد',on:d.nearPivot,c:'var(--red)',e:'السعر ضمن 4% من نقطة الاختراق'},
+    {n:'RS Rating',v:d.rsRating,on:d.rsRating>=80,c:'var(--purple)',e:'RS فوق 80 = تفوق على 80% من السوق'},
     {n:'TT مكتملة',v:d.ttPass+'/8',on:d.ttPass>=7,c:'var(--green)',e:'7-8 شروط مكتملة = إعداد ممتاز'},
   ];
   const sigEl=document.getElementById('sigList'); sigEl.innerHTML='';
   sigs.forEach(s=>{
     const tag=document.createElement('div');
     tag.className='sig-tag '+(s.on?'on':'off');
-    if(s.on) tag.style.cssText=`background:${s.c}18;color:${s.c};border-color:${s.c}44;box-shadow:0 2px 10px ${s.c}22`;
-    tag.onclick=()=>showDetail(s.e,s.n,s.on?s.c:'var(--blue)',['Signal']);
-    tag.innerHTML=`<div class="sig-dot-s" style="background:${s.on?s.c:'var(--border)'}"></div>${s.n}: <strong>${s.v}</strong>`;
+    if(s.on) tag.style.cssText=`background:${s.c}15;color:${s.c};border-color:${s.c}40;box-shadow:0 2px 10px ${s.c}20`;
+    else tag.style.cssText='opacity:.35';
+    tag.onclick=()=>showD(s.n,s.e,s.on?s.c:'var(--blue)',['Signal']);
+    tag.innerHTML=`<div class="sig-dot" style="background:${s.on?s.c:'var(--border)'}"></div>${s.n}: <strong>${s.v}</strong>`;
     sigEl.appendChild(tag);
   });
 
-  document.getElementById('c2dTitle').textContent=`${d.sym} · $${d.pivot?.toFixed(2)} Pivot`;
-  buildOpportunityCards(d);
+  buildOppCards(d);
 }
 
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 // OPPORTUNITY CARDS
-// ═══════════════════════════════════════════════════════
-function buildOpportunityCards(d){
-  const el=document.getElementById('oppCards'); if(!el)return;
-  const sc=d.sepaScore;
-  const scoreColor=d.scoreColor;
-  const scoreLabel=sc>=80?'فرصة ممتازة 🔥':sc>=65?'فرصة جيدة ⭐':sc>=50?'راقب وانتظر 👀':'غير جاهز ⏳';
-  const vcpQuality=d.baseDepth<20?'قاعدة ضيقة ممتازة':d.baseDepth<30?'قاعدة جيدة':'قاعدة عريضة';
-  const rrNum=parseFloat(d.rr)||0;
-  const lossPct=7, gainPct=Math.round(rrNum*lossPct);
-  const lossW=Math.round(100/(1+rrNum)), gainW=100-lossW;
+// ═══════════════════════════════════
+function buildOppCards(d){
+  const el=document.getElementById('oppCards');if(!el)return;
+  const sc=d.sepaScore, scoreColor=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
+  const lossW=Math.round(100/(1+(parseFloat(d.rr)||2))), gainW=100-lossW;
   const readiness=[
-    {label:'جاهزية الإعداد',val:Math.round(d.ttPass/8*100),color:'var(--blue)'},
-    {label:'احتمال الاختراق',val:d.prob,color:'var(--green)'},
-    {label:'قوة RS',val:d.rsRating,color:'var(--purple)'},
-    {label:'تجفيف الحجم',val:d.volDryup?Math.round((1-d.volPct/100)*100):20,color:'var(--cyan)'},
+    {label:'جاهزية الإعداد',val:Math.round(d.ttPass/8*100),c:'var(--blue)'},
+    {label:'احتمال الاختراق',val:d.prob,c:'var(--green)'},
+    {label:'قوة RS',val:d.rsRating,c:'var(--purple)'},
+    {label:'تجفيف الحجم',val:d.volDryup?Math.round((1-d.volPct/100)*100):15,c:'var(--cyan)'},
   ];
-  const timingColor=d.prob>=78?'var(--green)':d.prob>=60?'var(--blue)':'var(--amber)';
-  const c1h=56, c2h=Math.round(56*.65), c3h=Math.round(56*.35);
+  const c1h=50,c2h=Math.round(50*.6),c3h=Math.round(50*.3);
+  const scoreLabel=sc>=80?'فرصة ممتازة 🔥':sc>=65?'فرصة جيدة ⭐':sc>=50?'راقب وانتظر 👀':'غير جاهز ⏳';
 
   el.innerHTML=`
-  <!-- VCP Card -->
-  <div class="opp-card" style="border-color:rgba(249,115,22,.35)">
-    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:rgba(249,115,22,.06)">
+  <div class="opp" style="border-color:rgba(249,115,22,.35)">
+    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:rgba(249,115,22,.07)">
       <span class="opp-emoji">🟠</span>
       <div class="opp-hdr-info">
-        <div class="opp-hdr-title" style="color:#f97316">القاعدة VCP — ${vcpQuality}</div>
-        <div class="opp-hdr-sub">عمق ${d.baseDepth.toFixed(0)}% · ${d.baseLenWeeks} أسبوع</div>
-      </div>
-      <span class="opp-chev">▼</span>
+        <div class="opp-hdr-t" style="color:#f97316">قاعدة VCP</div>
+        <div class="opp-hdr-s">عمق ${(d.baseDepth||0).toFixed(0)}% · ${d.baseLenWeeks||0} أسبوع</div>
+      </div><span class="opp-chev">▼</span>
     </div>
     <div class="opp-body">
-      <div class="opp-section">
-        <div class="opp-sec-title">الانضغاطات المتتالية (VCP)</div>
-        <div class="vcp-steps">
-          <div class="vcp-step" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.7),rgba(249,115,22,.2));border:1px solid rgba(249,115,22,.4)"
-            onclick="showDetail('الانضغاط الأول — البائعون كثيرون لكن القاعدة بدأت.','C1 — الانضغاط الأول','#f97316',['VCP'])">
-            <div class="vcp-pct">${d.baseDepth.toFixed(0)}%</div>
-            <div class="vcp-lbl" style="color:#f97316">C1</div>
-          </div>
-          <div class="vcp-step" style="height:${c2h}px;background:linear-gradient(180deg,rgba(255,176,32,.7),rgba(255,176,32,.2));border:1px solid rgba(255,176,32,.4)"
-            onclick="showDetail('الانضغاط الثاني — البائعون بدأوا ينفدون، المؤسسات تراكم.','C2 — الانضغاط الثاني','#FFB020',['VCP'])">
-            <div class="vcp-pct">${(d.baseDepth*.65).toFixed(0)}%</div>
-            <div class="vcp-lbl" style="color:#FFB020">C2</div>
-          </div>
-          <div class="vcp-step" style="height:${c3h}px;background:linear-gradient(180deg,rgba(0,200,83,.7),rgba(0,200,83,.2));border:1px solid rgba(0,200,83,.4)"
-            onclick="showDetail('الانضغاط الثالث — البائعون نفدوا، الاختراق وشيك!','C3 — الانضغاط الأخير 🚀','var(--green)',['VCP'])">
-            <div class="vcp-pct">${(d.baseDepth*.35).toFixed(0)}%</div>
-            <div class="vcp-lbl" style="color:var(--green)">C3 🚀</div>
-          </div>
-          <div style="flex:1;height:4px;background:rgba(255,59,78,.7);border:1px solid rgba(255,59,78,.6);border-radius:2px;align-self:center;cursor:pointer"
-            onclick="showDetail('نقطة الاختراق — ادخل هنا بحجم كبير.','🔴 Pivot','var(--red)',['Pivot'])">
-            <div style="text-align:center;font-size:7px;font-weight:700;color:var(--red);margin-top:8px">Pivot 🎯</div>
-          </div>
-        </div>
+    <div class="opp-inner">
+      <div class="opp-sec-t">الانضغاطات VCP</div>
+      <div class="vcp-row">
+        <div class="vcp-b" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.7),rgba(249,115,22,.2));border:1px solid rgba(249,115,22,.4)">
+          <div class="vcp-pct">${(d.baseDepth||0).toFixed(0)}%</div><div class="vcp-lbl" style="color:#f97316">C1</div></div>
+        <div class="vcp-b" style="height:${c2h}px;background:linear-gradient(180deg,rgba(255,167,38,.7),rgba(255,167,38,.2));border:1px solid rgba(255,167,38,.4)">
+          <div class="vcp-pct">${((d.baseDepth||0)*.6).toFixed(0)}%</div><div class="vcp-lbl" style="color:var(--amber)">C2</div></div>
+        <div class="vcp-b" style="height:${c3h}px;background:linear-gradient(180deg,rgba(0,210,106,.7),rgba(0,210,106,.2));border:1px solid rgba(0,210,106,.4)">
+          <div class="vcp-pct">${((d.baseDepth||0)*.3).toFixed(0)}%</div><div class="vcp-lbl" style="color:var(--green)">C3 🚀</div></div>
+        <div style="flex:1;height:4px;background:rgba(0,210,106,.8);border-radius:2px;align-self:center;cursor:pointer">
+          <div style="text-align:center;font-size:7px;font-weight:800;color:var(--green);margin-top:9px">Pivot 🎯</div></div>
       </div>
-    </div>
+    </div></div>
   </div>
 
-  <!-- Signals Card -->
-  <div class="opp-card" style="border-color:rgba(79,142,247,.3)">
-    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:rgba(79,142,247,.06)">
+  <div class="opp" style="border-color:rgba(77,159,255,.3)">
+    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:rgba(77,159,255,.06)">
       <span class="opp-emoji">⚡</span>
       <div class="opp-hdr-info">
-        <div class="opp-hdr-title" style="color:var(--blue)">التوقيت والإشارات</div>
-        <div class="opp-hdr-sub" style="color:${timingColor}">${d.timing}</div>
-      </div>
-      <span class="opp-chev">▼</span>
+        <div class="opp-hdr-t" style="color:var(--blue)">التوقيت</div>
+        <div class="opp-hdr-s">${d.timing}</div>
+      </div><span class="opp-chev">▼</span>
     </div>
     <div class="opp-body">
-      <div class="opp-section">
-        <div class="opp-sec-title">جاهزية الاختراق</div>
-        <div class="timing-wrap">
-          ${readiness.map(r=>`
-          <div class="timing-row">
-            <div class="timing-lbl">${r.label}</div>
-            <div class="timing-track"><div class="timing-fill" style="width:${Math.min(100,r.val)}%;background:${r.color}"></div></div>
-            <div class="timing-num" style="color:${r.color}">${r.val}%</div>
-          </div>`).join('')}
-        </div>
-        ${d.timingReasons.map(r=>`
-        <div style="margin-top:7px;padding:6px 10px;border-radius:8px;background:rgba(79,142,247,.08);border-right:2px solid var(--blue)">
-          <div style="font-size:9px;color:var(--blue);font-weight:700">▸ ${r.l}</div>
-          <div style="font-size:9px;color:var(--fg2);margin-top:1px">${r.t}</div>
+    <div class="opp-inner">
+      <div class="opp-sec-t">جاهزية الاختراق</div>
+      <div class="timing">
+        ${readiness.map(r=>`<div class="tim-row">
+          <div class="tim-lbl">${r.label}</div>
+          <div class="tim-track"><div class="tim-fill" style="width:${Math.min(100,r.val)}%;background:${r.c}"></div></div>
+          <div class="tim-num" style="color:${r.c}">${r.val}%</div>
         </div>`).join('')}
       </div>
-    </div>
+    </div></div>
   </div>
 
-  <!-- Trade Plan Card -->
-  <div class="opp-card" style="border-color:${sc>=80?'rgba(0,200,83,.35)':sc>=65?'rgba(79,142,247,.3)':'rgba(255,176,32,.25)'}">
-    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:${sc>=80?'rgba(0,200,83,.07)':sc>=65?'rgba(79,142,247,.06)':'rgba(255,176,32,.05)'}">
+  <div class="opp" style="border-color:${sc>=80?'rgba(0,210,106,.35)':sc>=65?'rgba(77,159,255,.3)':'rgba(255,167,38,.25)'}">
+    <div class="opp-hdr" onclick="toggleOpp(this)" style="background:${sc>=80?'rgba(0,210,106,.07)':sc>=65?'rgba(77,159,255,.06)':'rgba(255,167,38,.05)'}">
       <span class="opp-emoji">${sc>=80?'🔥':sc>=65?'⭐':'👀'}</span>
       <div class="opp-hdr-info">
-        <div class="opp-hdr-title" style="color:${scoreColor}">${scoreLabel}</div>
-        <div class="opp-hdr-sub">SEPA ${sc}/100 · نسبة 1:${d.rr}</div>
-      </div>
-      <span class="opp-chev">▼</span>
+        <div class="opp-hdr-t" style="color:${scoreColor}">${scoreLabel}</div>
+        <div class="opp-hdr-s">SEPA ${sc}/100 · 1:${d.rr}</div>
+      </div><span class="opp-chev">▼</span>
     </div>
     <div class="opp-body">
-      <div class="opp-section">
-        <div class="opp-sec-title">خطة التداول الكاملة</div>
-        <div class="trade-grid">
-          <div class="trade-card" style="border-color:rgba(255,59,78,.25);background:rgba(255,59,78,.06)">
-            <div class="trade-card-label" style="color:var(--red)">🎯 نقطة الدخول</div>
-            <div class="trade-card-val" style="color:var(--red)">$${d.pivot?.toFixed(2)}</div>
-            <div class="trade-card-sub">عند كسر Pivot</div>
-          </div>
-          <div class="trade-card" style="border-color:rgba(255,176,32,.2);background:rgba(255,176,32,.05)">
-            <div class="trade-card-label" style="color:var(--amber)">🛑 وقف الخسارة</div>
-            <div class="trade-card-val" style="color:var(--amber)">$${d.stop?.toFixed(2)}</div>
-            <div class="trade-card-sub">-7% من Pivot</div>
-          </div>
-          <div class="trade-card" style="border-color:rgba(0,200,83,.2);background:rgba(0,200,83,.05)">
-            <div class="trade-card-label" style="color:var(--green)">✅ هدف 1</div>
-            <div class="trade-card-val" style="color:var(--green)">$${d.t1?.toFixed(2)}</div>
-            <div class="trade-card-sub">+20%</div>
-          </div>
-          <div class="trade-card" style="border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.05)">
-            <div class="trade-card-label" style="color:var(--cyan)">🏆 هدف 2</div>
-            <div class="trade-card-val" style="color:var(--cyan)">$${d.t2?.toFixed(2)}</div>
-            <div class="trade-card-sub">+25%</div>
-          </div>
+    <div class="opp-inner">
+      <div class="opp-sec-t">خطة التداول</div>
+      <div class="trade-grid">
+        <div class="tc" style="border-color:rgba(0,210,106,.25);background:rgba(0,210,106,.06)">
+          <div class="tc-lbl" style="color:var(--green)">🎯 نقطة الدخول</div>
+          <div class="tc-val" style="color:var(--green)">$${d.pivot?.toFixed(2)||'—'}</div>
+          <div class="tc-sub">عند كسر Pivot</div>
         </div>
-        <div class="rr-wrap">
-          <div class="rr-label">
-            <span style="color:var(--fg2)">نسبة العائد / المخاطرة</span>
-            <span style="color:var(--green)">1:${d.rr}</span>
-          </div>
-          <div class="rr-track">
-            <div class="rr-loss" style="width:${lossW}%"></div>
-            <div class="rr-gain" style="width:${gainW}%"></div>
-          </div>
-          <div style="display:flex;justify-content:space-between;font-size:9px;margin-top:3px">
-            <span style="color:var(--red)">خسارة ${lossPct}%</span>
-            <span style="color:var(--green)">ربح ~${gainPct}%</span>
-          </div>
+        <div class="tc" style="border-color:rgba(255,69,96,.2);background:rgba(255,69,96,.05)">
+          <div class="tc-lbl" style="color:var(--red)">🛑 وقف الخسارة</div>
+          <div class="tc-val" style="color:var(--red)">$${d.stop?.toFixed(2)||'—'}</div>
+          <div class="tc-sub">-7% من Pivot</div>
+        </div>
+        <div class="tc" style="border-color:rgba(77,159,255,.2);background:rgba(77,159,255,.05)">
+          <div class="tc-lbl" style="color:var(--blue)">✅ هدف 1</div>
+          <div class="tc-val" style="color:var(--blue)">$${d.t1?.toFixed(2)||'—'}</div>
+          <div class="tc-sub">+20%</div>
+        </div>
+        <div class="tc" style="border-color:rgba(0,229,255,.2);background:rgba(0,229,255,.05)">
+          <div class="tc-lbl" style="color:var(--cyan)">🏆 هدف 2</div>
+          <div class="tc-val" style="color:var(--cyan)">$${d.t2?.toFixed(2)||'—'}</div>
+          <div class="tc-sub">+25%</div>
         </div>
       </div>
-      <div class="opp-section">
-        <div class="opp-sec-title">ماذا تفعل الآن؟</div>
-        <div class="opp-text">
+      <div class="rr-wrap">
+        <div class="rr-lbl"><span>نسبة المخاطرة / العائد</span><span style="color:var(--green)">1:${d.rr}</span></div>
+        <div class="rr-track">
+          <div class="rr-l" style="width:${lossW}%"></div>
+          <div class="rr-g" style="width:${gainW}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:9px;margin-top:3px">
+          <span style="color:var(--red)">خسارة 7%</span>
+          <span style="color:var(--green)">ربح ~${Math.round((parseFloat(d.rr)||2)*7)}%</span>
+        </div>
+      </div>
+      <div style="margin-top:10px;padding:10px;border-radius:8px;background:rgba(255,255,255,.04);border:1px solid var(--border)">
+        <div class="opp-txt">
           ${sc>=80&&d.nearPivot
-            ? `<strong>الإعداد ممتاز والسهم قرب نقطة الدخول.</strong> ضع أوردر شراء فوق $${d.pivot?.toFixed(2)}. إذا اخترق بحجم 40%+ — <em>ادخل بـ ${d.posSize}</em>.`
-            : sc>=80
-            ? `<strong>الإعداد ممتاز لكن السهم بعيد عن نقطة الدخول.</strong> ضعه على قائمة المراقبة وانتظر اقترابه من $${d.pivot?.toFixed(2)}.`
-            : sc>=65
-            ? `<strong>إعداد جيد.</strong> راقب يومياً. ابحث عن: تجفيف + NR7 + السعر يقترب من $${d.pivot?.toFixed(2)}.`
-            : `<strong>الإعداد لم يكتمل.</strong> لا تتعجل. انتظر 7+ شروط من Trend Template وقاعدة أوضح.`}
+            ?`<strong>الإعداد ممتاز والسهم قرب نقطة الدخول.</strong> ضع أوردر شراء فوق $${d.pivot?.toFixed(2)}. إذا اخترق بحجم 40%+ — <em>ادخل.</em>`
+            :sc>=80
+            ?`<strong>الإعداد ممتاز.</strong> ضعه على المراقبة وانتظر اقترابه من $${d.pivot?.toFixed(2)}.`
+            :sc>=65
+            ?`<strong>إعداد جيد.</strong> راقب يومياً. ابحث عن: تجفيف + NR7 + قرب $${d.pivot?.toFixed(2)}.`
+            :`<strong>الإعداد لم يكتمل.</strong> انتظر 7+ شروط TT وقاعدة أوضح.`}
         </div>
       </div>
-    </div>
+    </div></div>
   </div>`;
 }
 
 function toggleOpp(hdr){
   const body=hdr.nextElementSibling;
   const chev=hdr.querySelector('.opp-chev');
-  body.classList.toggle('open');
-  chev.classList.toggle('open');
+  body.classList.toggle('o'); chev.classList.toggle('o');
 }
 
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 // RULES
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 const RULES=[
   {n:'1',t:'ادخل فقط في Confirmed Uptrend',e:'إذا كان السوق في توزيع أو تصحيح، فأفضل الأسهم ستنهار أيضاً.'},
   {n:'2',t:'اشترِ القادة (RS>80) فقط',e:'السهم الذي يتفوق على السوق في الصعود سيتفوق عليه في الارتفاع.'},
@@ -1185,239 +973,38 @@ const RULES=[
   {n:'7',t:'لا تضاعف الخاسر — غلق فوري عند -7%',e:'قطع الخسائر سريعاً يضمن البقاء.'},
   {n:'8',t:'الصبر فضيلة — 90% انتظار، 10% تداول',e:'مينرفيني ينتظر شهوراً للفرصة الصحيحة ثم يدخل بقوة.'},
 ];
-document.getElementById('rulesFull').innerHTML=RULES.map(r=>`
+document.querySelector('#tab-rules').innerHTML=RULES.map(r=>`
   <div class="rule-card">
     <div class="rule-num">${r.n}</div>
     <div>
-      <div class="rule-title">${r.t}</div>
-      <div class="rule-body">${r.e}</div>
+      <div class="rule-t">${r.t}</div>
+      <div class="rule-b">${r.e}</div>
     </div>
   </div>`).join('');
 
-// ═══════════════════════════════════════════════════════
-// THREE.JS 3D
-// ═══════════════════════════════════════════════════════
-let scene,camera,renderer,animId;
-let isDragging=false,prevMouse={x:0,y:0},rotY=.3,rotX=.15,camDist=120;
-let chartObjects=[],clickables=[],pivotMeshRef=null;
-let raycaster,mouse3,animT=0;
-
-function initThree(){
-  const wrap=document.getElementById('threeWrap');
-  const W=wrap.clientWidth,H=wrap.clientHeight;
-  scene=new THREE.Scene();
-  scene.background=new THREE.Color(0x0d1120);
-  scene.fog=new THREE.FogExp2(0x0d1120,.007);
-  camera=new THREE.PerspectiveCamera(45,W/H,.1,2000);
-  renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c3d'),antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  renderer.setSize(W,H);
-  scene.add(new THREE.GridHelper(200,40,0x1e2540,0x161b2e));
-  scene.add(new THREE.AmbientLight(0x334466,.8));
-  const dl=new THREE.DirectionalLight(0x88aaff,.6);dl.position.set(50,100,50);scene.add(dl);
-  raycaster=new THREE.Raycaster();mouse3=new THREE.Vector2();
-  animate();
-  const cv=document.getElementById('c3d');
-  cv.addEventListener('mousedown',e=>{isDragging=true;prevMouse={x:e.clientX,y:e.clientY}});
-  cv.addEventListener('mousemove',e=>{
-    if(isDragging){rotY+=(e.clientX-prevMouse.x)*.005;rotX+=(e.clientY-prevMouse.y)*.005;
-      rotX=Math.max(-.6,Math.min(.6,rotX));prevMouse={x:e.clientX,y:e.clientY};}
-    updateHover(e);
-  });
-  cv.addEventListener('mouseup',e=>{isDragging=false;if(Math.abs(e.movementX)<3&&Math.abs(e.movementY)<3)handleClick3D(e);});
-  cv.addEventListener('wheel',e=>{camDist=Math.max(40,Math.min(280,camDist+e.deltaY*.1));e.preventDefault();},{passive:false});
-  cv.addEventListener('mouseleave',()=>{isDragging=false;document.getElementById('hoverTip').style.display='none';});
-  window.addEventListener('resize',()=>{ resizeRenderer(); });
-}
-
-function resizeRenderer(){
-  const wrap=document.getElementById('threeWrap');
-  const w=wrap.clientWidth,h=wrap.clientHeight;
-  if(w>0&&h>0&&renderer){ camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h); }
-}
-
-function animate(){
-  animId=requestAnimationFrame(animate);animT+=.005;
-  if(!isDragging)rotY+=.0007;
-  camera.position.x=Math.sin(rotY)*Math.cos(rotX)*camDist;
-  camera.position.y=Math.sin(rotX)*camDist+10;
-  camera.position.z=Math.cos(rotY)*Math.cos(rotX)*camDist;
-  camera.lookAt(0,0,0);
-  if(pivotMeshRef) pivotMeshRef.material.opacity=.15+.12*Math.sin(animT*2.5);
-  renderer.render(scene,camera);
-}
-
-function clearChart3D(){ chartObjects.forEach(o=>scene.remove(o)); chartObjects=[];clickables=[];pivotMeshRef=null; }
-
-function build3DChart(d){
-  clearChart3D(); if(!d)return;
-  const n=d.bars.length;
-  const pMin=Math.min(...d.lows)*.95,pMax=Math.max(...d.highs)*1.03;
-  const CH=50,CW=180;
-  const toY=p=>(p-pMin)/(pMax-pMin)*CH-CH/2;
-  const toX=i=>(i/n)*CW-CW/2;
-  const add=m=>{scene.add(m);chartObjects.push(m);};
-  const addC=m=>{add(m);clickables.push(m);};
-  d.bars.forEach((b,i)=>{
-    const col=b.up?0x00C853:0xFF3B4E;
-    const mat=new THREE.MeshLambertMaterial({color:col});
-    const bodyH=Math.max(.3,Math.abs(toY(b.c)-toY(b.o)));
-    const body=new THREE.Mesh(new THREE.BoxGeometry(CW/n*.6,bodyH,CW/n*.6),mat);
-    body.position.set(toX(i),(toY(b.o)+toY(b.c))/2,0);
-    body.userData={type:'candle',bar:b};addC(body);
-    const wick=new THREE.Mesh(new THREE.BoxGeometry(.2,Math.max(.1,toY(b.h)-toY(b.l)),.2),mat);
-    wick.position.set(toX(i),(toY(b.h)+toY(b.l))/2,0);add(wick);
-  });
-  const drawMA=(maArr,col,z)=>{
-    const pts=[];
-    for(let i=0;i<n;i++){if(maArr[i])pts.push(new THREE.Vector3(toX(i),toY(maArr[i]),z));}
-    if(pts.length<2)return;
-    const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length,.3,4,false);
-    add(new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:col,transparent:true,opacity:.9})));
-  };
-  drawMA(d.ma50,0x4F8EF7,1.5);drawMA(d.ma150,0xFFB020,2.5);drawMA(d.ma200,0xf97316,3.5);
-  const bx0=toX(d.baseStart),bx1=toX(n-1);
-  const by0=toY(d.baseLow),by1=toY(d.baseHigh);
-  const bW=bx1-bx0,bH=by1-by0;
-  const baseGeo=new THREE.BoxGeometry(bW,bH,4);
-  const baseMesh=new THREE.Mesh(baseGeo,new THREE.MeshLambertMaterial({color:0xf97316,transparent:true,opacity:.08,side:THREE.DoubleSide}));
-  baseMesh.position.set((bx0+bx1)/2,(by0+by1)/2,7);baseMesh.userData={type:'base'};addC(baseMesh);
-  const edgeLine=new THREE.LineSegments(new THREE.EdgesGeometry(baseGeo),new THREE.LineBasicMaterial({color:0xf97316,transparent:true,opacity:.7}));
-  edgeLine.position.copy(baseMesh.position);add(edgeLine);
-  for(let arc=0;arc<3;arc++){
-    const s=d.baseStart+Math.floor((n-1-d.baseStart)/3*arc);
-    const e=d.baseStart+Math.floor((n-1-d.baseStart)/3*(arc+1));
-    const sb=d.bars.slice(s,e);if(!sb.length)continue;
-    const aH=Math.max(...sb.map(b=>b.h)),aL=Math.min(...sb.map(b=>b.l));
-    const r2=(toY(aH)-toY(aL))*.42;
-    const ell=new THREE.Mesh(new THREE.RingGeometry(r2*.9,r2,32),
-      new THREE.MeshBasicMaterial({color:[0xf97316,0xFFB020,0x00C853][arc],transparent:true,opacity:.2+arc*.08,side:THREE.DoubleSide}));
-    ell.position.set(toX(Math.floor((s+e)/2)),(toY(aH)+toY(aL))/2,8);add(ell);
-  }
-  const pivY=toY(d.pivot);
-  const pivGeo=new THREE.BoxGeometry(CW,.5,8);
-  pivotMeshRef=new THREE.Mesh(pivGeo,new THREE.MeshLambertMaterial({color:0xFF3B4E,transparent:true,opacity:.25,emissive:0xFF3B4E,emissiveIntensity:.2}));
-  pivotMeshRef.position.set(0,pivY,4);pivotMeshRef.userData={type:'pivot',price:d.pivot};addC(pivotMeshRef);
-  const pivEdge=new THREE.LineSegments(new THREE.EdgesGeometry(pivGeo),new THREE.LineBasicMaterial({color:0xFF3B4E}));
-  pivEdge.position.copy(pivotMeshRef.position);add(pivEdge);
-  const curMesh=new THREE.Mesh(new THREE.SphereGeometry(1.3,16,16),
-    new THREE.MeshLambertMaterial({color:0xFFB020,emissive:0xFFB020,emissiveIntensity:.5}));
-  curMesh.position.set(toX(n-1),toY(d.cur),2);add(curMesh);
-  const maxV=Math.max(...d.vols);
-  d.bars.forEach((b,i)=>{
-    const h=(b.v/maxV)*10+.1;
-    add(new THREE.Mesh(new THREE.BoxGeometry(CW/n*.6,h,CW/n*.6),
-      new THREE.MeshLambertMaterial({color:b.up?0x1a5c40:0x5c1a26,transparent:true,opacity:.75})));
-    chartObjects[chartObjects.length-1].position.set(toX(i),-CH/2-h/2-2,0);
-  });
-}
-
-function getHits(e){
-  const wrap=document.getElementById('threeWrap');
-  const rect=wrap.getBoundingClientRect();
-  mouse3.x=((e.clientX-rect.left)/wrap.clientWidth)*2-1;
-  mouse3.y=-((e.clientY-rect.top)/wrap.clientHeight)*2+1;
-  raycaster.setFromCamera(mouse3,camera);
-  return raycaster.intersectObjects(clickables);
-}
-function updateHover(e){
-  const hits=getHits(e);const tip=document.getElementById('hoverTip');
-  if(!hits.length){tip.style.display='none';return;}
-  const wrap=document.getElementById('threeWrap'),rect=wrap.getBoundingClientRect();
-  tip.style.left=(e.clientX-rect.left+14)+'px';tip.style.top=(e.clientY-rect.top-40)+'px';tip.style.display='block';
-  const ud=hits[0].object.userData;
-  if(ud.type==='candle'){
-    document.getElementById('htTitle').textContent='شمعة';
-    document.getElementById('htBody').innerHTML=`<div class="ht-row"><span class="ht-k">الإغلاق</span><span class="ht-v" style="color:${ud.bar.up?'var(--green)':'var(--red)'}">$${ud.bar.c.toFixed(2)}</span></div><div class="ht-row"><span class="ht-k">التاريخ</span><span class="ht-v">${ud.bar.t.toLocaleDateString('ar')}</span></div>`;
-  } else if(ud.type==='pivot'){
-    document.getElementById('htTitle').textContent='🔴 Pivot';
-    document.getElementById('htBody').innerHTML=`<div class="ht-row"><span class="ht-k">السعر</span><span class="ht-v" style="color:var(--red)">$${ud.price?.toFixed(2)}</span></div>`;
-  } else if(ud.type==='base'){
-    document.getElementById('htTitle').textContent='🟠 قاعدة VCP';
-    document.getElementById('htBody').innerHTML=`<div class="ht-row"><span class="ht-k">انقر للشرح</span><span class="ht-v">↓</span></div>`;
-  }
-}
-function handleClick3D(e){
-  const hits=getHits(e);if(!hits.length)return;
-  const ud=hits[0].object.userData;
-  if(ud.type==='pivot') showDetail('نقطة الاختراق: أعلى سعر وصله السهم أثناء آخر مرحلة من القاعدة. فوقها لا يوجد بائعون عالقون. ادخل عند الكسر مع حجم 40%+ فوق المتوسط. وقف 7-8% تحته.','🔴 Pivot — نقطة الدخول','var(--red)',['Pivot','Volume 40%+']);
-  else if(ud.type==='base') showDetail('منطقة القاعدة VCP: منطقة التراكم المؤسسي. الذكاء المؤسسي يشتري ببطء وضغط البيع يتراجع. كل انضغاط أضيق من السابق والحجم ينخفض = الهدوء قبل العاصفة.','🟠 قاعدة VCP','#f97316',['VCP','Accumulation']);
-}
-
-// ═══════════════════════════════════════════════════════
-// 2D CHART
-// ═══════════════════════════════════════════════════════
-function build2DChart(d){
-  if(chartInstance){chartInstance.destroy();chartInstance=null;}
-  if(!d)return;
-  const slice=d.bars.slice(-60);const n=slice.length;
-  const labels=slice.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
-  const closes=slice.map(b=>b.c);
-  const maSlice=(arr,p)=>{const full=d.bars.slice(-60-p);const mf=[];for(let i=p-1;i<full.length;i++)mf.push(full.slice(i-p+1,i+1).reduce((s,v)=>s+v.c,0)/p);return mf.slice(-n);};
-  const annotPlugin={id:'ann',afterDraw(chart){
-    const {ctx,chartArea:{left,right},scales:{x,y}}=chart;
-    const bxi=x.getPixelForValue(Math.max(0,n-Math.round((d.bars.length-d.baseStart)*n/d.bars.length)));
-    const bxe=x.getPixelForValue(n-1);
-    const byH=y.getPixelForValue(d.baseHigh),byL=y.getPixelForValue(d.baseLow);
-    ctx.save();
-    ctx.fillStyle='rgba(249,115,22,.08)';ctx.fillRect(bxi,byH,bxe-bxi,byL-byH);
-    ctx.strokeStyle='rgba(249,115,22,.55)';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
-    ctx.strokeRect(bxi,byH,bxe-bxi,byL-byH);ctx.setLineDash([]);
-    ctx.fillStyle='rgba(249,115,22,.85)';ctx.font='bold 8px Inter';
-    ctx.fillText(`VCP ${d.baseDepth.toFixed(0)}%`,bxi+4,byH-3);
-    ['C1','C2','C3'].forEach((lb,i)=>{
-      const sx=bxi+(bxe-bxi)/3*i+(bxe-bxi)/6;
-      ctx.fillStyle=['rgba(249,115,22,.8)','rgba(255,176,32,.85)','rgba(0,200,83,.85)'][i];
-      ctx.font='bold 7px Inter';ctx.textAlign='center';ctx.fillText(lb,sx,byL+11);
-    });
-    const pivY=y.getPixelForValue(d.pivot);
-    ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
-    ctx.strokeStyle='rgba(255,59,78,.85)';ctx.lineWidth=1.5;ctx.setLineDash([8,4]);ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle='rgba(255,59,78,.07)';ctx.fillRect(left,pivY-10,right-left,20);
-    ctx.fillStyle='rgba(255,59,78,.9)';ctx.font='bold 8px Inter';ctx.textAlign='right';
-    ctx.fillText(`Pivot $${d.pivot.toFixed(2)}`,right-4,pivY-2);
-    ctx.restore();
-  }};
-  const ctx2=document.getElementById('chart2d').getContext('2d');
-  chartInstance=new Chart(ctx2,{
-    type:'line',plugins:[annotPlugin],
-    data:{labels,datasets:[
-      {label:'السعر',data:closes,borderColor:'rgba(255,255,255,.65)',borderWidth:1.5,pointRadius:0,fill:'origin',backgroundColor:'rgba(79,142,247,.04)',tension:.2},
-      {label:'MA50', data:maSlice(d.bars,50), borderColor:'#4F8EF7',borderWidth:1.5,pointRadius:0,tension:.3},
-      {label:'MA150',data:maSlice(d.bars,150),borderColor:'#FFB020',borderWidth:1.5,pointRadius:0,tension:.3},
-    ]},
-    options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:'rgba(26,32,56,.97)',titleColor:'#4F8EF7',bodyColor:'#8B9CC8',borderColor:'#2f3b5c',borderWidth:1}},
-      scales:{x:{grid:{color:'rgba(47,59,92,.4)'},ticks:{color:'#4A5680',font:{size:7},maxTicksLimit:8}},
-              y:{grid:{color:'rgba(47,59,92,.4)'},ticks:{color:'#4A5680',font:{size:7},callback:v=>'$'+v.toFixed(0)},position:'right'}}}
-  });
-}
-
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 // HELPERS
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════
 function setTab(id,btn){
   currentTab=id;
-  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  document.getElementById('tab-chart').style.display=id==='chart'?'grid':'none';
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+  document.getElementById('tab-chart').style.display=id==='chart'?'flex':'none';
   document.getElementById('tab-analysis').style.display=id==='analysis'?'flex':'none';
   document.getElementById('tab-rules').style.display=id==='rules'?'flex':'none';
+  if(id==='chart'&&currentData) buildChart(currentData);
 }
-function showDetail(body,title,color,tags){
-  document.getElementById('fdTitle').style.color=color;
-  document.getElementById('fdTitle').textContent=title;
-  document.getElementById('fdBody').innerHTML=body.replace(/\n/g,'<br>');
+function showD(title,body,color,tags){
+  document.getElementById('fdT').textContent=title;
+  document.getElementById('fdT').style.color=color;
+  document.getElementById('fdB').innerHTML=body;
   document.getElementById('fdTags').innerHTML=tags.map(t=>`<span class="fd-tag">${t}</span>`).join('');
-  document.getElementById('factorDetail').style.display='block';
-  document.getElementById('fdOverlay').style.display='block';
+  document.getElementById('fdPop').style.display='block';
+  document.getElementById('fdOv').style.display='block';
 }
-function closeDetail(){
-  document.getElementById('factorDetail').style.display='none';
-  document.getElementById('fdOverlay').style.display='none';
+function closeD(){
+  document.getElementById('fdPop').style.display='none';
+  document.getElementById('fdOv').style.display='none';
 }
-
-// BOOT
-initThree();
 </script>
 </html>
