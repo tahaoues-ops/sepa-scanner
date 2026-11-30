@@ -198,7 +198,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
 .tab:hover:not(.on){color:var(--main-txt);background:var(--main-bg)}
 
-.detail{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;position:relative}
+.detail{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 
 /* ══════════════════════════════════
    TAB: CHART (Overview)
@@ -489,7 +489,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   </div>
 
   <!-- Detail view -->
-  <div id="detailView" style="display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden">
+  <div id="detailView" style="display:none;flex-direction:column;flex:1;min-height:0">
 
     <!-- Tabs -->
     <div class="tabs">
@@ -500,7 +500,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
       <button class="tab"     onclick="setTab('rules',this)">قواعد مينرفيني</button>
     </div>
 
-    <div class="detail" style="min-height:0;flex:1;overflow:hidden">
+    <div class="detail" style="min-height:0;flex:1;overflow:hidden;display:flex;flex-direction:column">
 
       <!-- ═══ TAB: CHART ═══ -->
       <div id="tab-chart" class="chart-wrap">
