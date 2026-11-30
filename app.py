@@ -311,7 +311,19 @@ def api_lists():
 
 @app.route('/')
 def index():
-    return render_template_string(HTML_PAGE)
+    # إعادة قراءة الملف في كل طلب لضمان تحديث التعديلات
+    idx = os.path.join(os.path.dirname(__file__), 'index.html')
+    if os.path.exists(idx):
+        with open(idx, 'r', encoding='utf-8') as f:
+            page = f.read()
+    else:
+        page = HTML_PAGE
+    from flask import make_response
+    resp = make_response(page)
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    resp.headers['Pragma'] = 'no-cache'
+    resp.headers['Expires'] = '0'
+    return resp
 
 # ═══════════════════════════════════════════════════════════
 # واجهة HTML
