@@ -1523,6 +1523,12 @@ function previewForecast(){
 
 document.getElementById('forecastForm').addEventListener('input', updateForecastQuestion);
 
+function forecastLine(parent, tag, value){
+  const element = document.createElement(tag);
+  element.textContent = value;
+  parent.append(element);
+}
+
 async function runAIAnalysis(event){
   event.preventDefault();
   const form = event.currentTarget;
@@ -1550,35 +1556,84 @@ async function runAIAnalysis(event){
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(options),
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'تعذّر إكمال التنبؤ.');
-    if (form.dataset.symbol !== symbol) return;
-
-    result.replaceChildren();
-    function line(parent, tag, value){
-      const node = document.createElement(tag);
-      node.textContent = value;
-      parent.append(node);
-    }
-    line(result, 'strong', `${symbol} · Pivot ${options.pivot} · أحدث بيانات: ${data.latest_session}`);
-    for (const row of data.summary) {
-      line(result, 'p', `خلال ${row.sessions} جلسة: ${row.probability}٪ (تقديرات الوكلاء: ${row.low}–${row.high}٪)`);
-    }
-    if (data.window) {
-      line(result, 'p', `النافذة الأرجح إذا وقع الاختراق ضمن الأفق المحدد: الجلسات ${data.window[0]}–${data.window[1]}.`);
-    }
-    const count = data.agents.filter(agent => agent.probabilities).length;
-    line(result, 'p', `استجابات صالحة من ${count} من ${data.agents.length} وكلاء.`);
-    for (const agent of data.agents) {
-      const details = document.createElement('details');
-      const values = agent.probabilities ? agent.probabilities.map(p => p + '٪').join('، ') : 'لا تقدير صالح';
-      line(details, 'summary', `${agent.agent} — ${values}`);
-      for (const [i, run] of agent.runs.entries()) {
-        line(details, 'p', `التشغيل ${i + 1}: ${run ? run.probabilities.join('٪، ') + '٪. ' + run.reason : 'لم يُرجع النموذج تقديرًا صالحًا.'}`);
+    const run = await response.json();
+    if (!response.ok) throw new Error(run.error || 'تعذّر بدء التنبؤ.');
+    const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(run.job_id);
+    const stages = {
+      interpret: 'مذكرة التفسير', facts: 'الباحثان بالتوازي', check: 'تدقيق الوقائع',
+      A: 'A · النظرة الخارجية', B: 'B · التفكيك والأطراف', C: 'C · الأخبار والتحديث',
+      D: 'D · المشكّك', review: 'استخراج الأدلة والمراجعة', median: 'حساب الوسيط', synth: 'المشرف',
+    };
+    const labels = {pending:'بانتظار البدء', running:'يعمل الآن', done:'اكتمل', error:'تعذّر', skipped:'تُخطّيت'};
+    let job;
+    do {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      const status = await fetch(jobUrl, {cache:'no-store'});
+      job = await status.json();
+      if (!status.ok || job.status === 'error') throw new Error(job.error || 'تعذّر إكمال التنبؤ.');
+      if (form.dataset.symbol === symbol) {
+        result.replaceChildren();
+        forecastLine(result, 'strong', 'مراحل التنبؤ · ' + symbol);
+        const progress = document.createElement('ul');
+        for (const [key, stage] of Object.entries(stages)) {
+          forecastLine(progress, 'li', stage + ' — ' + (labels[job.nodes[key]] || labels.pending));
+        }
+        result.append(progress);
       }
-      if (agent.review) line(details, 'p', `المراجعة: ${agent.review.reason}`);
+    } while (job.status === 'running');
+    if (form.dataset.symbol !== symbol) return;
+    const data = job.result;
+    forecastLine(result, 'strong', `${symbol} · Pivot ${options.pivot} · ${options.horizon} جلسة · بيانات ${run.latest_session}`);
+    if (data.incomplete) forecastLine(result, 'p', 'تنبؤ غير مكتمل. راجع حالة المراحل وتقديرات المتنبئين أدناه.');
+    if (data.median_final !== null) {
+      forecastLine(result, 'p', 'وسيط المتنبئين الأربعة: ' + data.median_final + '٪');
+      forecastLine(result, 'p', 'الفارق بين أعلى وأدنى تقدير: ' + data.spread + ' نقطة مئوية.');
+    } else if (data.partial_median !== null) {
+      forecastLine(result, 'p', 'وسيط الردود المتاحة (تقدير جزئي): ' + data.partial_median + '٪');
+    }
+    if (data.facts_reused) forecastLine(result, 'p', 'استُخدم ملف الوقائع المحفوظ للسؤال.');
+    const forecasters = document.createElement('ul');
+    for (const [key, agent] of Object.entries(data.forecasters)) {
+      const samples = agent.samples.map(p => p + '٪').join('، ');
+      const value = agent.final === null ? 'لا تقدير صالح' : agent.final + '٪';
+      forecastLine(forecasters, 'li', `${key} · ${agent.role_ar} — ${value}${samples ? ' | التشغيلات الأولى: ' + samples : ''}`);
+    }
+    result.append(forecasters);
+    if (data.supervisor !== null) forecastLine(result, 'p', 'تقدير المشرف: ' + data.supervisor + '٪');
+    for (const lang of ['ar', 'en']) {
+      const synthesis = data.synth;
+      if (!synthesis?.summary?.[lang]) continue;
+      const details = document.createElement('details');
+      details.dir = lang === 'en' ? 'ltr' : 'rtl';
+      forecastLine(details, 'summary', lang === 'ar' ? 'تقرير المشرف والسيناريوهات' : 'Supervisor report and scenarios');
+      forecastLine(details, 'p', synthesis.summary[lang]);
+      const reference = synthesis.reference_class;
+      if (reference?.name?.[lang]) {
+        forecastLine(details, 'p', reference.name[lang] + (reference.base_rate == null ? '' : ' · ' + reference.base_rate + '%'));
+        if (reference.note?.[lang]) forecastLine(details, 'p', reference.note[lang]);
+      }
+      for (const stage of synthesis.stages || []) {
+        forecastLine(details, 'p', stage.name?.[lang] + ' · ' + stage.probability + '%');
+      }
+      for (const scenario of synthesis.scenarios || []) {
+        forecastLine(details, 'strong', scenario.name?.[lang] + ' · ' + scenario.probability + '%');
+        forecastLine(details, 'p', scenario.description?.[lang]);
+        for (const driver of scenario.drivers || []) {
+          forecastLine(details, 'p', (driver.direction === 'up' ? '↑ ' : '↓ ') + driver.text?.[lang]);
+        }
+        for (const signpost of scenario.signposts || []) {
+          if (signpost[lang]) forecastLine(details, 'p', signpost[lang]);
+        }
+      }
+      for (const key of ['disagreement', 'key_unknown']) {
+        if (synthesis[key]?.[lang]) forecastLine(details, 'p', synthesis[key][lang]);
+      }
+      for (const error of synthesis.errors || []) {
+        if (error[lang]) forecastLine(details, 'p', error[lang]);
+      }
       result.append(details);
     }
+    forecastLine(result, 'p', 'التكلفة: $' + job.cost.toFixed(4));
   } catch (error) {
     if (form.dataset.symbol === symbol) result.textContent = `فشل التنبؤ: ${error.message}`;
   } finally {

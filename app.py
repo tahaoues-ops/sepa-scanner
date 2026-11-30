@@ -5,6 +5,7 @@ SEPA Scanner — Minervini Method
 """
 
 from flask import Flask, jsonify, request, render_template_string
+import futuribles_pipeline as pipeline
 import yfinance as yf
 import pandas as pd
 import numpy as np
@@ -506,10 +507,6 @@ def ai_analyze(sym):
     return jsonify(result)
 
 
-# Forecasts share the existing agents and market-data loader.
-_forecast_facts = {}
-
-
 @app.post('/api/ai-forecast/<sym>')
 def ai_forecast(sym):
     import math
@@ -545,94 +542,56 @@ def ai_forecast(sym):
     if not OPENROUTER_API_KEY:
         return jsonify(error='مفتاح OpenRouter غير مضبوط على الخادم.'), 503
 
-    # Reuse the market-data snapshot for this symbol within the same UTC day.
-    from datetime import timezone
-    today = datetime.now(timezone.utc).date()
-    cached = _forecast_facts.get(sym)
-    reuse = options.get('reuse') is True and cached is not None and cached[0] == today
     try:
-        stock_data = cached[1] if reuse else get_ai_stock_data(sym)
+        stock_data = get_ai_stock_data(sym)
     except Exception:
         return jsonify(error='تعذّر جلب بيانات السهم.'), 502
     if stock_data is None:
         return jsonify(error='بيانات السهم غير متاحة.'), 404
-    _forecast_facts[sym] = (today, stock_data)
 
     volume_rule = (
-        f' وفي جلسة التأكيد يجب أن يتجاوز الحجم متوسط الجلسات الخمسين السابقة بنسبة {volume:g}٪'
+        f' في جلسة التأكيد يجب أن يتجاوز الحجم متوسط الجلسات الخمسين السابقة بنسبة {volume:g}٪.'
         if volume else ''
     )
-    prompt = (
-        'استخدم اختصاصك أعلاه، واستبدل مهمة حكم التداول بهذا السؤال وحده. '
-        f'ما احتمال تحقق الاختراق عند {pivot:.2f}، بتعريف: {rules[rule]}{volume_rule}؟ '
-        'ابدأ العد من أول جلسة تداول بعد تاريخ أحدث بيانات السهم. '
-        f'قدّم احتمالات تراكمية من 0 إلى 100 للجلسات {checkpoints} بالترتيب. '
-        'النتيجة يجب أن تكون JSON فقط يحتوي على مصفوفة probabilities وشرح عربي قصير في reason. '
-        'لا تخترع معلومات سوقية غائبة عن البيانات.'
+    question = (
+        f'هل يخترق {sym} مستوى {pivot:.2f} خلال {horizon} جلسة تداول؟\n'
+        f'شروط الحسم: {rules[rule]}.{volume_rule} '
+        f'تبدأ النافذة بأول جلسة بعد {stock_data["latest_session"]} وتغلق بنهاية الجلسة رقم {horizon}. '
+        'تُحسم بنعم عند تحقق الشرط داخل النافذة، وإلا فلا. '
+        'في شرط الإغلاق مرتين يجب أن يقع الإغلاقان داخل النافذة وفي جلستين متتاليتين. '
+        'الجلسات المغلقة رسميًا لا تُعد. يُرجع إلى سجل OHLCV اليومي في Yahoo Finance، '
+        'مع تعديل مستوى الحسم وسلسلة الأسعار على أساس متسق في حال تجزئة السهم.\n'
+        f'لقطة SEPA عند البدء (Yahoo Finance): {json.dumps(stock_data, ensure_ascii=False)}'
     )
+    jid, error = pipeline.start_job(
+        question, None, options.get('review') is True, False,
+        samples=runs, reuse_facts=options.get('reuse') is True,
+        low_temp=options.get('stable') is True,
+    )
+    if error:
+        return jsonify(error='يوجد تنبؤ جارٍ. انتظر اكتماله.'), 409
+    return jsonify(job_id=jid, symbol=sym, latest_session=stock_data['latest_session']), 202
 
-    def forecast(agent, temperature, instruction):
-        answer = call_agent(agent, stock_data, temperature, instruction)
-        try:
-            raw = answer['analysis'].strip()
-            if raw.startswith('```'):
-                raw = raw.split('\n', 1)[1].rsplit('```', 1)[0]
-            parsed = json.loads(raw)
-            values = parsed['probabilities']
-            if (not isinstance(values, list) or len(values) != len(checkpoints)
-                    or any(type(n) not in (float, int) or not 0 <= n <= 100 for n in values)
-                    or values != sorted(values)):
-                raise ValueError('Invalid probabilities')
-            reason = parsed.get('reason')
-            return {'probabilities': values, 'reason': reason if isinstance(reason, str) else ''}
-        except (KeyError, IndexError, ValueError, TypeError):
-            return None
 
-    temperatures = [0.1] * runs if options.get('stable') is True else [0.1, 0.7, 0.4][:runs]
-    with ThreadPoolExecutor(max_workers=len(AGENTS) * runs) as pool:
-        jobs = [[pool.submit(forecast, agent, temp, prompt) for temp in temperatures] for agent in AGENTS]
-        estimates = [[job.result() for job in group] for group in jobs]
-        valid = [[run for run in group if run is not None] for group in estimates]
-        initial = [
-            [median(run['probabilities'][i] for run in group) for i in range(len(checkpoints))]
-            if group else None for group in valid
-        ]
-        reviews = [None] * len(AGENTS)
-        if options.get('review') is True and sum(group is not None for group in initial) >= 2:
-            review_jobs = {}
-            for i, agent in enumerate(AGENTS):
-                if initial[i] is None:
-                    continue
-                peers = [row for j, row in enumerate(initial) if i != j and row is not None]
-                instruction = (f'{prompt}\nتقديرك الأول: {initial[i]}. تقديرات زملائك: {peers}. '
-                               'راجع الفروق وقدّم تقديرك النهائي بالتنسيق نفسه.')
-                review_jobs[i] = pool.submit(forecast, agent, 0.1, instruction)
-            for i, job in review_jobs.items():
-                reviews[i] = job.result()
-
-    agents = [
-        {'agent': agent['name'], 'model': agent['model'], 'runs': estimates[i],
-         'probabilities': reviews[i]['probabilities'] if reviews[i] else initial[i],
-         'review': reviews[i]}
-        for i, agent in enumerate(AGENTS)
-    ]
-    usable = [agent['probabilities'] for agent in agents if agent['probabilities'] is not None]
-    if not usable:
-        return jsonify(error='لم يُرجع أي وكيل تقديرًا صالحًا. تحقق من إعدادات النماذج في OpenRouter.'), 502
-    summary = [
-        {'sessions': day, 'probability': round(median(row[i] for row in usable), 1),
-         'low': min(row[i] for row in usable), 'high': max(row[i] for row in usable)}
-        for i, day in enumerate(checkpoints)
-    ]
-    previous = 0
-    windows = []
-    for row in summary:
-        windows.append(row['probability'] - previous)
-        previous = row['probability']
-    best = max(range(len(windows)), key=windows.__getitem__)
-    window = [checkpoints[best - 1] + 1 if best else 1, checkpoints[best]] if windows[best] > 0 else None
-    return jsonify(symbol=sym, agents=agents, summary=summary, window=window,
-                   latest_session=stock_data['latest_session'], facts_reused=reuse)
+@app.get('/api/ai-forecast/jobs/<job_id>')
+def ai_forecast_status(job_id):
+    with pipeline.LOCK:
+        job = pipeline.JOBS.get(job_id)
+        if job is None:
+            return jsonify(error='التنبؤ غير متاح.'), 404
+        status = job['status']
+        data = dict(status=status, nodes=dict(job['nodes']), cost=job['cost'])
+        run_id = job['run_id']
+    if status == 'error':
+        data['error'] = 'تعذر إكمال التنبؤ. راجع سجل الخادم وإعدادات OpenRouter.'
+        app.logger.warning('Futuribles job failed: %s', job['error'])
+    if status == 'done':
+        result = json.loads((pipeline.F.RUNS_DIR / run_id / 'result.json').read_text(encoding='utf-8'))
+        data['result'] = {key: result[key] for key in (
+            'incomplete', 'missing', 'facts_reused', 'forecasters', 'median_final',
+            'partial_median', 'supervisor', 'synth', 'spread',
+        )}
+    return jsonify(data)
 
 
 if __name__ == '__main__':
