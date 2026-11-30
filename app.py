@@ -167,21 +167,48 @@ def analyze_stock(sym, raw_data):
     t2    = round(pivot * 1.25, 2)
     near_pivot = cur > pivot * 0.96
 
-    # حجم
+    # حجم — قياس الجفاف التدريجي (أسبوع بعد أسبوع)
     recent_vol = sum(vols[-5:]) / 5
     vol_pct = round(recent_vol / vol50 * 100) if vol50 else 100
     vol_dryup = vol_pct < 70
+
+    # جفاف تدريجي: هل الحجم يتراجع أسبوعاً بعد أسبوع؟
+    w1 = sum(vols[-5:])  / 5 if len(vols) >= 5  else recent_vol
+    w2 = sum(vols[-10:-5]) / 5 if len(vols) >= 10 else w1
+    w3 = sum(vols[-15:-10]) / 5 if len(vols) >= 15 else w2
+    progressive_dryup = w1 < w2 < w3  # حجم يتناقص 3 أسابيع متتالية
 
     # NR7
     ranges = [bars[i]['h'] - bars[i]['l'] for i in range(max(0, n-10), n)]
     nr7_range = bars[-1]['h'] - bars[-1]['l']
     is_nr7 = len(ranges) >= 7 and nr7_range == min(ranges[-7:])
 
+    # قرب Pivot — مستويات أدق
+    pivot_dist = (pivot - cur) / pivot * 100 if pivot > cur else 0
+    very_near_pivot = cur >= pivot * 0.98   # < 2% من Pivot
+    near_pivot      = cur > pivot * 0.96   # < 4% من Pivot
+
+    # جودة عمر القاعدة (3-8 أسابيع مثالي عند مينرفيني)
+    base_age_score = (
+        1.0 if 3 <= base_len_weeks <= 8 else
+        0.7 if base_len_weeks <= 12 else
+        0.4
+    )
+
+    # جودة عمق القاعدة
+    depth_score = (
+        1.0 if base_depth < 15 else
+        0.8 if base_depth < 20 else
+        0.6 if base_depth < 30 else
+        0.3 if base_depth < 40 else
+        0.0
+    )
+
     # تقييمات إضافية
     eps_rating = min(99, max(1, round(rs_rating * 0.88 + 10)))
     comp_rating = min(99, round(rs_rating * 0.5 + eps_rating * 0.5))
 
-    # SEPA Score
+    # SEPA Score (لم يتغير)
     sepa_score = round(
         (tt_pass / 8) * 35 +
         (rs_rating / 99) * 22 +
@@ -192,16 +219,31 @@ def analyze_stock(sym, raw_data):
         (7 if ma200_rising else 0)
     )
 
-    prob = min(96, max(20, round(
-        (tt_pass / 8) * 35 + (rs_rating / 99) * 20 +
-        (18 if vol_dryup else 0) + (17 if is_nr7 else 0) + (10 if near_pivot else 0)
+    # ═══ احتمالية الاختراق المحسّنة ═══
+    # وزن كل عامل مبني على منهج مينرفيني + VCP
+    p_tt        = (tt_pass / 8) * 30          # شروط Trend Template (30%)
+    p_rs        = (rs_rating / 99) * 15        # قوة نسبية RS (15%)
+    p_vol       = (12 if progressive_dryup     # جفاف تدريجي 3 أسابيع (15%)
+                   else 8 if vol_dryup else 0)
+    p_vol      += (3 if vol_pct < 50 else 0)   # جفاف حاد إضافي
+    p_pivot     = (12 if very_near_pivot        # قرب Pivot (12%)
+                   else 7 if near_pivot else 0)
+    p_depth     = depth_score * 10             # عمق القاعدة (10%)
+    p_nr7       = (8 if is_nr7 else 0)         # NR7 ضغط سعري (8%)
+    p_age       = base_age_score * 5           # عمر القاعدة (5%)
+    p_ma200     = (5 if ma200_rising else 0)   # MA200 صاعد (5%)
+
+    prob = min(96, max(15, round(
+        p_tt + p_rs + p_vol + p_pivot + p_depth + p_nr7 + p_age + p_ma200
     )))
 
-    # توقيت الاختراق
-    if is_nr7 and vol_dryup and near_pivot and prob >= 78:
+    # توقيت الاختراق — أدق بناءً على المؤشرات المجتمعة
+    if is_nr7 and progressive_dryup and very_near_pivot and prob >= 80:
         timing = 'أيام قليلة — وشيك!'
-    elif vol_dryup and near_pivot:
+    elif (vol_dryup or progressive_dryup) and very_near_pivot:
         timing = '1–2 أسبوع'
+    elif vol_dryup and near_pivot:
+        timing = '1–3 أسابيع'
     elif vol_dryup or is_nr7:
         timing = '2–4 أسابيع'
     else:
@@ -226,6 +268,8 @@ def analyze_stock(sym, raw_data):
         'base_high': round(base_high,2), 'base_low': round(base_low,2),
         'base_depth': round(base_depth,1), 'base_len_weeks': base_len_weeks,
         'vol_pct': vol_pct, 'vol_dryup': vol_dryup,
+        'progressive_dryup': progressive_dryup, 'pivot_dist': round(pivot_dist,1),
+        'very_near_pivot': very_near_pivot,
         'is_nr7': is_nr7, 'near_pivot': near_pivot,
         'rs_rating': rs_rating, 'eps_rating': eps_rating, 'comp_rating': comp_rating,
         'sepa_score': sepa_score, 'prob': prob, 'timing': timing,
