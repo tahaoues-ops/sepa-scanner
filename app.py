@@ -327,23 +327,48 @@ import os, requests as _requests
 OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '')
 
 AGENTS = [
-    {'name': 'محلل مينرفيني', 'model': 'anthropic/claude-3-haiku', 'role': 'خبير في منهجية مينرفيني SEPA. حلل القاعدة والنمط التقني.'},
-    {'name': 'محلل الزخم',   'model': 'openai/gpt-4o-mini',        'role': 'خبير في تحليل الزخم والقوة النسبية. قيّم RS Rating والترند.'},
-    {'name': 'محلل المخاطر', 'model': 'google/gemini-flash-1.5',   'role': 'خبير في إدارة المخاطر. حدد نقاط الدخول والوقف وهدف الربح.'},
+    {
+        'name': 'محلل مينرفيني',
+        'model': 'anthropic/claude-3-haiku',
+        'prompt_template': """أنت محلل تقني متخصص في منهجية مينرفيني SEPA.
+مهمتك: تقييم جودة القاعدة والنمط التقني فقط.
+تجاهل تماماً: الأخبار، المشاعر، التقييمات الأخرى.
+ركز على: هل القاعدة صحيحة؟ هل العمق مناسب؟ هل الحجم جاف؟ هل السعر قريب من الـ Pivot؟
+بيانات السهم:
+{data}
+اكتب 3 نقاط تقنية محددة، ثم في السطر الأخير فقط: الحكم: شراء أو انتظار أو تجنب"""
+    },
+    {
+        'name': 'محلل الزخم والسوق',
+        'model': 'openai/gpt-4o-mini',
+        'prompt_template': """أنت محلل زخم متشدد. تبحث عن الأسهم الأقوى في السوق فقط.
+مهمتك: هل هذا السهم يتفوق على السوق والقطاع؟
+تجاهل: الأنماط التقنية التفصيلية، اهتم فقط بـ: RS Rating، المسافة من القمة 52 أسبوع، قوة الترند.
+قاعدتك الذهبية: إذا لم يكن السهم في أعلى 10% من القوة النسبية، الجواب انتظار أو تجنب.
+بيانات السهم:
+{data}
+اكتب 3 نقاط عن الزخم والقوة النسبية، ثم في السطر الأخير فقط: الحكم: شراء أو انتظار أو تجنب"""
+    },
+    {
+        'name': 'محلل المخاطر المشكك',
+        'model': 'google/gemini-flash-1.5',
+        'prompt_template': """أنت محلل مخاطر متشكك بطبيعتك. مهمتك إيجاد كل الأسباب التي قد تجعل هذا السهم يفشل.
+تجاهل الإيجابيات، ابحث عن: هل القاعدة عميقة جداً؟ هل السهم بعيد عن الـ Pivot؟ هل MA200 تتراجع؟ هل هناك مخاطر؟
+قاعدتك: الشراء يتطلب أدلة قوية جداً، وإلا فالجواب انتظار أو تجنب.
+بيانات السهم:
+{data}
+اكتب 3 نقاط عن المخاطر والمحاذير، ثم في السطر الأخير فقط: الحكم: شراء أو انتظار أو تجنب"""
+    },
 ]
 
 def call_agent(agent, stock_data):
     if not OPENROUTER_API_KEY:
         return {'agent': agent['name'], 'error': 'API key missing'}
-    prompt = f"""أنت {agent['role']}
-بيانات السهم:
-{json.dumps(stock_data, ensure_ascii=False, indent=2)}
-
-قدم تحليلاً موجزاً في 3 نقاط فقط، ثم حكمك النهائي: شراء / انتظار / تجنب."""
+    prompt = agent['prompt_template'].format(data=json.dumps(stock_data, ensure_ascii=False, indent=2))
     try:
         r = _requests.post('https://openrouter.ai/api/v1/chat/completions',
             headers={'Authorization': f'Bearer {OPENROUTER_API_KEY}', 'Content-Type': 'application/json'},
-            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 400},
+            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 350, 'temperature': 0.3},
             timeout=30)
         data = r.json()
         text = data['choices'][0]['message']['content']
