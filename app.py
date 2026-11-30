@@ -361,61 +361,128 @@ AGENTS = [
     },
 ]
 
-def call_agent(agent, stock_data):
+# كاش نتائج AI — يوم واحد لكل سهم
+_ai_cache = {}  # {sym: {'date': 'YYYY-MM-DD', 'result': {...}}}
+
+def call_agent(agent, stock_data, temperature=0.2):
     if not OPENROUTER_API_KEY:
         return {'agent': agent['name'], 'error': 'API key missing'}
     prompt = agent['prompt_template'].format(data=json.dumps(stock_data, ensure_ascii=False, indent=2))
     try:
         r = _requests.post('https://openrouter.ai/api/v1/chat/completions',
             headers={'Authorization': f'Bearer {OPENROUTER_API_KEY}', 'Content-Type': 'application/json'},
-            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 350, 'temperature': 0.3},
+            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 350, 'temperature': temperature},
             timeout=30)
         data = r.json()
         text = data['choices'][0]['message']['content']
-        return {'agent': agent['name'], 'model': agent['model'], 'analysis': text}
+        return {'agent': agent['name'], 'model': agent['model'], 'analysis': text, 'temperature': temperature}
     except Exception as e:
         return {'agent': agent['name'], 'error': str(e)}
 
 @app.route('/api/ai-analyze/<sym>')
 def ai_analyze(sym):
-    # جلب بيانات السهم أولاً
+    sym = sym.upper()
+    today = datetime.now().strftime('%Y-%m-%d')
+
+    # كاش اليوم — لا نعيد الاستدعاء إذا حللنا نفس السهم اليوم
+    if sym in _ai_cache and _ai_cache[sym]['date'] == today:
+        cached = _ai_cache[sym]['result']
+        cached['cached'] = True
+        return jsonify(cached)
+
+    # جلب بيانات السهم
     try:
         tk = yf.Ticker(sym)
-        hist = tk.history(period='6mo')
+        hist = tk.history(period='1y')
         if hist.empty:
             return jsonify({'error': 'No data'}), 404
         cur = float(hist['Close'].iloc[-1])
         ma50 = float(hist['Close'].rolling(50).mean().iloc[-1])
+        ma150 = float(hist['Close'].rolling(150).mean().iloc[-1]) if len(hist) >= 150 else None
         ma200 = float(hist['Close'].rolling(200).mean().iloc[-1]) if len(hist) >= 200 else None
-        hi52 = float(hist['Close'].tail(252).max()) if len(hist) >= 252 else float(hist['Close'].max())
+        hi52 = float(hist['Close'].max())
+        lo52 = float(hist['Close'].min())
+        avg_vol = float(hist['Volume'].tail(50).mean())
+        last_vol = float(hist['Volume'].iloc[-1])
         stock_data = {
-            'symbol': sym.upper(),
+            'symbol': sym,
             'price': round(cur, 2),
             'ma50': round(ma50, 2),
+            'ma150': round(ma150, 2) if ma150 else None,
             'ma200': round(ma200, 2) if ma200 else None,
             'high_52w': round(hi52, 2),
+            'low_52w': round(lo52, 2),
             'pct_from_high': round((cur - hi52) / hi52 * 100, 1),
+            'pct_from_low': round((cur - lo52) / lo52 * 100, 1),
             'above_ma50': cur > ma50,
+            'above_ma150': cur > ma150 if ma150 else None,
             'above_ma200': cur > ma200 if ma200 else None,
+            'volume_ratio': round(last_vol / avg_vol, 2) if avg_vol else None,
         }
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-    # تشغيل الوكلاء بالتوازي
+    # تشغيل كل وكيل مرتين: مرة بـ temperature منخفض (محافظ) ومرة مرتفع (جريء)
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=3) as ex:
-        results = list(ex.map(lambda a: call_agent(a, stock_data), AGENTS))
+    tasks = []
+    for agent in AGENTS:
+        tasks.append((agent, stock_data, 0.1))   # تشغيل 1 — محافظ
+        tasks.append((agent, stock_data, 0.7))   # تشغيل 2 — جريء
 
-    # حكم إجماعي
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        all_results = list(ex.map(lambda t: call_agent(t[0], t[1], t[2]), tasks))
+
+    # تجميع النتائج: كل وكيل له جولتان
+    agents_grouped = []
+    for i, agent in enumerate(AGENTS):
+        r1 = all_results[i * 2]
+        r2 = all_results[i * 2 + 1]
+        # حكم كل جولة
+        def get_verdict(txt):
+            if 'شراء' in txt: return 'شراء'
+            if 'تجنب' in txt: return 'تجنب'
+            return 'انتظار'
+        v1 = get_verdict(r1.get('analysis', ''))
+        v2 = get_verdict(r2.get('analysis', ''))
+        # إذا اتفقت الجولتان — حكم واثق، إذا اختلفتا — انتظار
+        if v1 == v2:
+            final_verdict = v1
+            confidence = 'واثق'
+        else:
+            final_verdict = 'انتظار'
+            confidence = 'متردد'
+        agents_grouped.append({
+            'agent': agent['name'],
+            'model': agent['model'],
+            'run1': r1.get('analysis', r1.get('error', '')),
+            'run2': r2.get('analysis', r2.get('error', '')),
+            'verdict1': v1,
+            'verdict2': v2,
+            'final_verdict': final_verdict,
+            'confidence': confidence,
+        })
+
+    # حكم إجماعي من 6 أصوات
     votes = {'شراء': 0, 'انتظار': 0, 'تجنب': 0}
-    for r in results:
-        txt = r.get('analysis', '')
-        if 'شراء' in txt: votes['شراء'] += 1
-        elif 'تجنب' in txt: votes['تجنب'] += 1
-        else: votes['انتظار'] += 1
+    for ag in agents_grouped:
+        votes[ag['verdict1']] = votes.get(ag['verdict1'], 0) + 1
+        votes[ag['verdict2']] = votes.get(ag['verdict2'], 0) + 1
     consensus = max(votes, key=votes.get)
 
-    return jsonify({'symbol': sym.upper(), 'stock_data': stock_data, 'agents': results, 'consensus': consensus, 'votes': votes})
+    result = {
+        'symbol': sym,
+        'date': today,
+        'stock_data': stock_data,
+        'agents': agents_grouped,
+        'consensus': consensus,
+        'votes': votes,
+        'cached': False,
+    }
+
+    # حفظ في الكاش
+    _ai_cache[sym] = {'date': today, 'result': result}
+
+    return jsonify(result)
 
 
 if __name__ == '__main__':
