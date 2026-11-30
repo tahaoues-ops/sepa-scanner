@@ -163,7 +163,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    MAIN PANEL (RIGHT)
 ══════════════════════════════════ */
-.main{background:var(--main-bg);overflow:hidden;display:flex;flex-direction:column;min-height:0;height:100%}
+.main{background:var(--main-bg);overflow:hidden;display:flex;flex-direction:column;min-height:0}
 
 /* Stock header — eToro style */
 .stock-hdr{background:#fff;border-bottom:1px solid var(--main-border);
@@ -186,7 +186,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
 /* Tabs — eToro style */
 .tabs{background:#fff;border-bottom:2px solid var(--main-border);padding:0 20px;
-  display:flex;gap:0;flex-shrink:0}
+  display:flex;gap:0;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{height:0}
 .tab{padding:12px 18px;font-size:11px;font-weight:600;color:var(--main-txt2);
   border:none;background:none;border-bottom:2.5px solid transparent;
   cursor:pointer;transition:.15s;white-space:nowrap;font-family:'Inter',sans-serif;
@@ -194,7 +195,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
 .tab:hover:not(.on){color:var(--main-txt);background:var(--main-bg)}
 
-.detail{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.detail{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0;position:relative}
 
 /* ══════════════════════════════════
    TAB: CHART (Overview)
