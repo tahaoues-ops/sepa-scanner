@@ -163,10 +163,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    MAIN PANEL (RIGHT)
 ══════════════════════════════════ */
-.main{background:var(--main-bg);overflow:hidden;display:flex;flex-direction:column;min-height:0}
-.detail{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
-.detail::-webkit-scrollbar{width:4px}
-.detail::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+.main{background:var(--main-bg);overflow:hidden;display:flex;flex-direction:column;min-height:0;height:100%}
 
 /* Stock header — eToro style */
 .stock-hdr{background:#fff;border-bottom:1px solid var(--main-border);
@@ -197,12 +194,12 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
 .tab:hover:not(.on){color:var(--main-txt);background:var(--main-bg)}
 
-.detail{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.detail{flex:1;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 
 /* ══════════════════════════════════
    TAB: CHART (Overview)
 ══════════════════════════════════ */
-.chart-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--main-bg);min-height:0}
+.chart-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--main-bg);min-height:0;min-width:0}
 .chart-wrap::-webkit-scrollbar,.vcp-wrap::-webkit-scrollbar,.pivot-wrap::-webkit-scrollbar,.anal-wrap::-webkit-scrollbar,.rules-wrap::-webkit-scrollbar{width:4px}
 .chart-wrap::-webkit-scrollbar-thumb,.vcp-wrap::-webkit-scrollbar-thumb,.pivot-wrap::-webkit-scrollbar-thumb,.anal-wrap::-webkit-scrollbar-thumb,.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -238,7 +235,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: VCP TEMPLATE
 ══════════════════════════════════ */
-.vcp-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg)}
+.vcp-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg);min-height:0}
 .vcp-wrap::-webkit-scrollbar{width:4px}
 .vcp-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -279,7 +276,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: PIVOT / BREAKOUT TEMPLATE
 ══════════════════════════════════ */
-.pivot-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg)}
+.pivot-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg);min-height:0}
 .pivot-wrap::-webkit-scrollbar{width:4px}
 .pivot-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -330,7 +327,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: TREND TEMPLATE (Analysis)
 ══════════════════════════════════ */
-.anal-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg)}
+.anal-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg);min-height:0}
 .anal-wrap::-webkit-scrollbar{width:4px}
 .anal-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -371,7 +368,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: RULES
 ══════════════════════════════════ */
-.rules-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:7px;background:var(--main-bg)}
+.rules-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:7px;background:var(--main-bg);min-height:0}
 .rules-wrap::-webkit-scrollbar{width:4px}
 .rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 .rule-card{display:flex;gap:12px;padding:12px 14px;background:#fff;
@@ -486,7 +483,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   </div>
 
   <!-- Detail view -->
-  <div id="detailView" style="display:none;flex:1;overflow-y:auto;flex-direction:column;display:none">
+  <div id="detailView" style="flex:1;overflow:hidden;flex-direction:column;display:none">
 
     <!-- Tabs -->
     <div class="tabs">
