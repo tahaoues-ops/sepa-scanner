@@ -1024,16 +1024,14 @@ async function quickAnalyze(){
 }
 
 function updateWrapHeight(){
-  const topbar=document.querySelector('.topbar');
-  const statusbar=document.querySelector('.statusbar');
-  const stockHdrEl=document.getElementById('stockHdr');
   const tabsEl=document.querySelector('#detailView .tabs');
-  if(!topbar||!statusbar||!stockHdrEl||!tabsEl) return;
-  const h=window.innerHeight
-    - topbar.offsetHeight
-    - statusbar.offsetHeight
-    - stockHdrEl.offsetHeight
-    - tabsEl.offsetHeight;
+  if(!tabsEl) return;
+  // Bottom of tabs bar = top of wrap area
+  const tabsRect=tabsEl.getBoundingClientRect();
+  const wrapTop=tabsRect.bottom;
+  const statusbar=document.querySelector('.statusbar');
+  const statusH=statusbar?statusbar.offsetHeight:28;
+  const h=window.innerHeight - wrapTop - statusH;
   document.querySelectorAll('.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap')
     .forEach(el=>{ el.style.height=Math.max(100,h)+'px'; });
 }
@@ -1068,8 +1066,8 @@ function showDetail(d){
 
   // Render current tab
   renderCurrentTab(d);
-  // Measure real heights and set wrap height precisely
-  requestAnimationFrame(updateWrapHeight);
+  // Measure real heights after DOM settles
+  requestAnimationFrame(()=>requestAnimationFrame(updateWrapHeight));
 }
 
 function renderCurrentTab(d){
@@ -1449,7 +1447,7 @@ function setTab(id,btn){
     else{el.style.display='none';}
   });
   if(currentData) renderCurrentTab(currentData);
-  requestAnimationFrame(updateWrapHeight);
+  requestAnimationFrame(()=>requestAnimationFrame(updateWrapHeight));
 }
 function showD(title,body){
   document.getElementById('fdT').textContent=title;
