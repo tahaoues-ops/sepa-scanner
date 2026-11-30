@@ -334,6 +334,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
    TAB: TREND TEMPLATE (Analysis)
 ══════════════════════════════════ */
 .anal-wrap{padding:16px;gap:12px;background:var(--main-bg)}
+.ai-run-btn{background:#165bb5;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ai-run-btn:disabled{opacity:.7;cursor:wait}
 .anal-wrap::-webkit-scrollbar{width:4px}
 .anal-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -685,6 +687,17 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
       <!-- ═══ TAB: ANALYSIS ═══ -->
       <div id="tab-analysis" class="anal-wrap" style="display:none">
 
+        <!-- AI Multi-Agent Analysis -->
+        <div class="card" id="aiCard">
+          <div class="card-hdr">
+            <span class="card-title">🤖 تحليل الذكاء الاصطناعي</span>
+            <button onclick="runAIAnalysis()" id="aiBtn" type="button" class="ai-run-btn">تشغيل تحليل AI</button>
+          </div>
+          <div class="card-body" id="aiResult" style="font-size:13px;line-height:1.6">
+            <div style="color:var(--sub);text-align:center;padding:12px">اضغط «تشغيل تحليل AI» لتحليل السهم بثلاثة نماذج</div>
+          </div>
+        </div>
+
         <!-- Score hero -->
         <div class="score-hero">
           <div class="score-ring">
@@ -714,16 +727,6 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
           <div class="card-body" id="ratList"></div>
         </div>
 
-        <!-- AI Multi-Agent Analysis -->
-        <div class="card" id="aiCard">
-          <div class="card-hdr">
-            <span class="card-title">🤖 تحليل الذكاء الاصطناعي</span>
-            <button onclick="runAIAnalysis()" id="aiBtn" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit">تشغيل</button>
-          </div>
-          <div class="card-body" id="aiResult" style="font-size:13px;line-height:1.6">
-            <div style="color:var(--sub);text-align:center;padding:12px">اضغط "تشغيل" لتحليل السهم بـ 3 نماذج AI</div>
-          </div>
-        </div>
 
       </div>
 
@@ -1454,7 +1457,7 @@ function openAITab(){
 }
 
 async function runAIAnalysis(){
-  const sym = currentSym;
+  const sym = currentData?.sym;
   if(!sym) return;
   const btn = document.getElementById('aiBtn');
   const res = document.getElementById('aiResult');
@@ -1463,9 +1466,9 @@ async function runAIAnalysis(){
   res.innerHTML = '<div style="color:var(--sub);text-align:center;padding:16px">جاري استشارة 3 نماذج AI...<br><small>قد يستغرق 15-30 ثانية</small></div>';
   try {
     const BASE = window.location.hostname === 'localhost' ? 'http://localhost:5000' : '';
-    const r = await fetch(BASE + '/api/ai-analyze/' + sym);
+    const r = await fetch(BASE + '/api/ai-analyze/' + encodeURIComponent(sym));
     const d = await r.json();
-    if(d.error){ res.innerHTML = `<div style="color:var(--red)">${d.error}</div>`; btn.disabled=false; btn.textContent='تشغيل'; return; }
+    if(d.error){ res.innerHTML = `<div style="color:var(--red)">${d.error}</div>`; btn.disabled=false; btn.textContent='تشغيل تحليل AI'; return; }
     const voteColors = {'شراء':'var(--green)','انتظار':'#f59e0b','تجنب':'var(--red)'};
     let html = `<div style="text-align:center;margin-bottom:12px;padding:8px;background:var(--sidebar-bg);border-radius:8px">
       <div style="font-size:11px;color:var(--sub);margin-bottom:4px">حكم الإجماع</div>
@@ -1501,7 +1504,7 @@ async function runAIAnalysis(){
     res.innerHTML = `<div style="color:var(--red)">فشل: ${e.message}</div>`;
   }
   btn.disabled = false;
-  btn.textContent = 'تشغيل';
+  btn.textContent = 'تشغيل تحليل AI';
 }
 </script>
 </html>
