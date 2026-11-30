@@ -378,21 +378,50 @@ AGENTS = [
 _ai_cache = {}  # {sym: {'date': 'YYYY-MM-DD', 'result': {...}}}
 
 def call_agent(agent, stock_data, temperature=0.2, forecast_prompt=None):
+    """
+    استدعاء وكيل AI واحد. يُعيد dict دائماً:
+      نجاح  → {'agent', 'model', 'analysis', 'temperature', 'verdict'}
+      خطأ   → {'agent', 'model', 'temperature', 'error', 'error_type'}
+        error_type: 'no_api_key' | 'http_error' | 'empty_response' | 'no_verdict' | 'request_error'
+    """
     if not OPENROUTER_API_KEY:
-        return {'agent': agent['name'], 'error': 'API key missing'}
+        return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
+                'error': 'مفتاح API غير موجود', 'error_type': 'no_api_key'}
     prompt = agent['prompt_template'].format(data=json.dumps(stock_data, ensure_ascii=False, indent=2))
     if forecast_prompt:
         prompt = prompt.rsplit('\n', 1)[0] + '\n\n' + forecast_prompt
     try:
         r = _requests.post('https://openrouter.ai/api/v1/chat/completions',
             headers={'Authorization': f'Bearer {OPENROUTER_API_KEY}', 'Content-Type': 'application/json'},
-            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 650 if forecast_prompt else 350, 'temperature': temperature},
+            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}],
+                  'max_tokens': 650 if forecast_prompt else 350, 'temperature': temperature},
             timeout=30)
+        if r.status_code != 200:
+            return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
+                    'error': f'HTTP {r.status_code}: {r.text[:200]}', 'error_type': 'http_error',
+                    'http_status': r.status_code}
         data = r.json()
-        text = data['choices'][0]['message']['content']
-        return {'agent': agent['name'], 'model': agent['model'], 'analysis': text, 'temperature': temperature}
+        choices = data.get('choices', [])
+        if not choices or not choices[0].get('message', {}).get('content', '').strip():
+            return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
+                    'error': 'الرد فارغ من OpenRouter', 'error_type': 'empty_response'}
+        text = choices[0]['message']['content']
+        # استخراج الحكم (للتحليل العادي فقط، ليس forecast)
+        if not forecast_prompt:
+            if 'شراء' in text: verdict = 'شراء'
+            elif 'تجنب' in text: verdict = 'تجنب'
+            elif 'انتظار' in text: verdict = 'انتظار'
+            else:
+                return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
+                        'analysis': text, 'error': 'تعذّر استخراج الحكم (شراء/انتظار/تجنب)',
+                        'error_type': 'no_verdict'}
+        else:
+            verdict = None
+        return {'agent': agent['name'], 'model': agent['model'], 'analysis': text,
+                'temperature': temperature, 'verdict': verdict}
     except Exception as e:
-        return {'agent': agent['name'], 'error': str(e)}
+        return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
+                'error': str(e), 'error_type': 'request_error'}
 
 def get_ai_stock_data(sym):
     tk = yf.Ticker(sym)
@@ -426,14 +455,64 @@ def get_ai_stock_data(sym):
     return stock_data
 
 
+def _ai_result_path(sym):
+    d = os.path.join(os.path.dirname(__file__), '_ai_results')
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, f'{sym}.json')
+
+def _load_saved_result(sym):
+    p = _ai_result_path(sym)
+    if os.path.exists(p):
+        with open(p, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    return None
+
+def _save_result(sym, result):
+    p = _ai_result_path(sym)
+    with open(p, 'w', encoding='utf-8') as f:
+        json.dump(result, f, ensure_ascii=False, indent=2)
+
+def _build_agents_summary(raw_runs):
+    """تجميع 6 نتائج خام في قائمة agents_grouped"""
+    agents_grouped = []
+    for i, agent in enumerate(AGENTS):
+        r1 = raw_runs[i * 2]
+        r2 = raw_runs[i * 2 + 1]
+        ok1 = 'error_type' not in r1
+        ok2 = 'error_type' not in r2
+        v1 = r1.get('verdict') if ok1 else None
+        v2 = r2.get('verdict') if ok2 else None
+        if ok1 and ok2:
+            final_verdict = v1 if v1 == v2 else 'انتظار'
+            confidence = 'واثق' if v1 == v2 else 'متردد'
+        else:
+            final_verdict = None
+            confidence = 'متعثر'
+        agents_grouped.append({
+            'agent': agent['name'], 'model': agent['model'],
+            'run1': {'text': r1.get('analysis',''), 'error': r1.get('error'), 'error_type': r1.get('error_type'), 'http_status': r1.get('http_status'), 'ok': ok1},
+            'run2': {'text': r2.get('analysis',''), 'error': r2.get('error'), 'error_type': r2.get('error_type'), 'http_status': r2.get('http_status'), 'ok': ok2},
+            'verdict1': v1, 'verdict2': v2,
+            'final_verdict': final_verdict, 'confidence': confidence,
+        })
+    return agents_grouped
+
+def _compute_consensus(agents_grouped):
+    votes = {'شراء': 0, 'انتظار': 0, 'تجنب': 0}
+    for ag in agents_grouped:
+        if ag['verdict1']: votes[ag['verdict1']] = votes.get(ag['verdict1'], 0) + 1
+        if ag['verdict2']: votes[ag['verdict2']] = votes.get(ag['verdict2'], 0) + 1
+    valid = {k: v for k, v in votes.items() if v > 0}
+    return (max(valid, key=valid.get) if valid else 'انتظار'), votes
+
 @app.route('/api/ai-analyze/<sym>')
 def ai_analyze(sym):
     sym = sym.upper()
     today = datetime.now().strftime('%Y-%m-%d')
 
-    # كاش اليوم — لا نعيد الاستدعاء إذا حللنا نفس السهم اليوم
+    # كاش اليوم — فقط إذا كان ناجحاً كاملاً
     if sym in _ai_cache and _ai_cache[sym]['date'] == today:
-        cached = _ai_cache[sym]['result']
+        cached = dict(_ai_cache[sym]['result'])
         cached['cached'] = True
         return jsonify(cached)
 
@@ -444,65 +523,81 @@ def ai_analyze(sym):
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
-    # تشغيل كل وكيل مرتين: مرة بـ temperature منخفض (محافظ) ومرة مرتفع (جريء)
     from concurrent.futures import ThreadPoolExecutor
     tasks = []
     for agent in AGENTS:
-        tasks.append((agent, stock_data, 0.1))   # تشغيل 1 — محافظ
-        tasks.append((agent, stock_data, 0.7))   # تشغيل 2 — جريء
+        tasks.append((agent, stock_data, 0.1))
+        tasks.append((agent, stock_data, 0.7))
 
     with ThreadPoolExecutor(max_workers=6) as ex:
-        all_results = list(ex.map(lambda t: call_agent(t[0], t[1], t[2]), tasks))
+        raw_runs = list(ex.map(lambda t: call_agent(t[0], t[1], t[2]), tasks))
 
-    # تجميع النتائج: كل وكيل له جولتان
-    agents_grouped = []
-    for i, agent in enumerate(AGENTS):
-        r1 = all_results[i * 2]
-        r2 = all_results[i * 2 + 1]
-        # حكم كل جولة
-        def get_verdict(txt):
-            if 'شراء' in txt: return 'شراء'
-            if 'تجنب' in txt: return 'تجنب'
-            return 'انتظار'
-        v1 = get_verdict(r1.get('analysis', ''))
-        v2 = get_verdict(r2.get('analysis', ''))
-        # إذا اتفقت الجولتان — حكم واثق، إذا اختلفتا — انتظار
-        if v1 == v2:
-            final_verdict = v1
-            confidence = 'واثق'
-        else:
-            final_verdict = 'انتظار'
-            confidence = 'متردد'
-        agents_grouped.append({
-            'agent': agent['name'],
-            'model': agent['model'],
-            'run1': r1.get('analysis', r1.get('error', '')),
-            'run2': r2.get('analysis', r2.get('error', '')),
-            'verdict1': v1,
-            'verdict2': v2,
-            'final_verdict': final_verdict,
-            'confidence': confidence,
-        })
-
-    # حكم إجماعي من 6 أصوات
-    votes = {'شراء': 0, 'انتظار': 0, 'تجنب': 0}
-    for ag in agents_grouped:
-        votes[ag['verdict1']] = votes.get(ag['verdict1'], 0) + 1
-        votes[ag['verdict2']] = votes.get(ag['verdict2'], 0) + 1
-    consensus = max(votes, key=votes.get)
+    agents_grouped = _build_agents_summary(raw_runs)
+    consensus, votes = _compute_consensus(agents_grouped)
+    failed_count = sum(1 for ag in agents_grouped if ag['confidence'] == 'متعثر')
 
     result = {
-        'symbol': sym,
-        'date': today,
-        'stock_data': stock_data,
+        'symbol': sym, 'date': today, 'stock_data': stock_data,
+        'raw_runs': raw_runs,
         'agents': agents_grouped,
-        'consensus': consensus,
-        'votes': votes,
-        'cached': False,
+        'consensus': consensus, 'votes': votes,
+        'failed_count': failed_count, 'cached': False,
     }
 
-    # حفظ في الكاش
-    _ai_cache[sym] = {'date': today, 'result': result}
+    # حفظ على disk دائماً (حتى لو فيه أخطاء — للاستئناف لاحقاً)
+    _save_result(sym, result)
+    if failed_count == 0:
+        _ai_cache[sym] = {'date': today, 'result': result}
+
+    return jsonify(result)
+
+
+@app.route('/api/ai-resume/<sym>', methods=['POST'])
+def ai_resume(sym):
+    """استئناف المراحل المتعثرة فقط"""
+    sym = sym.upper()
+    saved = _load_saved_result(sym)
+    if not saved:
+        return jsonify({'error': 'لا توجد نتيجة محفوظة — شغّل التحليل أولاً'}), 404
+
+    stock_data = saved.get('stock_data')
+    raw_runs = saved.get('raw_runs', [])
+    if not stock_data or len(raw_runs) != len(AGENTS) * 2:
+        return jsonify({'error': 'النتيجة المحفوظة غير مكتملة، شغّل التحليل من جديد'}), 400
+
+    retry_indices = [i for i, r in enumerate(raw_runs) if 'error_type' in r]
+    skipped = len(raw_runs) - len(retry_indices)
+
+    if not retry_indices:
+        saved['cached'] = True
+        saved['resume_note'] = 'لا توجد مراحل متعثرة'
+        return jsonify(saved)
+
+    from concurrent.futures import ThreadPoolExecutor
+    retry_tasks = [(idx, AGENTS[idx // 2], stock_data, 0.1 if idx % 2 == 0 else 0.7) for idx in retry_indices]
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        new_results = list(ex.map(lambda t: (t[0], call_agent(t[1], t[2], t[3])), retry_tasks))
+
+    for idx, new_r in new_results:
+        raw_runs[idx] = new_r
+
+    agents_grouped = _build_agents_summary(raw_runs)
+    consensus, votes = _compute_consensus(agents_grouped)
+    failed_count = sum(1 for ag in agents_grouped if ag['confidence'] == 'متعثر')
+    today = datetime.now().strftime('%Y-%m-%d')
+
+    result = {
+        'symbol': sym, 'date': today, 'stock_data': stock_data,
+        'raw_runs': raw_runs, 'agents': agents_grouped,
+        'consensus': consensus, 'votes': votes,
+        'failed_count': failed_count, 'cached': False,
+        'resume_note': f'أُعيد تشغيل {len(retry_indices)} مرحلة، احتُفظ بـ {skipped} ناجحة',
+    }
+
+    _save_result(sym, result)
+    if failed_count == 0:
+        _ai_cache[sym] = {'date': today, 'result': result}
 
     return jsonify(result)
 
@@ -580,7 +675,8 @@ def ai_forecast_status(job_id):
         if job is None:
             return jsonify(error='التنبؤ غير متاح.'), 404
         status = job['status']
-        data = dict(status=status, nodes=dict(job['nodes']), cost=job['cost'])
+        data = dict(status=status, nodes=dict(job['nodes']), cost=job['cost'],
+                    node_errors=dict(job.get('node_errors', {})))
         run_id = job['run_id']
     if status == 'error':
         data['error'] = 'تعذر إكمال التنبؤ. راجع سجل الخادم وإعدادات OpenRouter.'
@@ -592,6 +688,21 @@ def ai_forecast_status(job_id):
             'partial_median', 'supervisor', 'synth', 'spread',
         )}
     return jsonify(data)
+
+
+@app.post('/api/ai-forecast/resume/<job_id>')
+def ai_forecast_resume(job_id):
+    """يستأنف المراحل المتعثرة في تنبؤ سابق."""
+    body = request.get_json(silent=True) or {}
+    failed_nodes = body.get('failed_nodes')  # قائمة اختيارية — None يعني كل المتعثرين
+    new_jid, error = pipeline.start_resume(job_id, failed_nodes)
+    if error == 'job_not_found':
+        return jsonify(error='التنبؤ الأصلي غير متاح.'), 404
+    if error == 'no_run_id':
+        return jsonify(error='لا توجد نتيجة محفوظة للتنبؤ الأصلي.'), 409
+    if error == 'busy':
+        return jsonify(error='يوجد تنبؤ جارٍ. انتظر اكتماله.'), 409
+    return jsonify(job_id=new_jid, resumed_from=job_id), 202
 
 
 if __name__ == '__main__':

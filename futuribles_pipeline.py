@@ -138,12 +138,14 @@ def resolve_date_from_text(text):
     m = re.search(r"(20\d\d-\d\d-\d\d)", text or "")
     return m.group(1) if m else ""
 
-def job_set(job, node, status, msg=None):
+def job_set(job, node, status, msg=None, error_detail=None):
     with LOCK:
         job["nodes"][node] = status
         if msg:
             job["log"].append({"t": datetime.now().strftime("%H:%M:%S"), "msg": msg})
         job["cost"] = round(F.COST["usd"], 4)
+        if error_detail:
+            job["node_errors"][node] = error_detail
 
 def run_job(job, question, fname, review, dry, samples=1, reuse_facts=True, low_temp=False):
     try:
@@ -227,7 +229,14 @@ def run_job(job, question, fname, review, dry, samples=1, reuse_facts=True, low_
                 job_set(job, k, "running", f"fc_sample:{k}:{done_count[k]}/{samples}")
                 return txt
             except Exception as e:
-                job_set(job, k, "running", f"fc_err:{k}:{e}")
+                err_str = str(e)
+                # استخراج رمز HTTP إن وُجد في رسالة الخطأ
+                http_m = re.search(r'\b([4-5]\d\d)\b', err_str)
+                http_code = int(http_m.group(1)) if http_m else None
+                detail = {"agent": k, "model": F.MODELS.get(k, {}).get("id", "?"),
+                          "error": err_str, "http_status": http_code,
+                          "error_type": "http_error" if http_code else "request_error"}
+                job_set(job, k, "running", f"fc_err:{k}:{e}", error_detail=detail)
                 return ""
 
         with ThreadPoolExecutor(max_workers=min(12, 4 * samples)) as ex:
@@ -247,7 +256,9 @@ def run_job(job, question, fname, review, dry, samples=1, reuse_facts=True, low_
                 job_set(job, k, "done", f"fc_done:{k}")
             else:
                 first[k] = outs[0] if outs else ""
-                job_set(job, k, "error", f"fc_err:{k}:no probability")
+                detail = {"agent": k, "model": F.MODELS.get(k, {}).get("id", "?"),
+                          "error": "لم يُستخرج احتمال من الرد", "error_type": "no_verdict", "http_status": None}
+                job_set(job, k, "error", f"fc_err:{k}:no probability", error_detail=detail)
             for i, o in enumerate(outs):
                 texts[f"{k}_s{i+1}" if samples > 1 else k] = o
                 F.save(run_dir, f"2_{k}_{F.ROLE_NAMES[k]}" + (f"_{i+1}" if samples > 1 else "") + ".md", o)
@@ -301,7 +312,13 @@ def run_job(job, question, fname, review, dry, samples=1, reuse_facts=True, low_
                          SYNTH.format(question=question, facts=facts, answers=answers, interp=interp)}])
         except Exception as e:
             raw = ""
-            job_set(job, "synth", "error", f"fc_err:supervisor:{e}")
+            err_str = str(e)
+            http_m = re.search(r'\b([4-5]\d\d)\b', err_str)
+            http_code = int(http_m.group(1)) if http_m else None
+            detail = {"agent": "supervisor", "model": F.MODELS.get("supervisor", {}).get("id", "?"),
+                      "error": err_str, "http_status": http_code,
+                      "error_type": "http_error" if http_code else "request_error"}
+            job_set(job, "synth", "error", f"fc_err:supervisor:{e}", error_detail=detail)
         texts["synth"] = raw
         F.save(run_dir, "5_synthesis.md", raw)
         synth = fake_synth(med_f) if dry else parse_json(raw)
@@ -379,7 +396,213 @@ def start_job(question, fname, review, dry, samples=1, reuse_facts=True, low_tem
         jid = uuid4().hex
         job = {"id": jid, "status": "running", "run_id": None, "error": None, "cost": 0,
                "review": review, "dry_run": dry, "log": [],
-               "nodes": {n: "pending" for n in ["interpret", "facts", "check", "A", "B", "C", "D", "review", "median", "synth"]}}
+               "nodes": {n: "pending" for n in ["interpret", "facts", "check", "A", "B", "C", "D", "review", "median", "synth"]},
+               "node_errors": {}}
         JOBS[jid] = job
     threading.Thread(target=run_job, args=(job, question, fname, review, dry, samples, reuse_facts, low_temp), daemon=True).start()
+    return jid, None
+
+
+def run_resume(job, prev_run_id, failed_nodes):
+    """يُعيد تشغيل المراحل المتعثرة فقط ويحتفظ بنتائج الناجحة."""
+    try:
+        F.DRY_RUN = False
+        F.TEMPERATURE = None
+        F.COST["usd"] = 0.0
+
+        prev_dir = F.RUNS_DIR / prev_run_id
+        result_path = prev_dir / "result.json"
+        if not result_path.exists():
+            with LOCK:
+                job["status"] = "error"
+                job["error"] = f"نتيجة التشغيل السابق غير موجودة: {prev_run_id}"
+            return
+
+        prev_result = json.loads(result_path.read_text(encoding="utf-8"))
+        question = prev_result["question"]
+        texts = dict(prev_result.get("texts", {}))
+        initial = {k: prev_result["forecasters"][k]["initial"] for k in F.ROLES}
+        final = {k: prev_result["forecasters"][k]["final"] for k in F.ROLES}
+        sample_probs = {k: prev_result["forecasters"][k].get("samples", []) for k in F.ROLES}
+
+        # تاريخ وأفضل run_dir جديد
+        base = datetime.now().strftime("%Y%m%d_%H%M%S")
+        run_id, n = f"{base}_resume", 2
+        while (F.RUNS_DIR / run_id).exists():
+            run_id, n = f"{base}_resume_{n}", n + 1
+        run_dir = F.RUNS_DIR / run_id
+        run_dir.mkdir(parents=True, exist_ok=True)
+
+        # إعادة استخدام السياق المحفوظ
+        facts = texts.get("facts", "")
+        interp = texts.get("interp", "")
+        today = date.today()
+        review = prev_result.get("review", False)
+
+        # تحديد المراحل الأربع المتعثرة (A/B/C/D)
+        failed_roles = [k for k in F.ROLES if k in failed_nodes]
+        ok_roles = [k for k in F.ROLES if k not in failed_roles]
+        synth_failed = "synth" in failed_nodes
+
+        # تحديث حالة العقد: الناجحة → done، المتعثرة → pending
+        for k in F.ROLES:
+            if k in failed_roles:
+                job_set(job, k, "pending")
+            else:
+                job_set(job, k, "done")
+        job_set(job, "interpret", "done")
+        job_set(job, "facts", "done")
+        job_set(job, "check", "done")
+        job_set(job, "review", "done" if review else "skipped")
+        job_set(job, "median", "pending")
+        job_set(job, "synth", "pending" if synth_failed or failed_roles else "done")
+
+        if failed_roles:
+            common = F.COMMON.format(question=question, today=today, facts=facts,
+                                     interpretation="\n" + interp.strip() + "\nالتزم بهذا التفسير في تقديرك.\n")
+            prompt = {k: common + F.ROLES[k] + F.TEMPLATE + "\n" + F.LANG for k in failed_roles}
+
+            def one_retry(k):
+                job_set(job, k, "running")
+                try:
+                    txt = F.call(k, [{"role": "user", "content": prompt[k]}])
+                    return k, txt
+                except Exception as e:
+                    err_str = str(e)
+                    http_m = re.search(r'\b([4-5]\d\d)\b', err_str)
+                    http_code = int(http_m.group(1)) if http_m else None
+                    detail = {"agent": k, "model": F.MODELS.get(k, {}).get("id", "?"),
+                              "error": err_str, "http_status": http_code,
+                              "error_type": "http_error" if http_code else "request_error"}
+                    job_set(job, k, "error", f"fc_err:{k}:{e}", error_detail=detail)
+                    return k, ""
+
+            with ThreadPoolExecutor(max_workers=4) as ex:
+                futs = [ex.submit(one_retry, k) for k in failed_roles]
+                for fut in futs:
+                    k, txt = fut.result()
+                    if not txt:
+                        continue
+                    p = F.parse_prob(txt)
+                    if p is not None:
+                        initial[k] = p
+                        final[k] = p
+                        sample_probs[k] = [p]
+                        texts[k] = txt
+                        F.save(run_dir, f"2_{k}_{F.ROLE_NAMES[k]}_retry.md", txt)
+                        job_set(job, k, "done", f"fc_done:{k}")
+                    else:
+                        detail = {"agent": k, "model": F.MODELS.get(k, {}).get("id", "?"),
+                                  "error": "لم يُستخرج احتمال من الرد", "error_type": "no_verdict", "http_status": None}
+                        job_set(job, k, "error", f"fc_err:{k}:no probability", error_detail=detail)
+
+        # حساب الوسيط من القيم المتاحة
+        valid_finals = [v for v in final.values() if v is not None]
+        med_f = F.median(valid_finals) if valid_finals else None
+        job_set(job, "median", "done", f"median:{med_f}")
+
+        missing = [k for k in F.ROLES if initial[k] is None]
+
+        # تشغيل المشرف إن لم يوجد متعثر أو إن كان synth_failed
+        if not missing and (synth_failed or failed_roles):
+            job_set(job, "synth", "running", "synth")
+            answers = "\n\n".join(f"=== {k}: {F.ROLE_NAMES[k]} ===\n{texts.get(f'{k}_review') or texts.get(k, '')}"
+                                  for k in F.ROLES)
+            F.MODELS["supervisor"].setdefault("max_tokens", F.SYNTH_MAX_TOKENS)
+            try:
+                raw_synth = F.call("supervisor", [{"role": "user", "content":
+                                   SYNTH.format(question=question, facts=facts, answers=answers, interp=interp)}])
+                texts["synth"] = raw_synth
+                F.save(run_dir, "5_synthesis_retry.md", raw_synth)
+                synth = parse_json(raw_synth)
+                if synth is None and raw_synth:
+                    try:
+                        fixed = F.call("supervisor", [{"role": "user", "content": FIX_JSON.format(text=raw_synth)}])
+                        synth = parse_json(fixed)
+                    except Exception:
+                        pass
+                if isinstance(synth, dict):
+                    synth["scenarios"] = sorted(synth.get("scenarios") or [],
+                                                key=lambda s: -(to_float(s.get("probability")) or 0))
+                    job_set(job, "synth", "done", "synth_done")
+                else:
+                    synth = {}
+                    job_set(job, "synth", "error", "synth_err")
+            except Exception as e:
+                synth = {}
+                err_str = str(e)
+                http_m = re.search(r'\b([4-5]\d\d)\b', err_str)
+                http_code = int(http_m.group(1)) if http_m else None
+                detail = {"agent": "supervisor", "model": F.MODELS.get("supervisor", {}).get("id", "?"),
+                          "error": err_str, "http_status": http_code,
+                          "error_type": "http_error" if http_code else "request_error"}
+                job_set(job, "synth", "error", f"fc_err:supervisor:{e}", error_detail=detail)
+        else:
+            synth = prev_result.get("synth", {})
+
+        sup = to_float(synth.get("supervisor_probability"))
+        if sup is not None:
+            sup = max(F.PROB_MIN, min(F.PROB_MAX, sup))
+
+        incomplete = bool(missing) or not synth
+        finals_list = [v for v in final.values() if v is not None]
+        spread = round(max(finals_list) - min(finals_list), 1) if len(finals_list) > 1 else None
+
+        result = {
+            **prev_result,
+            "run_id": run_id, "date": str(today),
+            "incomplete": incomplete, "missing": missing,
+            "forecasters": {k: {"role_ar": F.ROLE_NAMES[k], "role_en": ROLE_EN[k],
+                                "model": F.MODELS[k]["id"], "initial": initial[k], "final": final[k],
+                                "samples": sample_probs[k]}
+                            for k in F.ROLES},
+            "median_final": med_f if not missing else None,
+            "partial_median": med_f if missing else None,
+            "supervisor": sup, "synth": synth,
+            "spread": spread, "unstable": spread is not None and spread > 25,
+            "texts": texts, "cost": round(F.COST["usd"], 4),
+            "resumed_from": prev_run_id,
+        }
+        F.save(run_dir, "result.json", json.dumps(result, ensure_ascii=False, indent=2))
+
+        with LOCK:
+            job["status"] = "done"
+            job["run_id"] = run_id
+            job["cost"] = result["cost"]
+            job["log"].append({"t": datetime.now().strftime("%H:%M:%S"), "msg": "resume_done"})
+    except BaseException as e:
+        with LOCK:
+            job["status"] = "error"
+            job["error"] = str(e) or e.__class__.__name__
+            job["log"].append({"t": datetime.now().strftime("%H:%M:%S"), "msg": f"resume_error:{job['error']}"})
+    finally:
+        F.DRY_RUN = False
+        F.TEMPERATURE = None
+
+
+def start_resume(prev_job_id, failed_nodes=None):
+    """يبدأ job استئناف جديد بناءً على job سابق."""
+    with LOCK:
+        prev_job = JOBS.get(prev_job_id)
+        if not prev_job:
+            return None, "job_not_found"
+        if prev_job["status"] == "running":
+            return None, "busy"
+        prev_run_id = prev_job.get("run_id")
+        if not prev_run_id:
+            return None, "no_run_id"
+        if any(j["status"] == "running" for j in JOBS.values()):
+            return None, "busy"
+
+        # إن لم تُحدَّد المراحل، أعد تشغيل كل المتعثرة تلقائياً
+        if failed_nodes is None:
+            failed_nodes = [n for n, s in prev_job["nodes"].items() if s == "error"]
+
+        jid = uuid4().hex
+        job = {"id": jid, "status": "running", "run_id": None, "error": None, "cost": 0,
+               "review": prev_job.get("review", False), "dry_run": False, "log": [],
+               "nodes": dict(prev_job["nodes"]),
+               "node_errors": {}, "resumed_from": prev_job_id}
+        JOBS[jid] = job
+    threading.Thread(target=run_resume, args=(job, prev_run_id, failed_nodes), daemon=True).start()
     return jid, None
