@@ -707,6 +707,17 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
           <div class="card-body" id="ratList"></div>
         </div>
 
+        <!-- AI Multi-Agent Analysis -->
+        <div class="card" id="aiCard">
+          <div class="card-hdr">
+            <span class="card-title">🤖 تحليل الذكاء الاصطناعي</span>
+            <button onclick="runAIAnalysis()" id="aiBtn" style="background:var(--accent);color:#fff;border:none;border-radius:6px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit">تشغيل</button>
+          </div>
+          <div class="card-body" id="aiResult" style="font-size:13px;line-height:1.6">
+            <div style="color:var(--sub);text-align:center;padding:12px">اضغط "تشغيل" لتحليل السهم بـ 3 نماذج AI</div>
+          </div>
+        </div>
+
       </div>
 
       <!-- ═══ TAB: RULES ═══ -->
@@ -1419,6 +1430,47 @@ function showD(title,body){
 function closeD(){
   document.getElementById('fdPop').style.display='none';
   document.getElementById('fdOv').style.display='none';
+}
+
+async function runAIAnalysis(){
+  const sym = currentSym;
+  if(!sym) return;
+  const btn = document.getElementById('aiBtn');
+  const res = document.getElementById('aiResult');
+  btn.disabled = true;
+  btn.textContent = '⏳ جاري...';
+  res.innerHTML = '<div style="color:var(--sub);text-align:center;padding:16px">جاري استشارة 3 نماذج AI...<br><small>قد يستغرق 15-30 ثانية</small></div>';
+  try {
+    const BASE = window.location.hostname === 'localhost' ? 'http://localhost:5000' : '';
+    const r = await fetch(BASE + '/api/ai-analyze/' + sym);
+    const d = await r.json();
+    if(d.error){ res.innerHTML = `<div style="color:var(--red)">${d.error}</div>`; btn.disabled=false; btn.textContent='تشغيل'; return; }
+    const voteColors = {'شراء':'var(--green)','انتظار':'#f59e0b','تجنب':'var(--red)'};
+    let html = `<div style="text-align:center;margin-bottom:12px;padding:8px;background:var(--sidebar-bg);border-radius:8px">
+      <div style="font-size:11px;color:var(--sub);margin-bottom:4px">حكم الإجماع</div>
+      <div style="font-size:18px;font-weight:900;color:${voteColors[d.consensus]||'var(--fg)'}">${d.consensus}</div>
+      <div style="font-size:11px;color:var(--sub)">شراء ${d.votes['شراء']} · انتظار ${d.votes['انتظار']} · تجنب ${d.votes['تجنب']}</div>
+    </div>`;
+    for(const ag of d.agents){
+      if(ag.error){
+        html += `<div style="margin-bottom:10px;padding:8px;border:1px solid var(--main-border);border-radius:6px"><div style="font-weight:700;font-size:12px;margin-bottom:4px">${ag.agent}</div><div style="color:var(--red);font-size:12px">خطأ: ${ag.error}</div></div>`;
+      } else {
+        const verdict = ag.analysis.includes('شراء')?'شراء':ag.analysis.includes('تجنب')?'تجنب':'انتظار';
+        html += `<div style="margin-bottom:10px;padding:8px;border:1px solid var(--main-border);border-radius:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <div style="font-weight:700;font-size:12px">${ag.agent}</div>
+            <div style="font-size:11px;color:${voteColors[verdict]||'var(--fg)'};font-weight:700">${verdict}</div>
+          </div>
+          <div style="font-size:12px;color:var(--sub);white-space:pre-wrap">${ag.analysis}</div>
+        </div>`;
+      }
+    }
+    res.innerHTML = html;
+  } catch(e) {
+    res.innerHTML = `<div style="color:var(--red)">فشل: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+  btn.textContent = 'تشغيل';
 }
 </script>
 </html>

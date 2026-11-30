@@ -318,6 +318,81 @@ def index():
 # ═══════════════════════════════════════════════════════════
 HTML_PAGE = open('index.html', encoding='utf-8').read() if __import__('os').path.exists('index.html') else '<h1>index.html غير موجود</h1>'
 
+
+# ═══════════════════════════════════════════════════════════
+# تحليل الذكاء الاصطناعي متعدد الوكلاء
+# ═══════════════════════════════════════════════════════════
+import os, requests as _requests
+
+OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '')
+
+AGENTS = [
+    {'name': 'محلل مينرفيني', 'model': 'anthropic/claude-3-haiku', 'role': 'خبير في منهجية مينرفيني SEPA. حلل القاعدة والنمط التقني.'},
+    {'name': 'محلل الزخم',   'model': 'openai/gpt-4o-mini',        'role': 'خبير في تحليل الزخم والقوة النسبية. قيّم RS Rating والترند.'},
+    {'name': 'محلل المخاطر', 'model': 'google/gemini-flash-1.5',   'role': 'خبير في إدارة المخاطر. حدد نقاط الدخول والوقف وهدف الربح.'},
+]
+
+def call_agent(agent, stock_data):
+    if not OPENROUTER_API_KEY:
+        return {'agent': agent['name'], 'error': 'API key missing'}
+    prompt = f"""أنت {agent['role']}
+بيانات السهم:
+{json.dumps(stock_data, ensure_ascii=False, indent=2)}
+
+قدم تحليلاً موجزاً في 3 نقاط فقط، ثم حكمك النهائي: شراء / انتظار / تجنب."""
+    try:
+        r = _requests.post('https://openrouter.ai/api/v1/chat/completions',
+            headers={'Authorization': f'Bearer {OPENROUTER_API_KEY}', 'Content-Type': 'application/json'},
+            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 400},
+            timeout=30)
+        data = r.json()
+        text = data['choices'][0]['message']['content']
+        return {'agent': agent['name'], 'model': agent['model'], 'analysis': text}
+    except Exception as e:
+        return {'agent': agent['name'], 'error': str(e)}
+
+@app.route('/api/ai-analyze/<sym>')
+def ai_analyze(sym):
+    # جلب بيانات السهم أولاً
+    try:
+        tk = yf.Ticker(sym)
+        hist = tk.history(period='6mo')
+        if hist.empty:
+            return jsonify({'error': 'No data'}), 404
+        cur = float(hist['Close'].iloc[-1])
+        ma50 = float(hist['Close'].rolling(50).mean().iloc[-1])
+        ma200 = float(hist['Close'].rolling(200).mean().iloc[-1]) if len(hist) >= 200 else None
+        hi52 = float(hist['Close'].tail(252).max()) if len(hist) >= 252 else float(hist['Close'].max())
+        stock_data = {
+            'symbol': sym.upper(),
+            'price': round(cur, 2),
+            'ma50': round(ma50, 2),
+            'ma200': round(ma200, 2) if ma200 else None,
+            'high_52w': round(hi52, 2),
+            'pct_from_high': round((cur - hi52) / hi52 * 100, 1),
+            'above_ma50': cur > ma50,
+            'above_ma200': cur > ma200 if ma200 else None,
+        }
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
+    # تشغيل الوكلاء بالتوازي
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        results = list(ex.map(lambda a: call_agent(a, stock_data), AGENTS))
+
+    # حكم إجماعي
+    votes = {'شراء': 0, 'انتظار': 0, 'تجنب': 0}
+    for r in results:
+        txt = r.get('analysis', '')
+        if 'شراء' in txt: votes['شراء'] += 1
+        elif 'تجنب' in txt: votes['تجنب'] += 1
+        else: votes['انتظار'] += 1
+    consensus = max(votes, key=votes.get)
+
+    return jsonify({'symbol': sym.upper(), 'stock_data': stock_data, 'agents': results, 'consensus': consensus, 'votes': votes})
+
+
 if __name__ == '__main__':
     import os
     # تحميل index.html
