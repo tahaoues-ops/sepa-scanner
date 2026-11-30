@@ -206,7 +206,6 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 ══════════════════════════════════ */
 .chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{
   overflow-y:auto;
-  height:calc(100vh - var(--topbar) - var(--statusbar) - var(--stockhdr) - var(--tabs-h));
   display:flex;flex-direction:column}
 .chart-wrap{background:var(--main-bg)}
 .chart-wrap::-webkit-scrollbar,.vcp-wrap::-webkit-scrollbar,.pivot-wrap::-webkit-scrollbar,.anal-wrap::-webkit-scrollbar,.rules-wrap::-webkit-scrollbar{width:4px}
@@ -1024,6 +1023,22 @@ async function quickAnalyze(){
   document.getElementById('prog').style.display='none';
 }
 
+function updateWrapHeight(){
+  const topbar=document.querySelector('.topbar');
+  const statusbar=document.querySelector('.statusbar');
+  const stockHdrEl=document.getElementById('stockHdr');
+  const tabsEl=document.querySelector('#detailView .tabs');
+  if(!topbar||!statusbar||!stockHdrEl||!tabsEl) return;
+  const h=window.innerHeight
+    - topbar.offsetHeight
+    - statusbar.offsetHeight
+    - stockHdrEl.offsetHeight
+    - tabsEl.offsetHeight;
+  document.querySelectorAll('.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap')
+    .forEach(el=>{ el.style.height=Math.max(100,h)+'px'; });
+}
+window.addEventListener('resize',updateWrapHeight);
+
 function showDetail(d){
   document.getElementById('emptyState').style.display='none';
   const dv=document.getElementById('detailView');
@@ -1053,6 +1068,8 @@ function showDetail(d){
 
   // Render current tab
   renderCurrentTab(d);
+  // Measure real heights and set wrap height precisely
+  requestAnimationFrame(updateWrapHeight);
 }
 
 function renderCurrentTab(d){
@@ -1432,6 +1449,7 @@ function setTab(id,btn){
     else{el.style.display='none';}
   });
   if(currentData) renderCurrentTab(currentData);
+  requestAnimationFrame(updateWrapHeight);
 }
 function showD(title,body){
   document.getElementById('fdT').textContent=title;
