@@ -376,20 +376,54 @@ AGENTS = [
 # كاش نتائج AI — يوم واحد لكل سهم
 _ai_cache = {}  # {sym: {'date': 'YYYY-MM-DD', 'result': {...}}}
 
-def call_agent(agent, stock_data, temperature=0.2):
+def call_agent(agent, stock_data, temperature=0.2, forecast_prompt=None):
     if not OPENROUTER_API_KEY:
         return {'agent': agent['name'], 'error': 'API key missing'}
     prompt = agent['prompt_template'].format(data=json.dumps(stock_data, ensure_ascii=False, indent=2))
+    if forecast_prompt:
+        prompt = prompt.rsplit('\n', 1)[0] + '\n\n' + forecast_prompt
     try:
         r = _requests.post('https://openrouter.ai/api/v1/chat/completions',
             headers={'Authorization': f'Bearer {OPENROUTER_API_KEY}', 'Content-Type': 'application/json'},
-            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 350, 'temperature': temperature},
+            json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}], 'max_tokens': 650 if forecast_prompt else 350, 'temperature': temperature},
             timeout=30)
         data = r.json()
         text = data['choices'][0]['message']['content']
         return {'agent': agent['name'], 'model': agent['model'], 'analysis': text, 'temperature': temperature}
     except Exception as e:
         return {'agent': agent['name'], 'error': str(e)}
+
+def get_ai_stock_data(sym):
+    tk = yf.Ticker(sym)
+    hist = tk.history(period='1y')
+    if hist.empty:
+        return None
+    cur = float(hist['Close'].iloc[-1])
+    ma50 = float(hist['Close'].rolling(50).mean().iloc[-1]) if len(hist) >= 50 else None
+    ma150 = float(hist['Close'].rolling(150).mean().iloc[-1]) if len(hist) >= 150 else None
+    ma200 = float(hist['Close'].rolling(200).mean().iloc[-1]) if len(hist) >= 200 else None
+    hi52 = float(hist['Close'].max())
+    lo52 = float(hist['Close'].min())
+    avg_vol = float(hist['Volume'].tail(50).mean())
+    last_vol = float(hist['Volume'].iloc[-1])
+    stock_data = {
+        'symbol': sym,
+        'latest_session': str(hist.index[-1].date()),
+        'price': round(cur, 2),
+        'ma50': round(ma50, 2) if ma50 is not None else None,
+        'ma150': round(ma150, 2) if ma150 else None,
+        'ma200': round(ma200, 2) if ma200 else None,
+        'high_52w': round(hi52, 2),
+        'low_52w': round(lo52, 2),
+        'pct_from_high': round((cur - hi52) / hi52 * 100, 1),
+        'pct_from_low': round((cur - lo52) / lo52 * 100, 1),
+        'above_ma50': cur > ma50 if ma50 is not None else None,
+        'above_ma150': cur > ma150 if ma150 else None,
+        'above_ma200': cur > ma200 if ma200 else None,
+        'volume_ratio': round(last_vol / avg_vol, 2) if avg_vol else None,
+    }
+    return stock_data
+
 
 @app.route('/api/ai-analyze/<sym>')
 def ai_analyze(sym):
@@ -402,35 +436,10 @@ def ai_analyze(sym):
         cached['cached'] = True
         return jsonify(cached)
 
-    # جلب بيانات السهم
     try:
-        tk = yf.Ticker(sym)
-        hist = tk.history(period='1y')
-        if hist.empty:
+        stock_data = get_ai_stock_data(sym)
+        if stock_data is None:
             return jsonify({'error': 'No data'}), 404
-        cur = float(hist['Close'].iloc[-1])
-        ma50 = float(hist['Close'].rolling(50).mean().iloc[-1])
-        ma150 = float(hist['Close'].rolling(150).mean().iloc[-1]) if len(hist) >= 150 else None
-        ma200 = float(hist['Close'].rolling(200).mean().iloc[-1]) if len(hist) >= 200 else None
-        hi52 = float(hist['Close'].max())
-        lo52 = float(hist['Close'].min())
-        avg_vol = float(hist['Volume'].tail(50).mean())
-        last_vol = float(hist['Volume'].iloc[-1])
-        stock_data = {
-            'symbol': sym,
-            'price': round(cur, 2),
-            'ma50': round(ma50, 2),
-            'ma150': round(ma150, 2) if ma150 else None,
-            'ma200': round(ma200, 2) if ma200 else None,
-            'high_52w': round(hi52, 2),
-            'low_52w': round(lo52, 2),
-            'pct_from_high': round((cur - hi52) / hi52 * 100, 1),
-            'pct_from_low': round((cur - lo52) / lo52 * 100, 1),
-            'above_ma50': cur > ma50,
-            'above_ma150': cur > ma150 if ma150 else None,
-            'above_ma200': cur > ma200 if ma200 else None,
-            'volume_ratio': round(last_vol / avg_vol, 2) if avg_vol else None,
-        }
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
@@ -495,6 +504,135 @@ def ai_analyze(sym):
     _ai_cache[sym] = {'date': today, 'result': result}
 
     return jsonify(result)
+
+
+# Forecasts share the existing agents and market-data loader.
+_forecast_facts = {}
+
+
+@app.post('/api/ai-forecast/<sym>')
+def ai_forecast(sym):
+    import math
+    from concurrent.futures import ThreadPoolExecutor
+    from statistics import median
+
+    options = request.get_json(silent=True)
+    if not isinstance(options, dict):
+        return jsonify(error='أرسل إعدادات التنبؤ بصيغة JSON.'), 400
+    try:
+        pivot = float(options['pivot'])
+        volume = float(options.get('volume', 0))
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return jsonify(error='تحقق من مستوى الاختراق وحجم التداول.'), 400
+    horizon = options.get('horizon')
+    runs = options.get('runs')
+    rule = options.get('rule')
+    rules = {
+        'touch': 'أعلى سعر أثناء الجلسة يساوي المستوى أو يتجاوزه',
+        'close': 'إغلاق جلسة فوق المستوى',
+        'two_closes': 'إغلاق جلستين متتاليتين فوق المستوى',
+    }
+    if (not math.isfinite(pivot) or pivot <= 0 or not 0 <= volume <= 500
+            or type(horizon) is not int or horizon not in (5, 10, 20, 40)
+            or type(runs) is not int or runs not in (1, 2, 3)
+            or not isinstance(rule, str) or rule not in rules):
+        return jsonify(error='خيارات التنبؤ خارج النطاق المسموح.'), 400
+
+    sym = sym.upper()
+    checkpoints = [day for day in (5, 10, 20, 40) if day <= horizon]
+    if options.get('preview') is True:
+        return jsonify(preview=True, checkpoints=checkpoints)
+    if not OPENROUTER_API_KEY:
+        return jsonify(error='مفتاح OpenRouter غير مضبوط على الخادم.'), 503
+
+    # Reuse the market-data snapshot for this symbol within the same UTC day.
+    from datetime import timezone
+    today = datetime.now(timezone.utc).date()
+    cached = _forecast_facts.get(sym)
+    reuse = options.get('reuse') is True and cached is not None and cached[0] == today
+    try:
+        stock_data = cached[1] if reuse else get_ai_stock_data(sym)
+    except Exception:
+        return jsonify(error='تعذّر جلب بيانات السهم.'), 502
+    if stock_data is None:
+        return jsonify(error='بيانات السهم غير متاحة.'), 404
+    _forecast_facts[sym] = (today, stock_data)
+
+    volume_rule = (
+        f' وفي جلسة التأكيد يجب أن يتجاوز الحجم متوسط الجلسات الخمسين السابقة بنسبة {volume:g}٪'
+        if volume else ''
+    )
+    prompt = (
+        'استخدم اختصاصك أعلاه، واستبدل مهمة حكم التداول بهذا السؤال وحده. '
+        f'ما احتمال تحقق الاختراق عند {pivot:.2f}، بتعريف: {rules[rule]}{volume_rule}؟ '
+        'ابدأ العد من أول جلسة تداول بعد تاريخ أحدث بيانات السهم. '
+        f'قدّم احتمالات تراكمية من 0 إلى 100 للجلسات {checkpoints} بالترتيب. '
+        'النتيجة يجب أن تكون JSON فقط يحتوي على مصفوفة probabilities وشرح عربي قصير في reason. '
+        'لا تخترع معلومات سوقية غائبة عن البيانات.'
+    )
+
+    def forecast(agent, temperature, instruction):
+        answer = call_agent(agent, stock_data, temperature, instruction)
+        try:
+            raw = answer['analysis'].strip()
+            if raw.startswith('```'):
+                raw = raw.split('\n', 1)[1].rsplit('```', 1)[0]
+            parsed = json.loads(raw)
+            values = parsed['probabilities']
+            if (not isinstance(values, list) or len(values) != len(checkpoints)
+                    or any(type(n) not in (float, int) or not 0 <= n <= 100 for n in values)
+                    or values != sorted(values)):
+                raise ValueError('Invalid probabilities')
+            reason = parsed.get('reason')
+            return {'probabilities': values, 'reason': reason if isinstance(reason, str) else ''}
+        except (KeyError, IndexError, ValueError, TypeError):
+            return None
+
+    temperatures = [0.1] * runs if options.get('stable') is True else [0.1, 0.7, 0.4][:runs]
+    with ThreadPoolExecutor(max_workers=len(AGENTS) * runs) as pool:
+        jobs = [[pool.submit(forecast, agent, temp, prompt) for temp in temperatures] for agent in AGENTS]
+        estimates = [[job.result() for job in group] for group in jobs]
+        valid = [[run for run in group if run is not None] for group in estimates]
+        initial = [
+            [median(run['probabilities'][i] for run in group) for i in range(len(checkpoints))]
+            if group else None for group in valid
+        ]
+        reviews = [None] * len(AGENTS)
+        if options.get('review') is True and sum(group is not None for group in initial) >= 2:
+            review_jobs = {}
+            for i, agent in enumerate(AGENTS):
+                if initial[i] is None:
+                    continue
+                peers = [row for j, row in enumerate(initial) if i != j and row is not None]
+                instruction = (f'{prompt}\nتقديرك الأول: {initial[i]}. تقديرات زملائك: {peers}. '
+                               'راجع الفروق وقدّم تقديرك النهائي بالتنسيق نفسه.')
+                review_jobs[i] = pool.submit(forecast, agent, 0.1, instruction)
+            for i, job in review_jobs.items():
+                reviews[i] = job.result()
+
+    agents = [
+        {'agent': agent['name'], 'model': agent['model'], 'runs': estimates[i],
+         'probabilities': reviews[i]['probabilities'] if reviews[i] else initial[i],
+         'review': reviews[i]}
+        for i, agent in enumerate(AGENTS)
+    ]
+    usable = [agent['probabilities'] for agent in agents if agent['probabilities'] is not None]
+    if not usable:
+        return jsonify(error='لم يُرجع أي وكيل تقديرًا صالحًا. تحقق من إعدادات النماذج في OpenRouter.'), 502
+    summary = [
+        {'sessions': day, 'probability': round(median(row[i] for row in usable), 1),
+         'low': min(row[i] for row in usable), 'high': max(row[i] for row in usable)}
+        for i, day in enumerate(checkpoints)
+    ]
+    previous = 0
+    windows = []
+    for row in summary:
+        windows.append(row['probability'] - previous)
+        previous = row['probability']
+    best = max(range(len(windows)), key=windows.__getitem__)
+    window = [checkpoints[best - 1] + 1 if best else 1, checkpoints[best]] if windows[best] > 0 else None
+    return jsonify(symbol=sym, agents=agents, summary=summary, window=window,
+                   latest_session=stock_data['latest_session'], facts_reused=reuse)
 
 
 if __name__ == '__main__':

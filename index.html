@@ -334,6 +334,16 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
    TAB: TREND TEMPLATE (Analysis)
 ══════════════════════════════════ */
 .anal-wrap{padding:16px;gap:12px;background:var(--main-bg)}
+.forecast-form{display:grid;gap:14px;font-size:15px}
+.forecast-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.forecast-fields label{display:grid;gap:6px;font-weight:600;min-width:0}
+.forecast-fields :is(input,select),.forecast-preview{width:100%;min-width:0;font:inherit;padding:8px;border:1px solid var(--main-border);border-radius:6px;background:#fff;color:var(--main-txt)}
+.forecast-options{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.forecast-options label{display:flex;align-items:center;gap:5px}
+.forecast-preview{width:auto;cursor:pointer}
+#forecastQuestion{color:var(--main-txt2);line-height:1.6}
+#aiResult{margin-top:12px;line-height:1.7}
+#aiResult details{margin-top:6px}
 .ai-run-btn{background:#165bb5;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .ai-run-btn:disabled{opacity:.7;cursor:wait}
 .anal-wrap::-webkit-scrollbar{width:4px}
@@ -691,10 +701,37 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
         <div class="card" id="aiCard">
           <div class="card-hdr">
             <span class="card-title">🤖 تحليل الذكاء الاصطناعي</span>
-            <button onclick="runAIAnalysis()" id="aiBtn" type="button" class="ai-run-btn">تشغيل تحليل AI</button>
           </div>
-          <div class="card-body" id="aiResult" style="font-size:13px;line-height:1.6">
-            <div style="color:var(--sub);text-align:center;padding:12px">اضغط «تشغيل تحليل AI» لتحليل السهم بثلاثة نماذج</div>
+          <div class="card-body">
+            <form id="forecastForm" onsubmit="runAIAnalysis(event)" class="forecast-form">
+              <div class="forecast-fields">
+                <label>مستوى Pivot<input name="pivot" type="number" min="0.01" step="0.01" required></label>
+                <label>تعريف الاختراق<select name="rule">
+                  <option value="close">إغلاق يومي فوق Pivot</option>
+                  <option value="touch">ملامسة Pivot أثناء الجلسة</option>
+                  <option value="two_closes">إغلاق جلستين متتاليتين فوق Pivot</option>
+                </select></label>
+                <label>أفق التنبؤ<select name="horizon">
+                  <option value="5">5 جلسات</option><option value="10">10 جلسات</option>
+                  <option value="20" selected>20 جلسة</option><option value="40">40 جلسة</option>
+                </select></label>
+                <label>تأكيد الحجم فوق متوسط 50 جلسة (%)<input name="volume" type="number" min="0" max="500" step="1" value="0" required></label>
+                <label>تشغيلات لكل وكيل<select name="runs">
+                  <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+                </select></label>
+              </div>
+              <div class="forecast-options">
+                <label><input name="reuse" type="checkbox" checked> إعادة استعمال بيانات اليوم</label>
+                <label><input name="stable" type="checkbox" checked> تقليل العشوائية</label>
+                <label><input name="review" type="checkbox"> مراجعة متبادلة</label>
+              </div>
+              <p id="forecastQuestion"></p>
+              <div class="forecast-options">
+                <button id="aiBtn" type="submit" class="ai-run-btn">ابدأ التنبؤ</button>
+                <button type="button" class="forecast-preview" onclick="previewForecast()">معاينة بلا تكلفة</button>
+              </div>
+            </form>
+            <div id="aiResult" aria-live="polite"></div>
           </div>
         </div>
 
@@ -1050,6 +1087,14 @@ function showDetail(d){
     d.nearPivot?`<div class="sh-badge" style="color:var(--red);border-color:rgba(230,55,87,.3);background:rgba(230,55,87,.08)">قرب Pivot</div>`:'',
     `<div class="sh-badge" style="color:${scoreColor};border-color:${scoreColor}40;background:${scoreColor}10">TT ${d.ttPass}/8</div>`,
   ].join('');
+
+  const form = document.getElementById('forecastForm');
+  if (form.dataset.symbol !== d.sym) {
+    form.dataset.symbol = d.sym;
+    form.elements.pivot.value = Number.isFinite(d.pivot) && d.pivot > 0 ? d.pivot : '';
+    document.getElementById('aiResult').replaceChildren();
+    updateForecastQuestion();
+  }
 
   // Render current tab
   renderCurrentTab(d);
@@ -1456,55 +1501,90 @@ function openAITab(){
   }, 100);
 }
 
-async function runAIAnalysis(){
-  const sym = currentData?.sym;
-  if(!sym) return;
+function updateForecastQuestion(){
+  const form = document.getElementById('forecastForm');
+  const fields = form.elements;
+  const pivot = fields.pivot.value;
+  const symbol = form.dataset.symbol;
+  const rule = fields.rule.selectedOptions[0].textContent;
+  const volume = Number(fields.volume.value);
+  const volumeRule = volume > 0 ? `، مع حجم تداول أعلى من متوسط 50 جلسة بـ ${volume}٪ في جلسة التأكيد` : '';
+  document.getElementById('forecastQuestion').textContent = symbol && pivot
+    ? `ما احتمال اختراق ${symbol} مستوى ${pivot} خلال ${fields.horizon.value} جلسة؟ الشرط: ${rule}${volumeRule}.`
+    : 'حدد مستوى Pivot لعرض سؤال التنبؤ.';
+}
+
+function previewForecast(){
+  const form = document.getElementById('forecastForm');
+  if (!form.reportValidity()) return;
+  updateForecastQuestion();
+  document.getElementById('aiResult').textContent = 'هذه معاينة للسؤال. لم يُرسل طلب إلى النماذج.';
+}
+
+document.getElementById('forecastForm').addEventListener('input', updateForecastQuestion);
+
+async function runAIAnalysis(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const symbol = form.dataset.symbol;
   const btn = document.getElementById('aiBtn');
-  const res = document.getElementById('aiResult');
+  if (!symbol || btn.disabled) return;
+  const fields = form.elements;
+  const options = {
+    pivot: Number(fields.pivot.value),
+    rule: fields.rule.value,
+    horizon: Number(fields.horizon.value),
+    volume: Number(fields.volume.value),
+    runs: Number(fields.runs.value),
+    reuse: fields.reuse.checked,
+    stable: fields.stable.checked,
+    review: fields.review.checked,
+  };
+  const result = document.getElementById('aiResult');
   btn.disabled = true;
-  btn.textContent = '⏳ جاري...';
-  res.innerHTML = '<div style="color:var(--sub);text-align:center;padding:16px">جاري استشارة 3 نماذج AI...<br><small>قد يستغرق 15-30 ثانية</small></div>';
+  btn.textContent = 'جارٍ التنبؤ…';
+  result.textContent = `جارٍ جمع تقديرات الوكلاء لسهم ${symbol}…`;
   try {
-    const BASE = window.location.hostname === 'localhost' ? 'http://localhost:5000' : '';
-    const r = await fetch(BASE + '/api/ai-analyze/' + encodeURIComponent(sym));
-    const d = await r.json();
-    if(d.error){ res.innerHTML = `<div style="color:var(--red)">${d.error}</div>`; btn.disabled=false; btn.textContent='تشغيل تحليل AI'; return; }
-    const voteColors = {'شراء':'var(--green)','انتظار':'#f59e0b','تجنب':'var(--red)'};
-    let html = `<div style="text-align:center;margin-bottom:12px;padding:8px;background:var(--sidebar-bg);border-radius:8px">
-      <div style="font-size:11px;color:var(--sub);margin-bottom:4px">حكم الإجماع</div>
-      <div style="font-size:18px;font-weight:900;color:${voteColors[d.consensus]||'var(--fg)'}">${d.consensus}</div>
-      <div style="font-size:11px;color:var(--sub)">شراء ${d.votes['شراء']} · انتظار ${d.votes['انتظار']} · تجنب ${d.votes['تجنب']}</div>
-    </div>`;
-    if(d.cached) html += `<div style="font-size:11px;color:var(--sub);text-align:center;margin-bottom:8px">📦 من كاش اليوم — ${d.date}</div>`;
-    for(const ag of d.agents){
-      const vc = {'شراء':'var(--green)','انتظار':'#f59e0b','تجنب':'var(--red)'};
-      const confColor = ag.confidence==='واثق' ? 'var(--green)' : '#f59e0b';
-      html += `<div style="margin-bottom:12px;border:1px solid var(--main-border);border-radius:8px;overflow:hidden">
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;background:var(--sidebar-bg)">
-          <div style="font-weight:700;font-size:12px">${ag.agent}</div>
-          <div style="display:flex;gap:8px;align-items:center">
-            <span style="font-size:11px;color:${confColor}">${ag.confidence}</span>
-            <span style="font-size:13px;font-weight:900;color:${vc[ag.final_verdict]||'var(--fg)'}">${ag.final_verdict}</span>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0">
-          <div style="padding:8px 10px;border-right:1px solid var(--main-border)">
-            <div style="font-size:10px;color:var(--sub);margin-bottom:4px">جولة 1 — محافظ · <span style="color:${vc[ag.verdict1]}">${ag.verdict1}</span></div>
-            <div style="font-size:11px;white-space:pre-wrap;line-height:1.5">${ag.run1}</div>
-          </div>
-          <div style="padding:8px 10px">
-            <div style="font-size:10px;color:var(--sub);margin-bottom:4px">جولة 2 — جريء · <span style="color:${vc[ag.verdict2]}">${ag.verdict2}</span></div>
-            <div style="font-size:11px;white-space:pre-wrap;line-height:1.5">${ag.run2}</div>
-          </div>
-        </div>
-      </div>`;
+    const response = await fetch('/api/ai-forecast/' + encodeURIComponent(symbol), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(options),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'تعذّر إكمال التنبؤ.');
+    if (form.dataset.symbol !== symbol) return;
+
+    result.replaceChildren();
+    function line(parent, tag, value){
+      const node = document.createElement(tag);
+      node.textContent = value;
+      parent.append(node);
     }
-    res.innerHTML = html;
-  } catch(e) {
-    res.innerHTML = `<div style="color:var(--red)">فشل: ${e.message}</div>`;
+    line(result, 'strong', `${symbol} · Pivot ${options.pivot} · أحدث بيانات: ${data.latest_session}`);
+    for (const row of data.summary) {
+      line(result, 'p', `خلال ${row.sessions} جلسة: ${row.probability}٪ (تقديرات الوكلاء: ${row.low}–${row.high}٪)`);
+    }
+    if (data.window) {
+      line(result, 'p', `النافذة الأرجح إذا وقع الاختراق ضمن الأفق المحدد: الجلسات ${data.window[0]}–${data.window[1]}.`);
+    }
+    const count = data.agents.filter(agent => agent.probabilities).length;
+    line(result, 'p', `استجابات صالحة من ${count} من ${data.agents.length} وكلاء.`);
+    for (const agent of data.agents) {
+      const details = document.createElement('details');
+      const values = agent.probabilities ? agent.probabilities.map(p => p + '٪').join('، ') : 'لا تقدير صالح';
+      line(details, 'summary', `${agent.agent} — ${values}`);
+      for (const [i, run] of agent.runs.entries()) {
+        line(details, 'p', `التشغيل ${i + 1}: ${run ? run.probabilities.join('٪، ') + '٪. ' + run.reason : 'لم يُرجع النموذج تقديرًا صالحًا.'}`);
+      }
+      if (agent.review) line(details, 'p', `المراجعة: ${agent.review.reason}`);
+      result.append(details);
+    }
+  } catch (error) {
+    if (form.dataset.symbol === symbol) result.textContent = `فشل التنبؤ: ${error.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ابدأ التنبؤ';
   }
-  btn.disabled = false;
-  btn.textContent = 'تشغيل تحليل AI';
 }
 </script>
 </html>
