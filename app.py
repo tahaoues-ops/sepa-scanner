@@ -272,7 +272,7 @@ def index():
 # ═══════════════════════════════════════════════════════════
 # واجهة HTML
 # ═══════════════════════════════════════════════════════════
-HTML_PAGE = open('index.html').read() if __import__('os').path.exists('index.html') else '<h1>index.html غير موجود</h1>'
+HTML_PAGE = open('index.html', encoding='utf-8').read() if __import__('os').path.exists('index.html') else '<h1>index.html غير موجود</h1>'
 
 if __name__ == '__main__':
     import os
