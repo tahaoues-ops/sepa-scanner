@@ -46,10 +46,10 @@
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
-  font-family:'Inter',sans-serif;font-size:14px;overflow:hidden}
+  font-family:'Inter',sans-serif;font-size:15px;overflow:hidden}
 
 /* ══ LAYOUT: Sidebar + Main ══ */
-.app{display:grid;grid-template-columns:280px 1fr;grid-template-rows:56px 1fr 26px;height:100%;overflow:hidden}
+.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:60px 1fr 28px;height:100%;overflow:hidden}
 
 /* ══════════════════════════════════
    TOPBAR
@@ -149,16 +149,16 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .srow-rank{font-size:9px;font-weight:700;color:#3a4f70;text-align:center}
 
 .srow-info{min-width:0;overflow:hidden}
-.srow-sym{font-size:14px;font-weight:800;color:#fff;letter-spacing:-.2px;white-space:nowrap}
-.srow-name{font-size:9px;color:var(--sidebar-txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.srow-sym{font-size:15px;font-weight:800;color:#fff;letter-spacing:-.2px;white-space:nowrap}
+.srow-name{font-size:11px;color:var(--sidebar-txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .srow-dots{display:flex;gap:2px;margin-top:4px;align-items:center;gap:5px}
 .tt-dot{width:5px;height:5px;border-radius:50%;background:#1e2d47;flex-shrink:0}
 .tt-dot.on{background:var(--green)}
 .tt-pass{font-size:9px;color:var(--sidebar-txt2)}
 
 .srow-right{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex-shrink:0}
-.srow-price{font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
-.srow-chg{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.srow-price{font-size:15px;font-weight:800;color:#fff;white-space:nowrap}
+.srow-chg{font-size:11px;font-weight:700;padding:3px 7px;border-radius:4px;white-space:nowrap}
 
 /* ══════════════════════════════════
    MAIN PANEL (RIGHT)
@@ -173,23 +173,26 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   background:linear-gradient(135deg,#00c364,#009949);
   display:flex;align-items:center;justify-content:center;
   font-size:14px;font-weight:900;color:#fff;flex-shrink:0}
-.sh-sym{font-size:20px;font-weight:900;color:var(--main-txt);letter-spacing:-.4px}
-.sh-name{font-size:11px;color:var(--main-txt2);margin-top:2px}
-.sh-price{font-size:26px;font-weight:900;color:var(--main-txt)}
-.sh-chg{font-size:12px;font-weight:700;padding:4px 10px;border-radius:6px}
+.sh-sym{font-size:24px;font-weight:900;color:var(--main-txt);letter-spacing:-.4px}
+.sh-name{font-size:13px;color:var(--main-txt2);margin-top:2px}
+.sh-price{font-size:28px;font-weight:900;color:var(--main-txt)}
+.sh-chg{font-size:14px;font-weight:700;padding:5px 12px;border-radius:6px}
 .sh-badges{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
-.sh-badge{padding:4px 10px;border-radius:6px;font-size:10px;font-weight:700;
+.sh-badge{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;
   border:1px solid;display:flex;align-items:center;gap:4px}
-.trade-btn{padding:9px 24px;border:none;border-radius:8px;background:var(--green);
-  color:#fff;font-size:13px;font-weight:800;cursor:pointer;margin-right:0;
+.trade-btn{padding:10px 20px;border:none;border-radius:8px;background:var(--blue);
+  color:#fff;font-size:14px;font-weight:800;cursor:pointer;margin-right:0;
+  font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0}
+.ai-btn-hdr{padding:10px 20px;border:none;border-radius:8px;background:var(--green);
+  color:#fff;font-size:14px;font-weight:800;cursor:pointer;
   font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0}
 
 /* Tabs — eToro style */
-.tabs{background:#fff;border-bottom:2px solid var(--main-border);padding:0 20px;
+.tabs{background:#fff;border-bottom:2px solid var(--main-border);padding:0 16px;
   display:flex;gap:0;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{height:0}
-.tab{padding:12px 18px;font-size:11px;font-weight:600;color:var(--main-txt2);
-  border:none;background:none;border-bottom:2.5px solid transparent;
+.tab{padding:14px 20px;font-size:14px;font-weight:600;color:var(--main-txt2);
+  border:none;background:none;border-bottom:3px solid transparent;
   cursor:pointer;transition:.15s;white-space:nowrap;font-family:'Inter',sans-serif;
   margin-bottom:-2px}
 .tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
@@ -206,12 +209,12 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
 /* Overview stats row (like eToro) */
 .overview-stats{background:#fff;border-bottom:1px solid var(--main-border);
-  display:flex;gap:0;padding:0 20px;flex-shrink:0;overflow-x:auto}
-.ostat{padding:10px 20px 10px 0;border-left:1px solid var(--main-border);
-  margin-left:20px;display:flex;flex-direction:column;gap:2px;flex-shrink:0}
+  display:flex;gap:0;padding:0 16px;flex-shrink:0;overflow-x:auto;flex-wrap:wrap}
+.ostat{padding:12px 18px 12px 0;border-left:1px solid var(--main-border);
+  margin-left:18px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
 .ostat:first-child{border-left:none;margin-left:0;padding-left:0}
-.ostat-lbl{font-size:9px;font-weight:600;color:var(--main-txt3);text-transform:uppercase;letter-spacing:.06em}
-.ostat-val{font-size:14px;font-weight:800;color:var(--main-txt)}
+.ostat-lbl{font-size:11px;font-weight:600;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em}
+.ostat-val{font-size:17px;font-weight:800;color:var(--main-txt)}
 .ostat-val.green{color:var(--green)}
 .ostat-val.red{color:var(--red)}
 
@@ -245,7 +248,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .card-hdr{padding:12px 16px;border-bottom:1px solid var(--main-border);
   display:flex;align-items:center;justify-content:space-between}
-.card-title{font-size:11px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:6px}
+.card-title{font-size:13px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
 .card-body{padding:14px 16px}
 
 /* VCP visual */
@@ -266,8 +269,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* Contraction metrics */
 .metric-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .metric{background:var(--main-bg);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--main-border)}
-.metric-val{font-size:18px;font-weight:900;color:var(--main-txt)}
-.metric-lbl{font-size:9px;color:var(--main-txt2);margin-top:2px;font-weight:500}
+.metric-val{font-size:20px;font-weight:900;color:var(--main-txt)}
+.metric-lbl{font-size:12px;color:var(--main-txt2);margin-top:2px;font-weight:500}
 
 /* Signal pills */
 .pill-row{display:flex;gap:6px;flex-wrap:wrap}
@@ -356,15 +359,15 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tt-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0}
 .tt-ico.p{background:rgba(0,195,100,.15);color:var(--green)}
 .tt-ico.f{background:rgba(230,55,87,.12);color:var(--red)}
-.tt-name{flex:1;font-size:10px;color:var(--main-txt2);line-height:1.3}
-.tt-val{font-size:10px;font-weight:800}
+.tt-name{flex:1;font-size:12px;color:var(--main-txt2);line-height:1.3}
+.tt-val{font-size:12px;font-weight:800}
 
 /* Rating bars */
 .rat-row{display:flex;align-items:center;gap:10px;padding:5px 0}
-.rat-name{width:90px;font-size:10px;color:var(--main-txt2);flex-shrink:0}
+.rat-name{width:100px;font-size:13px;color:var(--main-txt2);flex-shrink:0}
 .rat-track{flex:1;height:7px;background:var(--main-bg);border-radius:4px;overflow:hidden;border:1px solid var(--main-border)}
 .rat-fill{height:100%;border-radius:4px;transition:width .6s}
-.rat-num{width:28px;text-align:right;font-size:12px;font-weight:800}
+.rat-num{width:32px;text-align:right;font-size:14px;font-weight:800}
 
 /* ══════════════════════════════════
    TAB: RULES
@@ -471,6 +474,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
     <div class="sh-price" id="shPrice">—</div>
     <div class="sh-chg" id="shChg">—</div>
     <div class="sh-badges" id="shBadges"></div>
+    <button class="ai-btn-hdr" onclick="openAITab()">🤖 تحليل AI</button>
     <button class="trade-btn" onclick="quickAnalyze()">تحليل مباشر</button>
   </div>
 
@@ -1431,6 +1435,16 @@ function showD(title,body){
 function closeD(){
   document.getElementById('fdPop').style.display='none';
   document.getElementById('fdOv').style.display='none';
+}
+
+function openAITab(){
+  // Switch to analysis tab and scroll to AI card
+  const btn = document.querySelector('.tab[onclick*="analysis"]');
+  setTab('analysis', btn);
+  setTimeout(()=>{
+    const aiCard = document.getElementById('aiCard');
+    if(aiCard) aiCard.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }, 100);
 }
 
 async function runAIAnalysis(){
