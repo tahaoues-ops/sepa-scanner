@@ -50,7 +50,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
 /* ══ LAYOUT: Sidebar + Main ══ */
 :root{--topbar:60px;--statusbar:28px;--stockhdr:68px;--tabs-h:50px}
-.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:var(--topbar) 1fr var(--statusbar);height:100%;overflow:hidden}
+.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:var(--topbar) minmax(0,1fr) var(--statusbar);height:100%;overflow:hidden}
 
 /* ══════════════════════════════════
    TOPBAR
@@ -164,7 +164,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    MAIN PANEL (RIGHT)
 ══════════════════════════════════ */
-.main{background:var(--main-bg);display:flex;flex-direction:column;height:calc(100vh - var(--topbar) - var(--statusbar));overflow:hidden}
+.main{background:var(--main-bg);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.main > *{flex-shrink:0}
 
 /* Stock header — eToro style */
 .stock-hdr{background:#fff;border-bottom:1px solid var(--main-border);
@@ -204,12 +205,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: CHART (Overview)
 ══════════════════════════════════ */
-.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{
-  overflow-y:auto;
-  display:flex;flex-direction:column}
+.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{display:flex;flex-direction:column}
 .chart-wrap{background:var(--main-bg)}
-.chart-wrap::-webkit-scrollbar,.vcp-wrap::-webkit-scrollbar,.pivot-wrap::-webkit-scrollbar,.anal-wrap::-webkit-scrollbar,.rules-wrap::-webkit-scrollbar{width:4px}
-.chart-wrap::-webkit-scrollbar-thumb,.vcp-wrap::-webkit-scrollbar-thumb,.pivot-wrap::-webkit-scrollbar-thumb,.anal-wrap::-webkit-scrollbar-thumb,.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
 /* Overview stats row (like eToro) */
 .overview-stats{background:#fff;border-bottom:1px solid var(--main-border);
@@ -466,7 +463,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 </aside>
 
 <!-- MAIN PANEL -->
-<main class="main" style="min-height:0;overflow:hidden">
+<main class="main">
 
   <!-- Stock header -->
   <div class="stock-hdr" id="stockHdr" style="display:none">
@@ -492,7 +489,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   </div>
 
   <!-- Detail view -->
-  <div id="detailView" style="display:none;flex-direction:column;flex:1;min-height:0">
+  <div id="detailView" style="display:none;flex-direction:column">
 
     <!-- Tabs -->
     <div class="tabs">
@@ -1023,20 +1020,6 @@ async function quickAnalyze(){
   document.getElementById('prog').style.display='none';
 }
 
-function updateWrapHeight(){
-  const tabsEl=document.querySelector('#detailView .tabs');
-  if(!tabsEl) return;
-  // Bottom of tabs bar = top of wrap area
-  const tabsRect=tabsEl.getBoundingClientRect();
-  const wrapTop=tabsRect.bottom;
-  const statusbar=document.querySelector('.statusbar');
-  const statusH=statusbar?statusbar.offsetHeight:28;
-  const h=window.innerHeight - wrapTop - statusH;
-  document.querySelectorAll('.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap')
-    .forEach(el=>{ el.style.height=Math.max(100,h)+'px'; });
-}
-window.addEventListener('resize',updateWrapHeight);
-
 function showDetail(d){
   document.getElementById('emptyState').style.display='none';
   const dv=document.getElementById('detailView');
@@ -1066,8 +1049,7 @@ function showDetail(d){
 
   // Render current tab
   renderCurrentTab(d);
-  // Measure real heights after DOM settles
-  requestAnimationFrame(()=>requestAnimationFrame(updateWrapHeight));
+  dv.closest('.main').scrollTop=0;
 }
 
 function renderCurrentTab(d){
@@ -1447,7 +1429,7 @@ function setTab(id,btn){
     else{el.style.display='none';}
   });
   if(currentData) renderCurrentTab(currentData);
-  requestAnimationFrame(()=>requestAnimationFrame(updateWrapHeight));
+  document.querySelector('.main').scrollTop=0;
 }
 function showD(title,body){
   document.getElementById('fdT').textContent=title;
