@@ -203,7 +203,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: CHART (Overview)
 ══════════════════════════════════ */
-.chart-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--main-bg);min-height:0}
+.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.chart-wrap{background:var(--main-bg)}
 .chart-wrap::-webkit-scrollbar,.vcp-wrap::-webkit-scrollbar,.pivot-wrap::-webkit-scrollbar,.anal-wrap::-webkit-scrollbar,.rules-wrap::-webkit-scrollbar{width:4px}
 .chart-wrap::-webkit-scrollbar-thumb,.vcp-wrap::-webkit-scrollbar-thumb,.pivot-wrap::-webkit-scrollbar-thumb,.anal-wrap::-webkit-scrollbar-thumb,.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -239,7 +240,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: VCP TEMPLATE
 ══════════════════════════════════ */
-.vcp-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg);min-height:0}
+.vcp-wrap{padding:16px;gap:12px;background:var(--main-bg)}
 .vcp-wrap::-webkit-scrollbar{width:4px}
 .vcp-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -280,7 +281,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: PIVOT / BREAKOUT TEMPLATE
 ══════════════════════════════════ */
-.pivot-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg);min-height:0}
+.pivot-wrap{padding:16px;gap:12px;background:var(--main-bg)}
 .pivot-wrap::-webkit-scrollbar{width:4px}
 .pivot-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -331,7 +332,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: TREND TEMPLATE (Analysis)
 ══════════════════════════════════ */
-.anal-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--main-bg);min-height:0}
+.anal-wrap{padding:16px;gap:12px;background:var(--main-bg)}
 .anal-wrap::-webkit-scrollbar{width:4px}
 .anal-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -372,7 +373,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: RULES
 ══════════════════════════════════ */
-.rules-wrap{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:7px;background:var(--main-bg);min-height:0}
+.rules-wrap{padding:16px;gap:7px;background:var(--main-bg)}
 .rules-wrap::-webkit-scrollbar{width:4px}
 .rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 .rule-card{display:flex;gap:12px;padding:12px 14px;background:#fff;
@@ -1422,7 +1423,9 @@ function setTab(id,btn){
   document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
   btn?.classList.add('on');
   ['chart','vcp','pivot','analysis','rules'].forEach(t=>{
-    document.getElementById('tab-'+t).style.display=t===id?'flex':'none';
+    const el=document.getElementById('tab-'+t);
+    if(t===id){el.style.display='';el.style.removeProperty('display');}
+    else{el.style.display='none';}
   });
   if(currentData) renderCurrentTab(currentData);
 }
