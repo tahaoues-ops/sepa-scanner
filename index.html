@@ -49,7 +49,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   font-family:'Inter',sans-serif;font-size:15px;overflow:hidden}
 
 /* ══ LAYOUT: Sidebar + Main ══ */
-.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:60px 1fr 28px;height:100%;overflow:hidden}
+:root{--topbar:60px;--statusbar:28px;--stockhdr:68px;--tabs-h:50px}
+.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:var(--topbar) 1fr var(--statusbar);height:100%;overflow:hidden}
 
 /* ══════════════════════════════════
    TOPBAR
@@ -163,7 +164,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    MAIN PANEL (RIGHT)
 ══════════════════════════════════ */
-.main{background:var(--main-bg);overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.main{background:var(--main-bg);display:flex;flex-direction:column;height:calc(100vh - var(--topbar) - var(--statusbar));overflow:hidden}
 
 /* Stock header — eToro style */
 .stock-hdr{background:#fff;border-bottom:1px solid var(--main-border);
@@ -198,12 +199,15 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
 .tab:hover:not(.on){color:var(--main-txt);background:var(--main-bg)}
 
-.detail{flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.detail{display:contents}
 
 /* ══════════════════════════════════
    TAB: CHART (Overview)
 ══════════════════════════════════ */
-.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{
+  overflow-y:auto;
+  height:calc(100vh - var(--topbar) - var(--statusbar) - var(--stockhdr) - var(--tabs-h));
+  display:flex;flex-direction:column}
 .chart-wrap{background:var(--main-bg)}
 .chart-wrap::-webkit-scrollbar,.vcp-wrap::-webkit-scrollbar,.pivot-wrap::-webkit-scrollbar,.anal-wrap::-webkit-scrollbar,.rules-wrap::-webkit-scrollbar{width:4px}
 .chart-wrap::-webkit-scrollbar-thumb,.vcp-wrap::-webkit-scrollbar-thumb,.pivot-wrap::-webkit-scrollbar-thumb,.anal-wrap::-webkit-scrollbar-thumb,.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
@@ -500,7 +504,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
       <button class="tab"     onclick="setTab('rules',this)">قواعد مينرفيني</button>
     </div>
 
-    <div class="detail" style="min-height:0;flex:1;overflow:hidden;display:flex;flex-direction:column">
+    <div class="detail">
 
       <!-- ═══ TAB: CHART ═══ -->
       <div id="tab-chart" class="chart-wrap">
