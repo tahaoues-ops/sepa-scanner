@@ -199,7 +199,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ══════════════════════════════════
    TAB: CHART (Overview)
 ══════════════════════════════════ */
-.chart-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--main-bg);min-height:0;min-width:0}
+.chart-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;background:var(--main-bg);min-height:0}
 .chart-wrap::-webkit-scrollbar,.vcp-wrap::-webkit-scrollbar,.pivot-wrap::-webkit-scrollbar,.anal-wrap::-webkit-scrollbar,.rules-wrap::-webkit-scrollbar{width:4px}
 .chart-wrap::-webkit-scrollbar-thumb,.vcp-wrap::-webkit-scrollbar-thumb,.pivot-wrap::-webkit-scrollbar-thumb,.anal-wrap::-webkit-scrollbar-thumb,.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
@@ -223,7 +223,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .per-btn.on{background:var(--main-txt);color:#fff;border-color:var(--main-txt)}
 .per-btn:hover:not(.on){background:var(--main-bg)}
 
-.chart-area{flex:1;position:relative;min-height:0;background:#fff;padding:12px;
+.chart-area{height:340px;flex-shrink:0;position:relative;background:#fff;padding:12px;
   border-bottom:1px solid var(--main-border)}
 .chart-area canvas{position:absolute;inset:12px;width:calc(100% - 24px)!important;height:calc(100% - 24px)!important}
 
