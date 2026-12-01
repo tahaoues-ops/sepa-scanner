@@ -111,39 +111,12 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   color:#fff;font-size:10px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap}
 
 /* ── شارة الرصيد ── */
-.bal-wrap{position:relative;display:flex;align-items:center}
-.bal-badge{display:flex;align-items:center;gap:5px;padding:6px 12px;border:1px solid var(--main-border);
-  border-radius:20px;background:transparent;color:var(--main-txt2);font-size:11px;font-weight:600;
-  cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s;white-space:nowrap}
-.bal-badge:hover{border-color:var(--green);color:var(--green);background:var(--green2)}
-.bal-badge .bal-icon{font-size:13px;color:var(--green);line-height:1}
-.bal-popup{position:absolute;top:calc(100% + 8px);right:0;min-width:230px;
-  background:var(--top-bg);border:1px solid var(--main-border);border-radius:12px;
-  box-shadow:0 8px 32px rgba(0,0,0,.18);z-index:999;padding:14px 16px 12px;
-  display:flex;flex-direction:column;gap:8px}
-.bal-popup-hdr{display:flex;align-items:center;justify-content:space-between;
-  font-size:12px;font-weight:700;color:var(--main-txt);margin-bottom:2px}
-.bal-close{background:none;border:none;cursor:pointer;color:var(--main-txt3);
-  font-size:14px;padding:0 2px;line-height:1}
-.bal-close:hover{color:var(--main-txt)}
-.bal-row{display:flex;justify-content:space-between;align-items:center;
-  font-size:11px;padding:4px 0;border-bottom:1px solid var(--main-border)}
-.bal-row:last-child{border-bottom:none}
-.bal-lbl{color:var(--main-txt2)}
-.bal-val{font-weight:700;color:var(--main-txt);font-family:'Inter',monospace}
-.bal-val.low{color:var(--amber)}
-.bal-val.ok{color:var(--green)}
-.bal-time{font-size:9px;color:var(--main-txt3);text-align:center}
-.bal-refresh{padding:6px;border:1px solid var(--main-border);border-radius:6px;
-  background:transparent;color:var(--main-txt2);font-size:10px;font-weight:600;
-  cursor:pointer;font-family:'Inter',sans-serif;width:100%;text-align:center;transition:all .15s}
-.bal-refresh:hover{background:var(--main-bg);color:var(--main-txt)}
-.bal-secret-row{display:flex;gap:6px;margin-top:2px}
-.bal-secret-in{flex:1;padding:5px 8px;border:1px solid var(--main-border);border-radius:6px;
-  background:var(--main-bg);color:var(--main-txt);font-size:11px;font-family:'Inter',sans-serif;outline:none}
-.bal-secret-btn{padding:5px 10px;border:none;border-radius:6px;background:var(--blue);
-  color:#fff;font-size:10px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif}
-.bal-err{font-size:10px;color:#e05;text-align:center;padding:2px 0}
+.bal-badge{display:flex;align-items:center;gap:6px;padding:6px 14px;
+  border:none;border-radius:20px;background:rgba(220,38,38,.12);color:#dc2626;
+  font-size:11px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;
+  transition:background .18s;white-space:nowrap}
+.bal-badge:hover{background:rgba(220,38,38,.2)}
+.bal-badge .bal-icon{font-size:12px;line-height:1}
 
 /* ══════════════════════════════════
    SIDEBAR (LEFT)
@@ -490,35 +463,10 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   </div>
   <div class="vdiv"></div>
   <!-- شارة رصيد OpenRouter -->
-  <div class="bal-wrap" id="balWrap">
-    <button class="bal-badge" id="balBadge" onclick="toggleBalancePopup()" title="رصيد OpenRouter">
-      <span class="bal-icon">◎</span>
-      <span id="balAmt">—</span>
-    </button>
-    <div class="bal-popup" id="balPopup" hidden>
-      <div class="bal-popup-hdr">
-        <span>رصيد OpenRouter</span>
-        <button class="bal-close" onclick="closeBalancePopup()">✕</button>
-      </div>
-      <div class="bal-rows" id="balRows">
-        <div class="bal-row">
-          <span class="bal-lbl">الحساب المتاح</span>
-          <span class="bal-val" id="bAcct">—</span>
-        </div>
-        <div class="bal-row">
-          <span class="bal-lbl">حدّ المفتاح المتبقي</span>
-          <span class="bal-val" id="bKey">—</span>
-        </div>
-      </div>
-      <div class="bal-time" id="balTime"></div>
-      <button class="bal-refresh" onclick="fetchBalance()">↻ تحديث الرصيد</button>
-      <div class="bal-secret-row" id="balSecretRow" hidden>
-        <input class="bal-secret-in" id="balSecretIn" type="password" placeholder="أدخل الرمز السري…" maxlength="128">
-        <button class="bal-secret-btn" onclick="submitBalSecret()">دخول</button>
-      </div>
-      <div class="bal-err" id="balErr" hidden></div>
-    </div>
-  </div>
+  <button class="bal-badge" id="balBadge" onclick="balBadgeClick()" title="رصيد OpenRouter">
+    <span class="bal-icon">◎</span>
+    <span id="balAmt">الرصيد المتاح</span>
+  </button>
 </header>
 
 <!-- SIDEBAR -->
@@ -1838,109 +1786,49 @@ async function resumeForecast(){
 // عند تحميل الصفحة: تحقق من وجود تنبؤ ناقص محفوظ وأظهر الزر
 /* ══ شارة رصيد OpenRouter ══ */
 (function(){
-  let _balSecret = '';
-  let _balCache = null;   // آخر نتيجة
-  let _balOpen = false;
+  let _secret = '';
+  let _fetched = false;
 
-  function fmtUSD(v){ return v == null ? '—' : '$' + Number(v).toFixed(2) }
+  function fmtUSD(v){ return '$' + Number(v).toFixed(2) }
 
-  window.toggleBalancePopup = function(){
-    const popup = document.getElementById('balPopup');
-    _balOpen = !_balOpen;
-    popup.hidden = !_balOpen;
-    if(_balOpen && !_balCache) fetchBalance();
-  };
-  window.closeBalancePopup = function(){
-    _balOpen = false;
-    document.getElementById('balPopup').hidden = true;
-  };
+  function setBadge(text){ document.getElementById('balAmt').textContent = text; }
 
-  window.fetchBalance = async function(){
-    const errEl  = document.getElementById('balErr');
-    const timeEl = document.getElementById('balTime');
-    errEl.hidden = true;
-    document.getElementById('balAmt').textContent = '…';
-
-    const params = _balSecret ? `?secret=${encodeURIComponent(_balSecret)}` : '';
-    let res, data;
+  async function doFetch(secret){
+    const params = secret ? '?secret=' + encodeURIComponent(secret) : '';
     try {
-      res  = await fetch('/api/balance' + params);
-      data = await res.json();
-    } catch(e){
-      errEl.textContent = 'تعذّر الاتصال بالخادم';
-      errEl.hidden = false;
-      document.getElementById('balAmt').textContent = '!';
+      const res  = await fetch('/api/balance' + params);
+      const data = await res.json();
+      if(res.status === 403) return {need_secret: true};
+      if(!res.ok) return {error: true};
+      const vals = [data.account_available, data.key_remaining].filter(v=>v!=null);
+      const amount = vals.length ? Math.min(...vals) : null;
+      return {amount};
+    } catch(e){ return {error: true}; }
+  }
+
+  window.balBadgeClick = async function(){
+    if(_fetched) return; // عرض مرة واحدة، الضغط مجدداً لا يفعل شيئاً
+    if(!_secret){
+      const s = prompt('أدخل الرمز السري للاطلاع على الرصيد:');
+      if(!s) return;
+      _secret = s.trim();
+    }
+    setBadge('…');
+    const r = await doFetch(_secret);
+    if(r.need_secret){
+      _secret = '';
+      setBadge('الرصيد المتاح');
+      alert('الرمز السري غير صحيح.');
       return;
     }
-
-    if(res.status === 403){
-      // يحتاج رمزاً سرياً
-      document.getElementById('balSecretRow').hidden = false;
-      errEl.textContent = data.error || 'يلزم الرمز السري';
-      errEl.hidden = false;
-      document.getElementById('balAmt').textContent = '🔒';
+    if(r.error || r.amount == null){
+      setBadge('الرصيد غير متاح');
+      _fetched = true;
       return;
     }
-    if(!res.ok){
-      errEl.textContent = data.error || 'خطأ في الخادم';
-      errEl.hidden = false;
-      document.getElementById('balAmt').textContent = '!';
-      return;
-    }
-
-    _balCache = data;
-    document.getElementById('balSecretRow').hidden = true;
-
-    // الرصيد الظاهر في الشارة = account_available أو key_remaining (الأقل)
-    const vals = [data.account_available, data.key_remaining].filter(v=>v!=null);
-    const shown = vals.length ? Math.min(...vals) : null;
-    const amtEl = document.getElementById('balAmt');
-    amtEl.textContent = shown != null ? fmtUSD(shown) : '—';
-
-    // تلوين: أخضر >$1، أصفر <$1، رمادي إذا غير متاح
-    amtEl.style.color = shown == null ? '' : shown < 1 ? 'var(--amber)' : 'var(--green)';
-
-    // الحساب
-    const acctEl = document.getElementById('bAcct');
-    if(data.account_available != null){
-      acctEl.textContent = fmtUSD(data.account_available);
-      acctEl.className = 'bal-val ' + (data.account_available < 1 ? 'low' : 'ok');
-    } else if(data.account_error){
-      acctEl.textContent = '—';
-      acctEl.className = 'bal-val';
-    }
-
-    // حد المفتاح
-    const keyEl = document.getElementById('bKey');
-    if(data.key_remaining != null){
-      keyEl.textContent = fmtUSD(data.key_remaining);
-      keyEl.className = 'bal-val ' + (data.key_remaining < 1 ? 'low' : 'ok');
-    } else if(data.key_error){
-      keyEl.textContent = '—';
-      keyEl.className = 'bal-val';
-    } else if(data.key_limit == null){
-      keyEl.textContent = 'بلا حدّ';
-      keyEl.className = 'bal-val ok';
-    }
-
-    // وقت التحديث
-    if(data.fetched_at){
-      const t = new Date(data.fetched_at);
-      timeEl.textContent = 'آخر تحديث: ' + t.toLocaleTimeString('ar-SA', {hour:'2-digit',minute:'2-digit'});
-    }
+    setBadge(fmtUSD(r.amount));
+    _fetched = true;
   };
-
-  window.submitBalSecret = function(){
-    _balSecret = document.getElementById('balSecretIn').value.trim();
-    fetchBalance();
-  };
-
-  // إغلاق الـ popup عند الضغط خارجه
-  document.addEventListener('click', function(e){
-    if(!_balOpen) return;
-    const wrap = document.getElementById('balWrap');
-    if(wrap && !wrap.contains(e.target)) closeBalancePopup();
-  });
 })();
 
 (function checkSavedIncomplete(){
