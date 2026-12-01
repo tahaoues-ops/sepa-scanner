@@ -1,0 +1,1906 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SEPA Scanner</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ══════════════════════════════════════
+   ETORO DESIGN TOKENS
+══════════════════════════════════════ */
+:root{
+  /* eToro sidebar = dark navy, main area = light */
+  --sidebar-bg: #12192c;
+  --sidebar-txt: #ffffff;
+  --sidebar-txt2: #8899bb;
+  --sidebar-border: #1e2d47;
+  --sidebar-hover: rgba(255,255,255,.06);
+  --sidebar-sel: rgba(0,195,100,.12);
+
+  /* Main area = white/light */
+  --main-bg: #f4f6f9;
+  --main-bg2: #ffffff;
+  --main-border: #e2e6ed;
+  --main-txt: #1a2035;
+  --main-txt2: #6b7a99;
+  --main-txt3: #a0adc0;
+
+  /* Brand colors */
+  --green:  #00c364;
+  --green2: rgba(0,195,100,.12);
+  --red:    #e63757;
+  --red2:   rgba(230,55,87,.1);
+  --blue:   #2c7be5;
+  --blue2:  rgba(44,123,229,.1);
+  --amber:  #f6a609;
+  --amber2: rgba(246,166,9,.1);
+  --purple: #7c5cfc;
+
+  /* Topbar */
+  --top-bg: #ffffff;
+  --top-border: #e2e6ed;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
+  font-family:'Inter',sans-serif;font-size:15px;overflow:hidden}
+
+/* ══ LAYOUT: Sidebar + Main ══ */
+:root{--topbar:60px;--statusbar:28px;--stockhdr:68px;--tabs-h:50px}
+.app{display:grid;grid-template-columns:300px 1fr;grid-template-rows:var(--topbar) minmax(0,1fr) var(--statusbar);height:100%;overflow:hidden}
+
+/* ══════════════════════════════════
+   TOPBAR
+══════════════════════════════════ */
+.top{grid-column:1/-1;background:var(--top-bg);border-bottom:1px solid var(--top-border);
+  display:flex;align-items:center;gap:10px;padding:0 16px;
+  box-shadow:0 1px 4px rgba(0,0,0,.06)}
+
+.logo{display:flex;align-items:center;gap:9px;padding-left:4px}
+.logo-mark{width:32px;height:32px;border-radius:9px;
+  background:linear-gradient(135deg,#00c364,#009949);
+  display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:900;color:#fff;letter-spacing:-.5px}
+.logo-txt{font-size:15px;font-weight:800;color:var(--main-txt);letter-spacing:-.3px}
+.logo-sub{font-size:9px;color:var(--main-txt2);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
+
+.vdiv{width:1px;height:28px;background:var(--main-border);margin:0 4px}
+
+/* List selector chips */
+.list-tabs{display:flex;gap:4px}
+.lt{padding:5px 14px;border-radius:20px;border:1.5px solid var(--main-border);
+  background:transparent;color:var(--main-txt2);font-size:11px;font-weight:600;
+  cursor:pointer;transition:.15s;font-family:'Inter',sans-serif}
+.lt.on{background:var(--main-txt);color:#fff;border-color:var(--main-txt)}
+.lt:hover:not(.on){background:var(--main-bg);border-color:var(--main-txt2)}
+
+/* Scan button */
+.scan-btn{display:flex;align-items:center;gap:6px;padding:8px 20px;border:none;
+  border-radius:8px;background:var(--green);color:#fff;font-size:12px;font-weight:700;
+  cursor:pointer;transition:.2s;font-family:'Inter',sans-serif;letter-spacing:.01em}
+.scan-btn:hover{background:#00a855;transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,195,100,.35)}
+.scan-btn:disabled{background:#c8d5e0;color:#fff;cursor:not-allowed;transform:none;box-shadow:none}
+.stop-btn{padding:7px 14px;border-radius:8px;border:1.5px solid var(--red);
+  background:var(--red2);color:var(--red);font-size:11px;font-weight:700;cursor:pointer;display:none;
+  font-family:'Inter',sans-serif}
+
+/* Progress */
+.prog{display:none;flex-direction:column;gap:3px;min-width:200px}
+.prog-track{height:4px;background:var(--main-border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;border-radius:2px;width:5%;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .3s}
+.prog-txt{font-size:9px;color:var(--main-txt2)}
+
+/* Filters */
+.filter-row{display:flex;gap:4px;margin-right:auto}
+.fc{padding:4px 12px;border-radius:16px;border:1.5px solid var(--main-border);
+  background:transparent;color:var(--main-txt2);font-size:10px;font-weight:600;
+  cursor:pointer;transition:.15s;font-family:'Inter',sans-serif}
+.fc.on{background:var(--green2);border-color:var(--green);color:#00954e}
+.fc:hover:not(.on){background:var(--main-bg)}
+
+/* Ticker box */
+.ticker-box{display:flex;align-items:center;gap:0;
+  border:1.5px solid var(--main-border);border-radius:8px;overflow:hidden;background:#fff}
+.ticker-box input{padding:6px 10px;border:none;outline:none;font-size:12px;font-weight:700;
+  font-family:'Inter',monospace;width:80px;text-transform:uppercase;color:var(--main-txt);background:transparent}
+.ticker-box input::placeholder{color:var(--main-txt3);font-weight:400}
+.analyze-btn{padding:7px 14px;border:none;border-radius:0 6px 6px 0;background:var(--blue);
+  color:#fff;font-size:10px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap}
+
+/* ── شارة الرصيد ── */
+.bal-badge{flex:none;padding:6px 12px;border:0;border-radius:999px;
+  background:#fee2e2;color:#991b1b;font:inherit;font-size:13px;font-weight:700;
+  white-space:nowrap}
+.bal-badge[data-funding="enough"]{background:#dcfce7;color:#166534}
+.bal-badge[data-funding="unknown"]{background:#eef2f7;color:#45536a}
+
+.forecast-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:14px 0}
+.forecast-summary-card{display:grid;gap:4px;padding:14px 16px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e3a8a}
+.forecast-summary-card + .forecast-summary-card{border-color:#cbd5e1;background:#f8fafc;color:#334155}
+.forecast-summary-card strong{font-size:30px;font-variant-numeric:tabular-nums;line-height:1.15}
+.forecast-summary-card[data-missing] strong{font-size:16px}
+.forecast-flow{margin:16px 0;padding:14px;border:1px solid var(--main-border);border-radius:12px;background:#f8fafc}
+.forecast-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-weight:700}
+.forecast-flow-track{display:flex;align-items:center;gap:18px;overflow-x:auto;padding:12px 4px;direction:rtl}
+.forecast-step{position:relative;flex:1 0 92px;min-width:92px;text-align:center;display:grid;gap:3px;
+  padding:8px 6px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#475569;font-weight:700;font-size:13px}
+.forecast-step small{font-size:11px;font-weight:600}
+.forecast-step em{font-style:normal;font-weight:600;font-size:11px;overflow-wrap:anywhere}
+.forecast-flow-track > :not(:last-child)::after,.forecast-branch > .forecast-step::after,.forecast-branch > .forecast-step::before{
+  content:'';position:absolute;top:50%;width:18px;height:1px;background:#94a3b8;inset-inline-start:100%}
+.forecast-branch{position:relative;flex:1.45 0 143px;display:grid;gap:8px}
+.forecast-branch::before,.forecast-branch::after{content:'';position:absolute;inset-block:12.5%;
+  border-inline-start:1px solid #94a3b8;inset-inline-start:-9px}
+.forecast-branch::after{inset-inline-start:auto;inset-inline-end:-9px}
+.forecast-flow-track > .forecast-branch:not(:last-child)::after{width:auto;height:auto;background:none;top:12.5%;inset-inline-start:auto}
+.forecast-branch > .forecast-step::before{inset-inline-start:auto;inset-inline-end:100%;width:9px}
+.forecast-branch > .forecast-step::after{width:9px}
+.forecast-branch + .forecast-step::before{content:"";position:absolute;top:50%;width:9px;height:1px;background:#94a3b8;inset-inline-end:100%}
+.forecast-step:has(+ .forecast-branch)::after{width:9px}
+.forecast-step[data-status="running"]{background:#fff0dc;border-color:#ea790b;color:#9a3412;animation:forecast-pulse 1.5s ease-in-out infinite}
+.forecast-step[data-status="done"]{background:#dcfce7;border-color:#50a875;color:#14532d}
+.forecast-step[data-status="error"]{background:#fee2e2;border-color:#e98686;color:#991b1b}
+.forecast-step[data-status="skipped"]{background:#eef2f7;border-style:dashed}
+@keyframes forecast-pulse{50%{box-shadow:0 0 0 3px #fdba74;background:#ffdfb5}}
+@media(prefers-reduced-motion:reduce){.forecast-step[data-status="running"]{animation:none}}
+
+
+/* Keep the badge visible on the second row when the toolbar wraps. */
+@media(max-width:1100px){
+  .app{grid-template-rows:auto minmax(0,1fr) var(--statusbar)}
+  .top{flex-wrap:wrap;min-height:var(--topbar);padding-block:8px}
+}
+
+/* ══════════════════════════════════
+   SIDEBAR (LEFT)
+══════════════════════════════════ */
+.sidebar{background:var(--sidebar-bg);display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:2px 0 8px rgba(0,0,0,.18)}
+
+.sb-hdr{padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--sidebar-border)}
+.sb-title{font-size:15px;font-weight:700;color:var(--sidebar-txt2);text-transform:uppercase;letter-spacing:.1em}
+.sb-count{font-size:14px;font-weight:800;color:var(--green)}
+
+/* Column labels */
+.sb-cols{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;
+  padding:5px 14px;border-bottom:1px solid var(--sidebar-border);
+  background:rgba(0,0,0,.2)}
+.sb-col{font-size:12px;font-weight:700;color:#aebed5;text-transform:uppercase;letter-spacing:.07em}
+.sb-col:last-child{text-align:left}
+
+/* Scroll */
+.slist{flex:1;min-height:0;overflow-y:auto;scrollbar-gutter:stable}
+.slist::-webkit-scrollbar{width:12px;background:#182438}
+.slist::-webkit-scrollbar-thumb{background:#8da2bf;border:2px solid #182438;border-radius:8px}
+
+/* Idle */
+.idle{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;padding:24px;text-align:center;gap:12px}
+.idle-icon{font-size:38px}
+.idle-t{font-size:14px;font-weight:800;color:#fff}
+.idle-s{font-size:11px;color:var(--sidebar-txt2);line-height:1.75}
+
+/* ── Stock Row ── */
+.srow{display:grid;grid-template-columns:24px minmax(0,1fr) auto;
+  align-items:center;gap:8px;padding:10px 14px;
+  border-bottom:1px solid rgba(30,45,71,.8);cursor:pointer;transition:background .12s}
+.srow:hover{background:var(--sidebar-hover)}
+.srow.sel{background:var(--sidebar-sel);border-right:3px solid var(--green)}
+
+.srow-rank{font-size:13px;font-weight:700;color:#aebed5;text-align:center}
+
+.srow-info{min-width:0;overflow:hidden}
+.srow-sym{font-size:17px;font-weight:800;color:#fff;letter-spacing:-.2px;white-space:nowrap}
+.srow-name{font-size:11px;color:var(--sidebar-txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.srow-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;align-items:center}
+.tt-dot{width:5px;height:5px;border-radius:50%;background:#1e2d47;flex-shrink:0}
+.tt-dot.on{background:var(--green)}
+.tt-pass{font-size:13px;font-weight:600;color:#c0cde0}
+
+.srow-right{display:flex;flex-direction:column;align-items:flex-start;gap:3px;flex-shrink:0}
+.srow-price{font-size:17px;font-weight:800;color:#fff;white-space:nowrap}
+.srow-chg{font-size:13px;font-weight:700;padding:3px 7px;border-radius:4px;white-space:nowrap}
+
+/* ══════════════════════════════════
+   MAIN PANEL (RIGHT)
+══════════════════════════════════ */
+.main{background:var(--main-bg);display:flex;flex-direction:column;min-height:0;overflow-y:auto}
+.main > *{flex-shrink:0}
+
+/* Stock header — eToro style */
+.stock-hdr{background:#fff;border-bottom:1px solid var(--main-border);
+  padding:12px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;
+  box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.sh-logo{width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#00c364,#009949);
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:900;color:#fff;flex-shrink:0}
+.sh-sym{font-size:24px;font-weight:900;color:var(--main-txt);letter-spacing:-.4px}
+.sh-name{font-size:13px;color:var(--main-txt2);margin-top:2px}
+.sh-price{font-size:28px;font-weight:900;color:var(--main-txt)}
+.sh-chg{font-size:14px;font-weight:700;padding:5px 12px;border-radius:6px}
+.sh-badges{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+.sh-badge{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:700;
+  border:1px solid;display:flex;align-items:center;gap:4px}
+.trade-btn{padding:10px 20px;border:none;border-radius:8px;background:var(--blue);
+  color:#fff;font-size:14px;font-weight:800;cursor:pointer;margin-right:0;
+  font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0}
+.ai-btn-hdr{padding:10px 20px;border:none;border-radius:8px;background:var(--green);
+  color:#fff;font-size:14px;font-weight:800;cursor:pointer;
+  font-family:'Inter',sans-serif;white-space:nowrap;flex-shrink:0}
+
+/* Tabs — eToro style */
+.tabs{background:#fff;border-bottom:2px solid var(--main-border);padding:0 16px;
+  display:flex;gap:0;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{height:0}
+.tab{padding:14px 20px;font-size:15px;font-weight:600;color:var(--main-txt2);
+  border:none;background:none;border-bottom:3px solid transparent;
+  cursor:pointer;transition:.15s;white-space:nowrap;font-family:'Inter',sans-serif;
+  margin-bottom:-2px}
+.tabs{flex-wrap:wrap}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:700}
+.tab:hover:not(.on){color:var(--main-txt);background:var(--main-bg)}
+
+.detail{display:contents}
+
+/* ══════════════════════════════════
+   TAB: CHART (Overview)
+══════════════════════════════════ */
+.chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{display:flex;flex-direction:column}
+.chart-wrap{background:var(--main-bg)}
+
+/* Overview stats row (like eToro) */
+.overview-stats{background:#fff;border-bottom:1px solid var(--main-border);
+  display:flex;gap:0;padding:0 16px;flex-shrink:0;overflow-x:auto;flex-wrap:wrap}
+.ostat{padding:12px 18px 12px 0;border-left:1px solid var(--main-border);
+  margin-left:18px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
+.ostat:first-child{border-left:none;margin-left:0;padding-left:0}
+.ostat-lbl{font-size:13px;font-weight:600;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em}
+.ostat-val{font-size:19px;font-weight:800;color:var(--main-txt)}
+.ostat-val.green{color:var(--green)}
+.ostat-val.red{color:var(--red)}
+
+/* Period selector */
+.period-row{background:#fff;padding:8px 20px;display:flex;gap:6px;
+  border-bottom:1px solid var(--main-border);flex-shrink:0;align-items:center}
+.per-btn{padding:4px 12px;border-radius:16px;border:1.5px solid var(--main-border);
+  background:transparent;font-size:13px;font-weight:600;color:var(--main-txt2);
+  cursor:pointer;font-family:'Inter',sans-serif;transition:.12s}
+.per-btn.on{background:var(--main-txt);color:#fff;border-color:var(--main-txt)}
+.per-btn:hover:not(.on){background:var(--main-bg)}
+
+.chart-area{height:340px;flex-shrink:0;position:relative;background:#fff;padding:12px;
+  border-bottom:1px solid var(--main-border)}
+.chart-area canvas{position:absolute;inset:12px;width:calc(100% - 24px)!important;height:calc(100% - 24px)!important}
+
+/* Chart legend */
+.chart-leg{display:flex;gap:16px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--main-border);flex-wrap:wrap;flex-shrink:0}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:15px;color:var(--main-txt2);font-weight:500}
+.leg-line{width:18px;height:2px;border-radius:1px}
+
+/* ══════════════════════════════════
+   TAB: VCP TEMPLATE
+══════════════════════════════════ */
+.vcp-wrap{padding:16px;gap:12px;background:var(--main-bg)}
+.vcp-wrap::-webkit-scrollbar{width:4px}
+.vcp-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+
+/* Card base */
+.card{background:#fff;border:1px solid var(--main-border);border-radius:12px;overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.card-hdr{padding:12px 16px;border-bottom:1px solid var(--main-border);
+  display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:15px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.card-body{padding:14px 16px}
+
+/* VCP visual */
+.vcp-visual{display:flex;gap:6px;align-items:flex-end;height:80px;padding:0 8px}
+.vcp-bar{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer;transition:opacity .15s}
+.vcp-bar:hover{opacity:.85}
+.vcp-bar-pct{position:absolute;top:-22px;width:100%;text-align:center;font-size:14px;font-weight:700;color:var(--main-txt2)}
+.vcp-bar-lbl{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:13px;font-weight:800}
+.vcp-pivot-line{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.vcp-pivot-line::before{content:'';position:absolute;top:50%;left:0;right:0;height:2px;
+  background:var(--green);border-radius:1px}
+.vcp-pivot-txt{font-size:13px;font-weight:800;color:var(--green);position:absolute;top:-21px;width:100%;text-align:center}
+
+/* Volume bars */
+.vol-bars{display:flex;gap:2px;align-items:flex-end;height:40px;padding:0 2px}
+.vol-b{flex:1;border-radius:1px 1px 0 0;min-width:3px}
+
+/* Contraction metrics */
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
+.metric{background:var(--main-bg);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--main-border)}
+.metric-val{font-size:24px;font-weight:900;color:var(--main-txt)}
+.metric-lbl{font-size:14px;color:var(--main-txt2);margin-top:2px;font-weight:500}
+
+/* Signal pills */
+.pill-row{display:flex;gap:6px;flex-wrap:wrap}
+.pill{padding:5px 12px;border-radius:20px;font-size:13px;font-weight:700;border:1.5px solid;display:flex;align-items:center;gap:5px}
+.pill-dot{width:6px;height:6px;border-radius:50%}
+
+/* ══════════════════════════════════
+   TAB: PIVOT / BREAKOUT TEMPLATE
+══════════════════════════════════ */
+.pivot-wrap{padding:16px;gap:12px;background:var(--main-bg)}
+.pivot-wrap::-webkit-scrollbar{width:4px}
+.pivot-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+
+/* Breakout level visual */
+.breakout-visual{display:grid;gap:6px;padding:8px 0;border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,#f8fff4 0%,#fff9f0 50%,#fff4f4 100%);
+  border:1px solid var(--main-border)}
+.bov-price-line{display:flex;align-items:center;gap:6px;min-width:0}
+.bov-line{flex:1;min-width:4px;border-top:2px dashed;opacity:.7}
+.bov-price-tag{padding:3px 10px;border-radius:4px;font-size:17px;font-weight:800;
+  white-space:nowrap;margin:0 10px}
+.bov-label{font-size:15px;font-weight:700;padding:0 10px;white-space:nowrap;opacity:.8}
+
+/* Price zone bar */
+.zone-bar{height:12px;border-radius:6px;position:relative;overflow:visible;
+  background:linear-gradient(90deg,var(--red2),var(--amber2),var(--green2));
+  border:1px solid var(--main-border);margin:8px 0}
+.zone-marker{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;transform:translateX(-50%)}
+.zone-marker-lbl{position:absolute;top:-22px;font-size:13px;font-weight:800;transform:translateX(-50%);white-space:nowrap}
+
+/* Probability arc */
+.prob-arc-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px}
+.prob-arc-wrap svg{width:100px;height:60px}
+.prob-num{font-size:28px;font-weight:900}
+.prob-lbl{font-size:14px;font-weight:600;color:var(--main-txt2)}
+
+/* Timeline */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:12px;align-items:flex-start;padding:8px 0;position:relative}
+.tl-item:not(:last-child)::after{content:'';position:absolute;right:11px;top:28px;bottom:0;width:1px;background:var(--main-border)}
+.tl-dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid}
+.tl-txt{flex:1;padding-top:2px}
+.tl-title{font-size:16px;font-weight:700;color:var(--main-txt)}
+.tl-sub{font-size:15px;color:var(--main-txt2);margin-top:2px;line-height:1.5}
+
+/* Trade plan cards */
+.trade-plan{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tp-card{border-radius:10px;padding:12px 14px;border:1.5px solid}
+.tp-lbl{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;opacity:.7;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.tp-val{font-size:24px;font-weight:900}
+.tp-sub{font-size:14px;color:var(--main-txt2);margin-top:3px}
+
+/* R:R bar */
+.rr-bar{height:10px;background:var(--main-bg);border-radius:5px;overflow:hidden;display:flex;border:1px solid var(--main-border)}
+.rr-loss{background:linear-gradient(90deg,#e63757,#f97090)}
+.rr-gain{background:linear-gradient(90deg,#60c9a4,#00c364)}
+
+/* ══════════════════════════════════
+   TAB: TREND TEMPLATE (Analysis)
+══════════════════════════════════ */
+.anal-wrap{padding:16px;gap:12px;background:var(--main-bg)}
+.forecast-form{display:grid;gap:14px;font-size:15px}
+.forecast-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.forecast-fields label{display:grid;gap:6px;font-weight:600;min-width:0}
+.forecast-fields :is(input,select),.forecast-preview{width:100%;min-width:0;font:inherit;padding:8px;border:1px solid var(--main-border);border-radius:6px;background:#fff;color:var(--main-txt)}
+.forecast-options{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.forecast-options label{display:flex;align-items:center;gap:5px}
+.forecast-preview{width:auto;cursor:pointer}
+#forecastQuestion{color:var(--main-txt2);line-height:1.6}
+#aiResult{margin-top:12px;line-height:1.7}
+#aiResult details{margin-top:6px}
+.ai-run-btn{background:#165bb5;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ai-run-btn:disabled{opacity:.7;cursor:wait}
+.anal-wrap::-webkit-scrollbar{width:4px}
+.anal-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+
+/* Score hero */
+.score-hero{background:#fff;border:1px solid var(--main-border);border-radius:12px;
+  padding:16px;display:flex;gap:16px;align-items:center;
+  box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.score-ring{width:80px;height:80px;border-radius:50%;flex-shrink:0;position:relative;
+  display:flex;align-items:center;justify-content:center;flex-direction:column}
+.score-ring svg{position:absolute;inset:-4px;width:calc(100%+8px);height:calc(100%+8px);transform:rotate(-90deg)}
+.sc-num{font-size:22px;font-weight:900;position:relative;z-index:1}
+.sc-lbl{font-size:7px;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
+.score-info{flex:1}
+.score-action{display:inline-block;padding:5px 14px;border-radius:8px;font-size:13px;font-weight:800;margin-bottom:6px;color:#fff}
+.score-prob{font-size:28px;font-weight:900}
+.score-prob-lbl{font-size:10px;color:var(--main-txt2)}
+
+/* TT grid */
+.tt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tt-cell{display:flex;align-items:center;gap:8px;padding:9px 11px;
+  border-radius:8px;border:1.5px solid;cursor:pointer;transition:.12s}
+.tt-cell.p{border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.05)}
+.tt-cell.f{border-color:rgba(230,55,87,.2);background:rgba(230,55,87,.04)}
+.tt-cell:hover{opacity:.85}
+.tt-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0}
+.tt-ico.p{background:rgba(0,195,100,.15);color:var(--green)}
+.tt-ico.f{background:rgba(230,55,87,.12);color:var(--red)}
+.tt-name{flex:1;font-size:12px;color:var(--main-txt2);line-height:1.3}
+.tt-val{font-size:12px;font-weight:800}
+
+/* Rating bars */
+.rat-row{display:flex;align-items:center;gap:10px;padding:5px 0}
+.rat-name{width:100px;font-size:13px;color:var(--main-txt2);flex-shrink:0}
+.rat-track{flex:1;height:7px;background:var(--main-bg);border-radius:4px;overflow:hidden;border:1px solid var(--main-border)}
+.rat-fill{height:100%;border-radius:4px;transition:width .6s}
+.rat-num{width:32px;text-align:right;font-size:14px;font-weight:800}
+
+/* ══════════════════════════════════
+   TAB: RULES
+══════════════════════════════════ */
+.rules-wrap{padding:16px;gap:7px;background:var(--main-bg)}
+.rules-wrap::-webkit-scrollbar{width:4px}
+.rules-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
+.rule-card{display:flex;gap:12px;padding:12px 14px;background:#fff;
+  border:1px solid var(--main-border);border-radius:10px;cursor:pointer;transition:.12s;
+  box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.rule-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.08);transform:translateY(-1px)}
+.rule-num{width:28px;height:28px;border-radius:7px;flex-shrink:0;
+  background:var(--blue2);border:1px solid rgba(44,123,229,.2);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--blue)}
+.rule-t{font-size:17px;font-weight:700;color:var(--main-txt);margin-bottom:4px}
+.rule-b{overflow-wrap:anywhere;font-size:15px;color:var(--main-txt2);line-height:1.6}
+
+/* ══════════════════════════════════
+   STATUS BAR
+══════════════════════════════════ */
+.sbar{grid-column:1/-1;background:#fff;border-top:1px solid var(--main-border);
+  display:flex;align-items:center;gap:14px;padding:0 16px;font-size:9px;color:var(--main-txt2)}
+.sbar-dot{width:5px;height:5px;border-radius:50%;margin-left:5px}
+
+/* ══════════════════════════════════
+   POPUP
+══════════════════════════════════ */
+.fd-ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:29;display:none;backdrop-filter:blur(3px)}
+.fd-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#fff;border:1px solid var(--main-border);border-radius:14px;
+  padding:20px;max-width:360px;width:92%;z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.2);display:none}
+.fd-x{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--main-txt3);font-size:15px;font-weight:700}
+.fd-t{font-size:14px;font-weight:800;margin-bottom:8px;color:var(--main-txt)}
+.fd-b{font-size:11px;color:var(--main-txt2);line-height:1.75}
+</style>
+
+<div class="app">
+
+<!-- TOPBAR -->
+<header class="top">
+  <div class="logo">
+    <div class="logo-mark">S</div>
+    <div>
+      <div class="logo-txt">SEPA Scanner</div>
+      <div class="logo-sub">Minervini</div>
+    </div>
+  </div>
+  <div class="vdiv"></div>
+  <div class="list-tabs">
+    <button class="lt on" onclick="setList('sp100',this)">S&P 100</button>
+    <button class="lt" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
+    <button class="lt" onclick="setList('leaders30',this)">Leaders 30</button>
+  </div>
+  <div class="vdiv"></div>
+  <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ ابدأ المسح</button>
+  <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
+  <div class="prog" id="prog">
+    <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    <div class="prog-txt" id="progTxt">جاري…</div>
+  </div>
+  <div class="filter-row">
+    <button class="fc on" onclick="setFilter('all',this)">الكل</button>
+    <button class="fc" onclick="setFilter('buy',this)">BUY Zone</button>
+    <button class="fc" onclick="setFilter('near',this)">قرب Pivot</button>
+    <button class="fc" onclick="setFilter('vcp',this)">VCP</button>
+  </div>
+  <div class="ticker-box">
+    <input id="tickerIn" placeholder="رمز…" maxlength="8"
+      onkeydown="if(event.key==='Enter')quickAnalyze()">
+    <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
+  </div>
+  <div class="vdiv"></div>
+  <!-- شارة رصيد OpenRouter -->
+  <span class="bal-badge" id="balBadge" data-funding="unknown">
+    <span id="balAmt" aria-live="polite">جارٍ جلب الرصيد…</span>
+  </span>
+</header>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-hdr">
+    <span class="sb-title">النتائج</span>
+    <span class="sb-count" id="leftCount">لم يبدأ</span>
+  </div>
+  <div class="sb-cols">
+    <span class="sb-col">#</span>
+    <span class="sb-col">الرمز · TT</span>
+    <span class="sb-col">سعر · تغيّر</span>
+  </div>
+  <div class="slist" id="slist">
+    <div class="idle">
+      <div class="idle-icon">📡</div>
+      <div class="idle-t">ماسح SEPA</div>
+      <div class="idle-s">اضغط <strong style="color:var(--green)">ابدأ المسح</strong><br>لفحص الأسهم وترتيبها حسب<br>شروط مينرفيني الثمانية</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN PANEL -->
+<main class="main">
+
+  <!-- Stock header -->
+  <div class="stock-hdr" id="stockHdr" style="display:none">
+    <div class="sh-logo" id="shLogo">S</div>
+    <div>
+      <div class="sh-sym" id="shSym">—</div>
+      <div class="sh-name" id="shName">اختر سهماً</div>
+    </div>
+    <div class="sh-price" id="shPrice">—</div>
+    <div class="sh-chg" id="shChg">—</div>
+    <div class="sh-badges" id="shBadges"></div>
+    <button class="ai-btn-hdr" onclick="openAITab()">🤖 تحليل AI</button>
+    <button class="trade-btn" onclick="quickAnalyze()">تحليل مباشر</button>
+  </div>
+
+  <!-- Empty state -->
+  <div id="emptyState" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--main-txt2)">
+    <div style="font-size:48px">📊</div>
+    <div style="font-size:16px;font-weight:800;color:var(--main-txt)">ماسح SEPA — مينرفيني</div>
+    <div style="font-size:12px;color:var(--main-txt2);text-align:center;line-height:1.8;max-width:360px">
+      ابدأ المسح لاكتشاف أفضل الأسهم<br>وفق شروط Trend Template الثمانية
+    </div>
+  </div>
+
+  <!-- Detail view -->
+  <div id="detailView" style="display:none;flex-direction:column">
+
+    <!-- Tabs -->
+    <div class="tabs">
+      <button class="tab on"  onclick="setTab('chart',this)">نظرة عامة</button>
+      <button class="tab"     onclick="setTab('vcp',this)">VCP قاعدة</button>
+      <button class="tab"     onclick="setTab('pivot',this)">Pivot اختراق</button>
+      <button class="tab"     onclick="setTab('analysis',this)">🤖 تحليل AI</button>
+      <button class="tab"     onclick="setTab('rules',this)">قواعد مينرفيني</button>
+    </div>
+
+    <div class="detail">
+
+      <!-- ═══ TAB: CHART ═══ -->
+      <div id="tab-chart" class="chart-wrap">
+        <div class="overview-stats" id="overviewStats">
+          <div class="ostat"><div class="ostat-lbl">السعر الحالي</div><div class="ostat-val" id="os-price">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">تغيّر سنوي</div><div class="ostat-val" id="os-chg">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">MA 50</div><div class="ostat-val" id="os-ma50">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">MA 150</div><div class="ostat-val" id="os-ma150">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">MA 200</div><div class="ostat-val" id="os-ma200">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">قمة 52 أسبوع</div><div class="ostat-val" id="os-hi">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">قاع 52 أسبوع</div><div class="ostat-val" id="os-lo">—</div></div>
+          <div class="ostat"><div class="ostat-lbl">SEPA Score</div><div class="ostat-val" id="os-sepa" style="color:var(--green)">—</div></div>
+        </div>
+        <div class="period-row">
+          <span style="font-size:10px;font-weight:600;color:var(--main-txt2);margin-left:8px">الفترة:</span>
+          <button class="per-btn" onclick="setPeriod(20,this)">1M</button>
+          <button class="per-btn on" onclick="setPeriod(60,this)">3M</button>
+          <button class="per-btn" onclick="setPeriod(120,this)">6M</button>
+          <button class="per-btn" onclick="setPeriod(252,this)">1Y</button>
+        </div>
+        <div class="chart-area" id="chartMain">
+          <canvas id="mainChart"></canvas>
+        </div>
+        <div class="chart-leg">
+          <div class="leg-item"><div class="leg-line" style="background:#1a2035;height:2px"></div>السعر</div>
+          <div class="leg-item"><div class="leg-line" style="background:#2c7be5"></div>MA50</div>
+          <div class="leg-item"><div class="leg-line" style="background:#f6a609"></div>MA150</div>
+          <div class="leg-item"><div class="leg-line" style="background:#7c5cfc"></div>MA200</div>
+          <div class="leg-item"><div class="leg-line" style="background:#00c364;border-top:1.5px dashed #00c364;height:0"></div>Pivot</div>
+          <div class="leg-item"><div class="leg-line" style="background:#e63757;border-top:1px dashed #e63757;height:0"></div>Stop</div>
+        </div>
+      </div>
+
+      <!-- ═══ TAB: VCP ═══ -->
+      <div id="tab-vcp" class="vcp-wrap" style="display:none">
+
+        <!-- VCP visual card -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🟠 قاعدة VCP — Volatility Contraction Pattern</span>
+            <span id="vcp-score" style="font-size:16px;font-weight:800;color:#f97316">—</span>
+          </div>
+          <div class="card-body">
+            <div style="margin-bottom:28px;margin-top:20px">
+              <div class="vcp-visual" id="vcpVisual"></div>
+            </div>
+            <!-- Volume dry-up bars -->
+            <div style="margin-bottom:4px;font-size:13px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.07em">الحجم — آخر 20 يوم</div>
+            <div class="vol-bars" id="volBars"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:12px;color:var(--main-txt2)">
+              <span>20 يوم مضى</span><span>اليوم</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contraction metrics -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📐 مقاييس الانضغاط</span>
+          </div>
+          <div class="card-body">
+            <div class="metric-grid">
+              <div class="metric">
+                <div class="metric-val" id="vcp-depth">—%</div>
+                <div class="metric-lbl">عمق القاعدة</div>
+              </div>
+              <div class="metric">
+                <div class="metric-val" id="vcp-weeks">—</div>
+                <div class="metric-lbl">طول القاعدة (أسابيع)</div>
+              </div>
+              <div class="metric">
+                <div class="metric-val" id="vcp-vol">—%</div>
+                <div class="metric-lbl">الحجم (% متوسط)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signals -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">⚡ إشارات VCP</span>
+          </div>
+          <div class="card-body">
+            <div class="pill-row" id="vcpSignals"></div>
+          </div>
+        </div>
+
+        <!-- Reading -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📖 قراءة الإعداد</span>
+          </div>
+          <div class="card-body">
+            <div id="vcpReading" style="font-size:15px;line-height:1.9;color:var(--main-txt2)"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ TAB: PIVOT ═══ -->
+      <div id="tab-pivot" class="pivot-wrap" style="display:none">
+
+        <!-- Breakout visual -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🎯 نقطة الاختراق — Pivot Point</span>
+            <span id="pvt-dist" style="font-size:15px;font-weight:800;color:var(--blue)">—</span>
+          </div>
+          <div class="card-body">
+            <!-- Price level visual -->
+            <div class="breakout-visual" id="breakoutVisual">
+              <!-- filled by JS -->
+            </div>
+            <!-- Zone bar -->
+            <div style="margin-top:16px;font-size:14px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.02em;margin-bottom:18px">موقع السعر الحالي من المنطقة</div>
+            <div style="position:relative;height:20px">
+              <div class="zone-bar" id="zoneBg"></div>
+              <div id="zoneMarkerWrap" style="position:absolute;inset:0"></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px;color:var(--main-txt2);margin-top:12px">
+              <span>وقف الخسارة</span><span>منطقة الشراء</span><span>Pivot</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Probability + timing -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">📊 احتمالية الاختراق</span></div>
+            <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:4px">
+              <div class="prob-arc-wrap">
+                <svg viewBox="0 0 100 60" fill="none">
+                  <path d="M10 50 A40 40 0 0 1 90 50" stroke="#e2e6ed" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M10 50 A40 40 0 0 1 90 50" id="probArc" stroke="#00c364" stroke-width="8"
+                    stroke-linecap="round" stroke-dasharray="125.6" stroke-dashoffset="62.8"/>
+                </svg>
+                <div style="margin-top:-8px;text-align:center">
+                  <div class="prob-num" id="pivProbNum" style="color:var(--green)">50%</div>
+                  <div class="prob-lbl">احتمالية الاختراق</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">⏱ التوقيت المتوقع</span></div>
+            <div class="card-body">
+              <div style="font-size:20px;font-weight:800;color:var(--blue);margin-bottom:8px" id="pivTiming">—</div>
+              <div class="pill-row" id="pivTimingPills"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Breakout conditions checklist -->
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">✅ شروط الاختراق المثالي</span></div>
+          <div class="card-body">
+            <div class="timeline" id="breakoutChecklist"></div>
+          </div>
+        </div>
+
+        <!-- Trade plan -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📋 خطة التداول</span>
+            <span id="pvt-rr" style="font-size:15px;font-weight:800;color:var(--green)">R:R —</span>
+          </div>
+          <div class="card-body">
+            <div class="trade-plan" id="tradePlan"></div>
+            <div style="margin-top:12px">
+              <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--main-txt2);margin-bottom:4px">
+                <span>خسارة محتملة</span><span id="pvt-rr-lbl">ربح محتمل</span>
+              </div>
+              <div class="rr-bar" id="rrBar"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ TAB: ANALYSIS ═══ -->
+      <div id="tab-analysis" class="anal-wrap" style="display:none">
+
+        <!-- AI Multi-Agent Analysis -->
+        <div class="card" id="aiCard">
+          <div class="card-hdr">
+            <span class="card-title">🤖 تحليل الذكاء الاصطناعي</span>
+          </div>
+          <div class="card-body">
+            <form id="forecastForm" onsubmit="runAIAnalysis(event)" class="forecast-form">
+              <div class="forecast-fields">
+                <label>مستوى Pivot<input name="pivot" type="number" min="0.01" step="0.01" required></label>
+                <label>تعريف الاختراق<select name="rule">
+                  <option value="close">إغلاق يومي فوق Pivot</option>
+                  <option value="touch">ملامسة Pivot أثناء الجلسة</option>
+                  <option value="two_closes">إغلاق جلستين متتاليتين فوق Pivot</option>
+                </select></label>
+                <label>أفق التنبؤ<select name="horizon">
+                  <option value="5">5 جلسات</option><option value="10">10 جلسات</option>
+                  <option value="20" selected>20 جلسة</option><option value="40">40 جلسة</option>
+                </select></label>
+                <label>تأكيد الحجم فوق متوسط 50 جلسة (%)<input name="volume" type="number" min="0" max="500" step="1" value="0" required></label>
+                <label>تشغيلات لكل وكيل<select name="runs">
+                  <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
+                </select></label>
+              </div>
+              <div class="forecast-options">
+                <label><input name="reuse" type="checkbox" checked> إعادة استعمال بيانات اليوم</label>
+                <label><input name="stable" type="checkbox" checked> تقليل العشوائية</label>
+                <label><input name="review" type="checkbox"> مراجعة متبادلة</label>
+              </div>
+              <p id="forecastQuestion"></p>
+              <div class="forecast-options">
+                <button id="aiBtn" type="submit" class="ai-run-btn">ابدأ التنبؤ</button>
+                <button type="button" class="forecast-preview" onclick="previewForecast()">معاينة بلا تكلفة</button>
+                <button type="button" id="aiResumeBtn" style="display:none;background:#f59e0b;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600" onclick="resumeForecast()">↺ استئناف المراحل المتعثرة</button>
+              </div>
+            </form>
+            <div id="aiResult" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <!-- Score hero -->
+        <div class="score-hero">
+          <div class="score-ring">
+            <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#e2e6ed" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" id="scoreArc" stroke="#00c364" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
+            <div class="sc-num" id="scNum">—</div>
+            <div class="sc-lbl">SEPA</div>
+          </div>
+          <div class="score-info">
+            <div class="score-action" id="scAction">—</div>
+            <div class="score-prob" id="scProb">—%</div>
+            <div class="score-prob-lbl">احتمالية الاختراق</div>
+          </div>
+        </div>
+
+        <!-- TT -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">📐 Trend Template — الشروط الثمانية</span>
+            <span id="ttCount" style="font-size:13px;font-weight:900;color:var(--green)">—/8</span>
+          </div>
+          <div class="card-body"><div class="tt-grid" id="ttList"></div></div>
+        </div>
+
+        <!-- IBD Ratings -->
+        <div class="card">
+          <div class="card-hdr"><span class="card-title">⭐ IBD Ratings</span></div>
+          <div class="card-body" id="ratList"></div>
+        </div>
+
+
+      </div>
+
+      <!-- ═══ TAB: RULES ═══ -->
+      <div id="tab-rules" class="rules-wrap" style="display:none"></div>
+
+    </div><!-- /detail -->
+  </div><!-- /detailView -->
+
+</main>
+
+<!-- STATUS BAR -->
+<div class="sbar">
+  <div style="display:flex;align-items:center"><div class="sbar-dot" style="background:var(--green)"></div>السوق: Confirmed Uptrend</div>
+  <div id="sb1">مسح: —</div>
+  <div id="sb2">مؤهل: —</div>
+  <div style="margin-right:auto" id="sb3">📡 yfinance — بيانات حية</div>
+  <div id="sb4">—</div>
+</div>
+
+</div><!-- /app -->
+
+<!-- Popup -->
+<div class="fd-ov" id="fdOv" onclick="closeD()"></div>
+<div class="fd-pop" id="fdPop">
+  <div class="fd-x" onclick="closeD()">✕</div>
+  <div class="fd-t" id="fdT"></div>
+  <div class="fd-b" id="fdB"></div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// UNIVERSE
+// ═══════════════════════════════════
+const LISTS={
+  sp100:['AAPL','MSFT','NVDA','AMZN','META','GOOGL','TSLA','BRK.B','AVGO','JPM',
+    'V','MA','UNH','XOM','LLY','JNJ','PG','HD','MRK','ABBV','CVX','WMT','BAC',
+    'PEP','KO','COST','MCD','TMO','CSCO','ACN','ABT','NKE','QCOM','TXN','NEE',
+    'CRM','AMD','INTC','AMGN','HON','RTX','T','VZ','INTU','IBM','ORCL','GS',
+    'MDT','CAT','DE','UPS','ADBE','SPGI','CB','MO','DUK','SO','ZTS',
+    'GILD','BKNG','AXP','CI','AON','MMC','BDX','ISRG','SYK','PLD','CRWD',
+    'AXON','PWR','DECK','LULU','MELI','SHOP','SNOW','DDOG','MNST',
+    'CPRT','ODFL','UBER','ABNB','TTD','NET','ZS','PANW','FTNT','WDAY','NOW'],
+  nasdaq50:['NVDA','AAPL','MSFT','AMZN','META','GOOGL','TSLA','AVGO','COST','INTC',
+    'CSCO','ADBE','QCOM','AMD','TXN','INTU','ISRG','AMGN','MU','LRCX','KLAC',
+    'SNPS','CDNS','MRVL','CRWD','PANW','DDOG','SNOW','ZS','NET','WDAY','NOW',
+    'VEEV','TTD','UBER','ABNB','MELI','SHOP','DECK','LULU','MNST',
+    'AXON','PWR','FTNT','CPRT','ODFL','PAYC','MCD','COST','BKNG'],
+  leaders30:['NVDA','CRWD','AXON','PWR','DECK','LULU','MELI','SNOW','DDOG','ZS',
+    'PANW','NET','TTD','UBER','SHOP','MNST','CPRT','ODFL','WDAY',
+    'NOW','VEEV','ISRG','AMGN','LRCX','KLAC','SNPS','MU','MRVL','FTNT','BKNG'],
+};
+
+let activeList='sp100', activeFilter='all', currentTab='chart', chartPeriod=60;
+let scanResults=[], scanAbort=false, scanRunning=false;
+let currentData=null, chartInst=null, selectedSym=null;
+
+// ═══════════════════════════════════
+// SCAN
+// ═══════════════════════════════════
+function setList(id,btn){
+  activeList=id;
+  document.querySelectorAll('.lt').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+}
+function setFilter(id,btn){
+  activeFilter=id;
+  document.querySelectorAll('.fc').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+  renderList();
+}
+function setPeriod(n,btn){
+  chartPeriod=n;
+  document.querySelectorAll('.per-btn').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+  if(currentData)buildChart(currentData);
+}
+
+async function startScan(){
+  if(scanRunning)return;
+  scanRunning=true; scanAbort=false; scanResults=[];
+  document.getElementById('scanBtn').disabled=true;
+  document.getElementById('stopBtn').style.display='block';
+  document.getElementById('prog').style.display='flex';
+  document.getElementById('slist').innerHTML='';
+  document.getElementById('leftCount').textContent='جاري…';
+  fetch('https://sepa-scanner-qoxw.onrender.com/').catch(()=>{});
+
+  const MAX=3; let attempt=0, lastErr='';
+  while(attempt<MAX){
+    attempt++;
+    if(scanAbort)break;
+    document.getElementById('progTxt').textContent=
+      attempt===1?'⏳ إيقاظ الخادم… 60-90ث':`🔄 محاولة ${attempt}/${MAX}…`;
+    document.getElementById('progFill').style.width='8%';
+    let secs=0;
+    const timer=setInterval(()=>{
+      if(scanAbort){clearInterval(timer);return;}
+      secs++;
+      document.getElementById('progFill').style.width=Math.min(75,8+secs*.7)+'%';
+      document.getElementById('progTxt').textContent=`محاولة ${attempt}/${MAX} — ${secs}ث`;
+    },1000);
+    try{
+      const ctrl=new AbortController();
+      const tid=setTimeout(()=>ctrl.abort(),180000);
+      let r;
+      try{ r=await fetch(`https://sepa-scanner-qoxw.onrender.com/api/scan?list=${activeList}`,{signal:ctrl.signal}); }
+      finally{ clearTimeout(tid); }
+      clearInterval(timer);
+      if(!r.ok)throw new Error('خطأ '+r.status);
+      document.getElementById('progFill').style.width='92%';
+      const data=await r.json();
+      if(!Array.isArray(data)||!data.length)throw new Error('قائمة فارغة');
+      scanResults=data.map(d=>apiToUI(d));
+      document.getElementById('progFill').style.width='100%';
+      document.getElementById('leftCount').textContent=scanResults.length+' سهم';
+      document.getElementById('sb1').textContent='مسح: '+scanResults.length;
+      document.getElementById('sb2').textContent='مؤهل: '+scanResults.length;
+      document.getElementById('sb4').textContent=new Date().toLocaleTimeString('ar');
+      renderList();
+      done(); return;
+    }catch(e){
+      clearInterval(timer);
+      lastErr=e.name==='AbortError'?'انتهت المهلة':(e.message||String(e));
+      document.getElementById('leftCount').textContent='❌ محاولة '+attempt+' فشلت';
+      if(attempt<MAX&&!scanAbort){
+        for(let w=5;w>0;w--){
+          if(scanAbort)break;
+          document.getElementById('progTxt').textContent=`إعادة بعد ${w}ث…`;
+          await new Promise(res=>setTimeout(res,1000));
+        }
+      }
+    }
+  }
+  document.getElementById('slist').innerHTML=`<div class="idle">
+    <div class="idle-icon">❌</div>
+    <div class="idle-t" style="color:var(--red)">فشل الاتصال</div>
+    <div style="font-size:10px;color:var(--sidebar-txt2);margin-top:6px">${lastErr}</div>
+    <button onclick="startScan()" style="margin-top:10px;padding:9px 20px;background:var(--green);
+      border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:800;cursor:pointer">🔄 حاول مجدداً</button>
+  </div>`;
+  done();
+}
+function done(){
+  scanRunning=false; scanAbort=false;
+  document.getElementById('scanBtn').disabled=false;
+  document.getElementById('stopBtn').style.display='none';
+  setTimeout(()=>document.getElementById('prog').style.display='none',1500);
+}
+function stopScan(){
+  scanAbort=true;
+  document.getElementById('stopBtn').style.display='none';
+  document.getElementById('scanBtn').disabled=false;
+  scanRunning=false;
+  document.getElementById('prog').style.display='none';
+}
+
+// ═══════════════════════════════════
+// API → UI
+// ═══════════════════════════════════
+function apiToUI(d){
+  const bars=(d.bars_60||[]).map(b=>({t:new Date(b.t),o:b.o,h:b.h,l:b.l,c:b.c,v:b.v}));
+  const cur=d.cur,m50=d.m50,m150=d.m150,m200=d.m200,hi52=d.hi52,lo52=d.lo52;
+  // Minervini Trend Template — 8 شروط دقيقة (Trade Like a Stock Market Wizard, Ch.5 p.79)
+  const tt=d.tt||[
+    // TT1: السعر فوق MA150 وMA200 (نص الكتاب: "above both the 150-day and 200-day")
+    {name:'السعر > MA150 & MA200',pass:cur>m150&&cur>m200,
+     val:m200?((cur/m200-1)*100).toFixed(0)+'%':m150?((cur/m150-1)*100).toFixed(0)+'%':'—',key:'tt1'},
+    // TT2: MA150 فوق MA200
+    {name:'MA150 > MA200',pass:m150>m200,
+     val:m150&&m200?((m150/m200-1)*100).toFixed(1)+'%':'—',key:'tt2'},
+    // TT3: MA200 صاعد منذ شهر على الأقل (يفضل 4-5 أشهر)
+    {name:'MA200 صاعد ≥ 1 شهر',pass:!!d.ma200_rising,
+     val:d.ma200_rising?'✓ صاعد':'✗ راكد',key:'tt3'},
+    // TT4: MA50 فوق MA150 وMA200
+    {name:'MA50 > MA150 & MA200',pass:m50>m150&&m50>m200,
+     val:m50&&m150?((m50/m150-1)*100).toFixed(1)+'%':'—',key:'tt4'},
+    // TT5: السعر فوق MA50
+    {name:'السعر > MA50',pass:cur>m50,
+     val:m50?((cur/m50-1)*100).toFixed(0)+'%':'—',key:'tt5'},
+    // TT6: السعر 30%+ فوق قاع 52-أسبوع (أفضله 100-300% = تأكيد قوي)
+    {name:'30%+ فوق القاع السنوي',pass:lo52?cur>lo52*1.3:true,
+     val:lo52?((cur/lo52-1)*100).toFixed(0)+'%':'—',key:'tt6'},
+    // TT7: السعر داخل 25% من قمة 52-أسبوع (كلما أقرب للقمة أفضل)
+    {name:'ضمن 25% من القمة السنوية',pass:hi52?cur>hi52*.75:true,
+     val:hi52?((cur/hi52-1)*100).toFixed(0)+'%':'—',key:'tt7'},
+    // TT8: RS Rating لا تقل عن 70 (يفضل 80-90 للأفضل)
+    {name:'RS Rating ≥ 70',pass:(d.rs_rating||0)>=70,
+     val:(d.rs_rating||0).toString(),key:'tt8'},
+  ];
+  return {
+    sym:d.sym,bars,
+    cur,m50,m150,m200,hi52,lo52,
+    ma50:d.ma50||[],ma150:d.ma150||[],ma200:d.ma200||[],
+    tt,ttPass:d.tt_pass||tt.filter(t=>t.pass).length,
+    pivot:d.pivot,stop:d.stop,t1:d.t1,t2:d.t2,
+    baseStart:d.base_start_idx||0,
+    baseHigh:d.base_high||d.pivot,baseLow:d.base_low||d.stop,
+    baseDepth:d.base_depth||0,baseLenWeeks:d.base_len_weeks||0,
+    volPct:d.vol_pct||100,volDryup:!!d.vol_dryup,
+    isNR7:!!d.is_nr7,nearPivot:!!d.near_pivot,
+    rsRating:d.rs_rating||50,epsRating:d.eps_rating||50,compRating:d.comp_rating||50,
+    sepaScore:d.sepa_score||0,prob:d.prob||50,timing:d.timing||'—',
+    action:d.action||'راقب',rr:d.rr||2,change1y:d.change_1y||0,
+    ma200Rising:!!d.ma200_rising,
+  };
+}
+
+// ═══════════════════════════════════
+// RENDER LIST
+// ═══════════════════════════════════
+function filterR(r){
+  if(activeFilter==='buy')return r.filter(d=>d.sepaScore>=65);
+  if(activeFilter==='near')return r.filter(d=>d.nearPivot);
+  if(activeFilter==='vcp')return r.filter(d=>d.volDryup||d.isNR7);
+  return r;
+}
+
+function renderList(){
+  const el=document.getElementById('slist');
+  const list=filterR(scanResults);
+  if(!list.length){
+    el.innerHTML='<div class="idle"><div style="font-size:14px;color:var(--sidebar-txt2)">لا نتائج — جرّب فلتراً مختلفاً</div></div>';
+    return;
+  }
+  el.innerHTML=list.map((d,i)=>{
+    const sc=d.sepaScore;
+    const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
+    const scoreBg=sc>=80?'rgba(0,195,100,.15)':sc>=65?'rgba(44,123,229,.15)':'rgba(246,166,9,.15)';
+    const dots=Array.from({length:8},(_,j)=>`<div class="tt-dot${j<d.ttPass?' on':''}"></div>`).join('');
+    const chgPos=d.change1y>=0;
+    const chgTxt=(chgPos?'▲ +':'▼ ')+d.change1y.toFixed(1)+'%';
+    const chgColor=chgPos?'#63e4a6':'#ff93a7';
+    const chgBg=chgPos?'rgba(0,195,100,.12)':'rgba(230,55,87,.1)';
+    const sel=selectedSym===d.sym?' sel':'';
+    return `<div class="srow${sel}" onclick="selectStock('${d.sym}')">
+      <span class="srow-rank">${i+1}</span>
+      <div class="srow-info">
+        <div class="srow-sym">${d.sym}</div>
+        <div class="srow-dots">
+          <div style="display:flex;gap:2px">${dots}</div>
+          <span class="tt-pass">${d.ttPass}/8</span>
+          ${d.isNR7?'<span style="color:#58e5a3;font-size:12px;font-weight:800">NR7</span>':''}
+          ${d.volDryup?'<span style="color:#67d9ec;font-size:12px;font-weight:800">جفاف</span>':''}
+        </div>
+      </div>
+      <div class="srow-right">
+        <div class="srow-price">$${d.cur.toFixed(1)}</div>
+        <div class="srow-chg" style="background:${chgBg};color:${chgColor}">${chgTxt}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// SELECT STOCK
+// ═══════════════════════════════════
+async function selectStock(sym){
+  selectedSym=sym;
+  document.querySelectorAll('.srow').forEach(r=>{
+    const s=r.querySelector('.srow-sym');
+    r.classList.toggle('sel',s&&s.textContent===sym);
+  });
+  let d=scanResults.find(r=>r.sym===sym);
+  if(!d){
+    document.getElementById('prog').style.display='flex';
+    document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
+    try{
+      const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
+      const a=await r.json();
+      if(!a.error) d=apiToUI(a);
+    }catch(e){}
+    document.getElementById('prog').style.display='none';
+  }
+  if(!d)return;
+  currentData=d;
+  showDetail(d);
+}
+
+async function quickAnalyze(){
+  const sym=document.getElementById('tickerIn').value.trim().toUpperCase();
+  if(!sym)return;
+  document.getElementById('prog').style.display='flex';
+  document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
+  try{
+    const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
+    const a=await r.json();
+    if(a.error)throw new Error(a.error);
+    const d=apiToUI(a);
+    if(!scanResults.find(r=>r.sym===sym)){scanResults.unshift(d);renderList();}
+    selectedSym=sym; currentData=d;
+    document.getElementById('leftCount').textContent=scanResults.length+' نتيجة';
+    showDetail(d);
+  }catch(e){alert('فشل تحليل '+sym+': '+e.message);}
+  document.getElementById('prog').style.display='none';
+}
+
+function showDetail(d){
+  document.getElementById('emptyState').style.display='none';
+  const dv=document.getElementById('detailView');
+  dv.style.display='flex'; dv.style.flexDirection='column';
+
+  // Header
+  document.getElementById('stockHdr').style.display='flex';
+  const sc=d.sepaScore;
+  const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
+  document.getElementById('shLogo').textContent=d.sym.slice(0,2);
+  document.getElementById('shLogo').style.background=scoreColor;
+  document.getElementById('shSym').textContent=d.sym;
+  document.getElementById('shName').textContent='SEPA Score: '+sc+'/100';
+  document.getElementById('shPrice').textContent='$'+d.cur.toFixed(2);
+  const chgEl=document.getElementById('shChg');
+  chgEl.textContent=(d.change1y>=0?'▲ +':'▼ ')+d.change1y.toFixed(1)+'% سنوي';
+  chgEl.style.color=d.change1y>=0?'#00954e':'var(--red)';
+  chgEl.style.background=d.change1y>=0?'rgba(0,195,100,.1)':'rgba(230,55,87,.1)';
+
+  const badges=document.getElementById('shBadges');
+  badges.innerHTML=[
+    d.isNR7?`<div class="sh-badge" style="color:#00c364;border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.08)">NR7</div>`:'',
+    d.volDryup?`<div class="sh-badge" style="color:#06b6d4;border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.08)">تجفيف ${d.volPct}%</div>`:'',
+    d.nearPivot?`<div class="sh-badge" style="color:var(--red);border-color:rgba(230,55,87,.3);background:rgba(230,55,87,.08)">قرب Pivot</div>`:'',
+    `<div class="sh-badge" style="color:${scoreColor};border-color:${scoreColor}40;background:${scoreColor}10">TT ${d.ttPass}/8</div>`,
+  ].join('');
+
+  const form = document.getElementById('forecastForm');
+  if (form.dataset.symbol !== d.sym) {
+    form.dataset.symbol = d.sym;
+    form.elements.pivot.value = Number.isFinite(d.pivot) && d.pivot > 0 ? d.pivot : '';
+    document.getElementById('aiResult').replaceChildren();
+    updateForecastQuestion();
+  }
+
+  // Render current tab
+  renderCurrentTab(d);
+  dv.closest('.main').scrollTop=0;
+}
+
+function renderCurrentTab(d){
+  if(currentTab==='chart')   buildChart(d);
+  if(currentTab==='vcp')     buildVCP(d);
+  if(currentTab==='pivot')   buildPivot(d);
+  if(currentTab==='analysis')buildAnalysis(d);
+}
+
+// ═══════════════════════════════════
+// CHART TAB
+// ═══════════════════════════════════
+function buildChart(d){
+  if(chartInst){chartInst.destroy();chartInst=null;}
+  if(!d)return;
+
+  // Overview stats
+  const chgColor=d.change1y>=0?'var(--green)':'var(--red)';
+  document.getElementById('os-price').textContent='$'+d.cur.toFixed(2);
+  const chgEl=document.getElementById('os-chg');
+  chgEl.textContent=(d.change1y>=0?'+':'')+d.change1y.toFixed(1)+'%';
+  chgEl.className='ostat-val '+(d.change1y>=0?'green':'red');
+  document.getElementById('os-ma50').textContent=d.m50?'$'+d.m50.toFixed(0):'—';
+  document.getElementById('os-ma150').textContent=d.m150?'$'+d.m150.toFixed(0):'—';
+  document.getElementById('os-ma200').textContent=d.m200?'$'+d.m200.toFixed(0):'—';
+  document.getElementById('os-hi').textContent=d.hi52?'$'+d.hi52.toFixed(0):'—';
+  document.getElementById('os-lo').textContent=d.lo52?'$'+d.lo52.toFixed(0):'—';
+  const sc=d.sepaScore;
+  const sepaEl=document.getElementById('os-sepa');
+  sepaEl.textContent=sc;
+  sepaEl.style.color=sc>=80?'var(--green)':sc>=65?'var(--blue)':'var(--amber)';
+
+  const slice=d.bars.slice(-chartPeriod); const n=slice.length;
+  if(!n)return;
+  const labels=slice.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
+  const closes=slice.map(b=>b.c);
+
+  const maCalc=(p)=>{
+    const full=d.bars.slice(-chartPeriod-p);
+    const mf=[];
+    for(let i=p-1;i<full.length;i++) mf.push(full.slice(i-p+1,i+1).reduce((s,v)=>s+v.c,0)/p);
+    return mf.slice(-n);
+  };
+
+  const annotPlugin={id:'ann',afterDraw(chart){
+    const {ctx,chartArea:{left,right,top,bottom},scales:{y}}=chart;
+    ctx.save();
+    // Pivot
+    if(d.pivot){
+      const pivY=y.getPixelForValue(d.pivot);
+      if(pivY>=top&&pivY<=bottom){
+        ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
+        ctx.strokeStyle='rgba(0,195,100,.7)';ctx.lineWidth=1.5;ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='rgba(0,195,100,.85)';ctx.font='bold 9px Inter';ctx.textAlign='left';
+        ctx.fillText(`Pivot $${d.pivot.toFixed(2)}`,left+4,pivY-4);
+      }
+    }
+    // Stop
+    if(d.stop){
+      const stopY=y.getPixelForValue(d.stop);
+      if(stopY>=top&&stopY<=bottom){
+        ctx.beginPath();ctx.moveTo(left,stopY);ctx.lineTo(right,stopY);
+        ctx.strokeStyle='rgba(230,55,87,.5)';ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+        ctx.fillStyle='rgba(230,55,87,.7)';ctx.font='bold 9px Inter';ctx.textAlign='left';
+        ctx.fillText(`Stop $${d.stop.toFixed(2)}`,left+4,stopY-4);
+      }
+    }
+    ctx.restore();
+  }};
+
+  const wrap=document.getElementById('chartMain');
+  const cv=document.getElementById('mainChart');
+  const W=wrap.getBoundingClientRect().width||800;
+  const H=wrap.getBoundingClientRect().height||350;
+  cv.width=Math.round(W-24); cv.height=Math.round(H-24);
+
+  const ctx=cv.getContext('2d');
+  chartInst=new Chart(ctx,{
+    type:'line', plugins:[annotPlugin],
+    data:{labels,datasets:[
+      {label:'السعر',data:closes,borderColor:'#1a2035',borderWidth:2,pointRadius:0,fill:false,tension:.12,order:1},
+      {label:'MA50', data:maCalc(50), borderColor:'#2c7be5',borderWidth:1.5,pointRadius:0,tension:.3,order:2},
+      {label:'MA150',data:maCalc(150),borderColor:'#f6a609',borderWidth:1.5,pointRadius:0,tension:.3,order:3},
+      {label:'MA200',data:maCalc(200),borderColor:'#7c5cfc',borderWidth:1.5,pointRadius:0,tension:.3,order:4},
+    ]},
+    options:{
+      responsive:false, maintainAspectRatio:false,
+      animation:{duration:250},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(26,32,53,.96)',titleColor:'#fff',bodyColor:'#8899bb',
+          borderColor:'#e2e6ed',borderWidth:1,
+          callbacks:{label:c=>`${c.dataset.label}: $${c.parsed.y.toFixed(2)}`}
+        }
+      },
+      scales:{
+        x:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#53637a',font:{size:13,weight:600},maxTicksLimit:7,maxRotation:0}},
+        y:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#53637a',font:{size:13,weight:600},maxTicksLimit:8,
+          callback:v=>'$'+v.toFixed(0)},position:'right'}
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════
+// VCP TAB
+// ═══════════════════════════════════
+function buildVCP(d){
+  // VCP visual
+  const c1h=70, c2h=Math.round(70*.58), c3h=Math.round(70*.3);
+  const dep=d.baseDepth||8;
+  document.getElementById('vcpVisual').innerHTML=`
+    <div class="vcp-bar" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.65),rgba(249,115,22,.15));border:1px solid rgba(249,115,22,.35)">
+      <div class="vcp-bar-pct">${dep.toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:#f97316">C1</div>
+    </div>
+    <div class="vcp-bar" style="height:${c2h}px;background:linear-gradient(180deg,rgba(246,166,9,.65),rgba(246,166,9,.15));border:1px solid rgba(246,166,9,.35)">
+      <div class="vcp-bar-pct">${(dep*.58).toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:#f6a609">C2</div>
+    </div>
+    <div class="vcp-bar" style="height:${c3h}px;background:linear-gradient(180deg,rgba(0,195,100,.65),rgba(0,195,100,.15));border:1px solid rgba(0,195,100,.35)">
+      <div class="vcp-bar-pct">${(dep*.3).toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:var(--green)">C3 🚀</div>
+    </div>
+    <div class="vcp-pivot-line">
+      <div class="vcp-pivot-txt">Pivot 🎯</div>
+    </div>`;
+
+  // Volume bars (last 20 bars)
+  const bars20=d.bars.slice(-20);
+  const avgVol=bars20.reduce((s,b)=>s+(b.v||0),0)/Math.max(1,bars20.length);
+  const maxVol=Math.max(...bars20.map(b=>b.v||1));
+  document.getElementById('volBars').innerHTML=bars20.map(b=>{
+    const h=Math.round((b.v||0)/maxVol*38);
+    const isLow=(b.v||0)<avgVol*.7;
+    const color=isLow?'rgba(6,182,212,.7)':'rgba(107,122,153,.4)';
+    return `<div class="vol-b" style="height:${Math.max(2,h)}px;background:${color}"></div>`;
+  }).join('');
+
+  // Metrics
+  document.getElementById('vcp-depth').textContent=(d.baseDepth||0).toFixed(0)+'%';
+  document.getElementById('vcp-weeks').textContent=(d.baseLenWeeks||0)+' أسبوع';
+  document.getElementById('vcp-vol').textContent=(d.volPct||100).toFixed(0)+'%';
+
+  // Score
+  const vcpScore=Math.round((d.volDryup?30:0)+(d.isNR7?25:0)+(d.baseDepth>5&&d.baseDepth<30?20:0)+(d.baseLenWeeks>3?15:0)+(d.nearPivot?10:0));
+  document.getElementById('vcp-score').textContent=vcpScore+'/100';
+  document.getElementById('vcp-score').style.color=vcpScore>=70?'var(--green)':vcpScore>=50?'var(--blue)':'var(--amber)';
+
+  // Signals
+  const signals=[
+    {n:'NR7', on:d.isNR7, c:'var(--green)', bg:'rgba(0,195,100,.1)', txt:'أضيق نطاق خلال 7 شمعات'},
+    {n:'تجفيف الحجم', on:d.volDryup, c:'#06b6d4', bg:'rgba(6,182,212,.1)', txt:d.volPct+'% من المتوسط'},
+    {n:'قرب Pivot', on:d.nearPivot, c:'var(--red)', bg:'rgba(230,55,87,.1)', txt:'ضمن 4%'},
+    {n:'قاعدة صحية', on:d.baseDepth>4&&d.baseDepth<30, c:'var(--blue)', bg:'rgba(44,123,229,.1)', txt:'عمق '+d.baseDepth.toFixed(0)+'%'},
+  ];
+  document.getElementById('vcpSignals').innerHTML=signals.map(s=>
+    `<div class="pill" style="color:${s.on?'var(--main-txt)':'var(--main-txt2)'};background:${s.on?s.bg:'transparent'};border-color:${s.on?s.c+'50':'var(--main-border)'}">
+      <div class="pill-dot" style="background:${s.on?s.c:'var(--main-border)'}"></div>
+      ${s.n}${s.txt?' — '+s.txt:''}
+    </div>`).join('');
+
+  // Reading
+  const sc=d.sepaScore;
+  let reading='';
+  if(sc>=80&&d.nearPivot&&d.volDryup)
+    reading=`<strong style="color:var(--green)">إعداد VCP مثالي 🔥</strong><br>القاعدة مكتملة (${d.baseDepth.toFixed(0)}% عمق، ${d.baseLenWeeks||0} أسبوع)، الحجم جاف (${d.volPct}%)، السعر قرب نقطة الاختراق ($${d.pivot?.toFixed(2)||'—'}). انتظر شمعة اختراق بحجم 40%+ فوق المتوسط.`;
+  else if(sc>=65&&(d.volDryup||d.isNR7))
+    reading=`<strong style="color:var(--blue)">إعداد VCP جيد ⭐</strong><br>القاعدة في مرحلة الانضغاط. الحجم ${d.volDryup?'جاف — إشارة ممتازة':'طبيعي — انتظر مزيداً من الجفاف'}. ضع تنبيهاً عند $${d.pivot?.toFixed(2)||'—'}.`;
+  else
+    reading=`<strong style="color:var(--amber)">القاعدة لم تكتمل بعد ⏳</strong><br>انتظر: تجفيف الحجم، اقتراب السعر من $${d.pivot?.toFixed(2)||'—'}، وتأكيد NR7 أو نطاق ضيق.`;
+  document.getElementById('vcpReading').innerHTML=reading;
+}
+
+// ═══════════════════════════════════
+// PIVOT TAB
+// ═══════════════════════════════════
+function buildPivot(d){
+  const pivot=d.pivot||d.cur*1.03;
+  const stop=d.stop||(pivot*.92); // 8% تحت Pivot (سعر الدخول)
+  const t1=d.t1||pivot*1.2;
+  const t2=d.t2||pivot*1.25;
+  const dist=((pivot-d.cur)/d.cur*100);
+  const distTxt=dist<=0?'✅ فوق Pivot!':('+'+dist.toFixed(1)+'% للاختراق');
+  document.getElementById('pvt-dist').textContent=distTxt;
+  document.getElementById('pvt-dist').style.color=dist<=0?'var(--green)':'var(--blue)';
+
+  // Breakout visual
+  const range=pivot-stop;
+  const levels=[
+    {price:t2,   label:'هدف 2',color:'#7c5cfc'},
+    {price:t1,   label:'هدف 1',color:'#2c7be5'},
+    {price:pivot,label:'Pivot 🎯',color:'#00c364'},
+    {price:d.cur,label:'السعر الحالي',color:'#1a2035'},
+    {price:stop, label:'Stop Loss',color:'#e63757'},
+  ];
+  document.getElementById('breakoutVisual').innerHTML=levels.map(l=>
+    `<div class="bov-price-line">
+      <div class="bov-label" style="color:${l.color}">${l.label}</div>
+      <div class="bov-line" style="border-color:${l.color}"></div>
+      <div class="bov-price-tag" style="background:${l.color}15;color:${l.color};border:1px solid ${l.color}40">$${l.price.toFixed(2)}</div>
+    </div>`).join('');
+
+  // Zone bar marker
+  const zoneRange=pivot-stop;
+  const curPos=Math.max(0,Math.min(100,(d.cur-stop)/zoneRange*100));
+  document.getElementById('zoneBg').innerHTML='';
+  document.getElementById('zoneMarkerWrap').innerHTML=`
+    <div class="zone-marker" style="right:${100-curPos}%;background:#1a2035">
+      <div class="zone-marker-lbl" style="color:#1a2035;right:-20px">الآن</div>
+    </div>
+    <div class="zone-marker" style="right:0;background:var(--green)">
+      <div class="zone-marker-lbl" style="color:var(--green)">Pivot</div>
+    </div>`;
+
+  // Probability
+  const prob=d.prob||50;
+  const arcOffset=125.6*(1-prob/100);
+  const probEl=document.getElementById('probArc');
+  probEl.setAttribute('stroke-dashoffset',arcOffset.toFixed(1));
+  probEl.setAttribute('stroke',prob>=70?'#00c364':prob>=50?'#2c7be5':'#f6a609');
+  document.getElementById('pivProbNum').textContent=prob+'%';
+  document.getElementById('pivProbNum').style.color=prob>=70?'var(--green)':prob>=50?'var(--blue)':'var(--amber)';
+
+  // Timing
+  document.getElementById('pivTiming').textContent=d.timing||'1–3 أسابيع';
+  const timingFactors=[
+    d.isNR7&&{n:'NR7 — ضغط متقدم',c:'var(--green)'},
+    d.volDryup&&{n:'حجم جاف',c:'#06b6d4'},
+    d.nearPivot&&{n:'قرب Pivot',c:'var(--red)'},
+    d.ttPass>=7&&{n:'TT '+d.ttPass+'/8',c:'var(--blue)'},
+  ].filter(Boolean);
+  document.getElementById('pivTimingPills').innerHTML=timingFactors.map(f=>
+    `<div class="pill" style="color:${f.c};background:${f.c}15;border-color:${f.c}40;font-size:14px">
+      <div class="pill-dot" style="background:${f.c}"></div>${f.n}</div>`).join('');
+
+  // Checklist
+  const checks=[
+    {done:d.nearPivot, t:'السعر قرب Pivot', s:'ضمن 4% من $'+pivot.toFixed(2), c:'var(--green)'},
+    {done:d.volDryup,  t:'تجفيف الحجم',    s:d.volPct+'% من المتوسط — أقل من 70% = جيد', c:'#06b6d4'},
+    {done:d.isNR7,     t:'NR7 — أضيق نطاق', s:'7 شمعات الأخيرة أضيق — طاقة مضغوطة', c:'var(--blue)'},
+    {done:d.ttPass>=7, t:'Trend Template '+d.ttPass+'/8', s:'7+ شروط = إعداد مثالي', c:'var(--purple)'},
+    {done:d.rsRating>=70,t:'RS Rating '+d.rsRating, s:(d.rsRating>=80?'ممتاز (80+)':d.rsRating>=70?'مقبول (70-79)':'دون الحد')+' — الأفضل 80-90', c:'#f97316'},
+  ];
+  document.getElementById('breakoutChecklist').innerHTML=checks.map(c=>
+    `<div class="tl-item">
+      <div class="tl-dot" style="background:${c.done?c.c+'20':'var(--main-bg)'};color:${c.done?c.c:'var(--main-txt3)'};border-color:${c.done?c.c:'var(--main-border)'}">${c.done?'✓':'○'}</div>
+      <div class="tl-txt">
+        <div class="tl-title" style="color:${c.done?'var(--main-txt)':'var(--main-txt2)'}">${c.t}</div>
+        <div class="tl-sub">${c.s}</div>
+      </div>
+    </div>`).join('');
+
+  // Trade plan
+  const rr=d.rr||2;
+  const lossW=Math.round(100/(1+rr)); const gainW=100-lossW;
+  document.getElementById('pvt-rr').textContent='R:R  1:'+rr;
+  document.getElementById('pvt-rr-lbl').textContent='ربح محتمل ~'+Math.round(rr*7)+'%';
+  document.getElementById('tradePlan').innerHTML=`
+    <div class="tp-card" style="border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.05)">
+      <div class="tp-lbl" style="color:var(--green)">🎯 الدخول</div>
+      <div class="tp-val" style="color:var(--green)">$${pivot.toFixed(2)}</div>
+      <div class="tp-sub">عند كسر Pivot بحجم</div>
+    </div>
+    <div class="tp-card" style="border-color:rgba(230,55,87,.25);background:rgba(230,55,87,.05)">
+      <div class="tp-lbl" style="color:var(--red)">🛑 Stop Loss</div>
+      <div class="tp-val" style="color:var(--red)">$${stop.toFixed(2)}</div>
+      <div class="tp-sub">-7% من سعر الشراء</div>
+    </div>
+    <div class="tp-card" style="border-color:rgba(44,123,229,.25);background:rgba(44,123,229,.05)">
+      <div class="tp-lbl" style="color:var(--blue)">✅ هدف 1</div>
+      <div class="tp-val" style="color:var(--blue)">$${t1.toFixed(2)}</div>
+      <div class="tp-sub">+20-25% — بيع نصف</div>
+    </div>
+    <div class="tp-card" style="border-color:rgba(124,92,252,.25);background:rgba(124,92,252,.05)">
+      <div class="tp-lbl" style="color:var(--purple)">🏆 هدف 2</div>
+      <div class="tp-val" style="color:var(--purple)">$${t2.toFixed(2)}</div>
+      <div class="tp-sub">+25% — بيع الباقي</div>
+    </div>`;
+  document.getElementById('rrBar').innerHTML=`
+    <div class="rr-loss" style="width:${lossW}%"></div>
+    <div class="rr-gain" style="width:${gainW}%"></div>`;
+}
+
+// ═══════════════════════════════════
+// ANALYSIS TAB
+// ═══════════════════════════════════
+function buildAnalysis(d){
+  const sc=d.sepaScore;
+  const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
+  const circ=226.2, offset=circ-(sc/100)*circ;
+  const arc=document.getElementById('scoreArc');
+  arc.style.stroke=scoreColor; arc.setAttribute('stroke-dashoffset',offset.toFixed(1));
+  document.getElementById('scNum').textContent=sc;
+  document.getElementById('scNum').style.color=scoreColor;
+  const actEl=document.getElementById('scAction');
+  actEl.textContent=d.action||'راقب';
+  actEl.style.background=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
+  document.getElementById('scProb').textContent=d.prob+'%';
+  document.getElementById('scProb').style.color=sc>=70?'var(--green)':sc>=50?'var(--blue)':'var(--amber)';
+
+  // TT
+  document.getElementById('ttCount').textContent=d.ttPass+'/8';
+  document.getElementById('ttList').innerHTML=d.tt.map(t=>
+    `<div class="tt-cell ${t.pass?'p':'f'}">
+      <div class="tt-ico ${t.pass?'p':'f'}">${t.pass?'✓':'✗'}</div>
+      <span class="tt-name">${t.name}</span>
+      <span class="tt-val" style="color:${t.pass?'var(--green)':'var(--red)'}">${t.val}</span>
+    </div>`).join('');
+
+  // Ratings
+  document.getElementById('ratList').innerHTML=[
+    ['RS Rating',d.rsRating],['EPS Rating',d.epsRating],['Composite',d.compRating]
+  ].map(([n,v])=>{
+    const c=v>=85?'var(--green)':v>=70?'var(--blue)':'var(--amber)';
+    return `<div class="rat-row">
+      <span class="rat-name">${n}</span>
+      <div class="rat-track"><div class="rat-fill" style="width:${v}%;background:${c}"></div></div>
+      <span class="rat-num" style="color:${c}">${v}</span>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════
+// RULES TAB
+// ═══════════════════════════════════
+// ═══════════════════════════════════════════════════════
+// قواعد SEPA من كتاب Trade Like a Stock Market Wizard
+// ═══════════════════════════════════════════════════════
+const RULES=[
+  {n:1,t:'Stage 2 — المرحلة الثانية فقط',
+   e:'مينرفيني: "virtually every superperformance stock made its big gain while in stage 2 of its price cycle." لا تشترِ في Stage 1 (ركود) أو Stage 3-4 (تراجع).',
+   sub:'TT: السعر > MA150 و MA200، MA200 صاعد.'},
+  {n:2,t:'RS Rating ≥ 70 (يفضل 80–90)',
+   e:'النص الحرفي من الكتاب: "no less than 70, and preferably in the 80s or 90s, which will generally be the case with the better selections."',
+   sub:'في الماسح: نحتسبها ≥ 70 للمرور، لكن الأفضل ≥ 80.'},
+  {n:3,t:'Trend Template — 8 شروط كاملة',
+   e:'يجب أن يحقق السهم الـ 8 شروط جميعها دون استثناء. أي سهم يفوّت شرطاً واحداً لا يُعتبر مرشحاً.',
+   sub:'TT1-5: موقع السعر من المتوسطات. TT6-7: مستوى السعر من القمة والقاع. TT8: RS Rating.'},
+  {n:4,t:'ادخل عند نقطة Pivot المحددة فقط',
+   e:'الـ Pivot هو نقطة اختراق حافة القاعدة. الدخول مبكراً = مخاطرة عالية. الدخول متأخراً = نسبة R:R سيئة. النقطة الصحيحة هي لحظة الاختراق.',
+   sub:'المقبول: داخل 5% فوق الـ Pivot. بعد 5%: السهم "extended" لا تطارده.'},
+  {n:5,t:'حجم الاختراق: 40–50% فوق المتوسط',
+   e:'النص من الكتاب: "volume is 40 to 50 percent or more above the average daily volume." الحجم العالي يثبت أن المؤسسات تشتري، وليس ضغطاً مؤقتاً.',
+   sub:'بدون حجم كافٍ = breakout وهمي. لا تدخل بحجم منخفض.'},
+  {n:6,t:'وقف الخسارة: 7–8% تحت سعر الشراء (Pivot)',
+   e:'النص الحرفي: "initial stop-loss of 7 to 8 percent below your purchase price." الوقف يُحسب من سعر الدخول (Pivot)، ليس من السعر الحالي.',
+   sub:'مثال: دخول عند $50 → وقف عند $46–$46.50. التزم به دائماً، بلا استثناء.'},
+  {n:7,t:'بيع تدريجي: نصف عند +20–25%',
+   e:'بيع 50% من المركز عند ربح 20-25% يؤمّن الأرباح ويترك مجالاً للربح الأكبر. الهدف النهائي 25%+.',
+   sub:'لا تنتظر "الضعف الأساسي" لتبيع — البيع يكون على القوة.'},
+  {n:8,t:'لا تضاعف الخاسر — اقطع خسائرك فوراً',
+   e:'مينرفيني: "I will never go long a stock that is trading below its declining 200-day moving average." إذا تجاوز الوقف فأغلق بلا تردد.',
+   sub:'90% انتظار، 10% تداول — الصبر هو السلاح الأقوى.'},
+];
+document.getElementById('tab-rules').innerHTML=RULES.map(r=>`
+  <div class="rule-card">
+    <div class="rule-num">${r.n}</div>
+    <div style="flex:1">
+      <div class="rule-t">${r.t}</div>
+      <div class="rule-b">${r.e}</div>
+      ${r.sub?`<div style="margin-top:6px;padding:6px 10px;background:rgba(44,123,229,.07);border-radius:6px;border-right:3px solid #2c7be5;font-size:14px;color:#1e56a0;line-height:1.6">${r.sub}</div>`:''}
+    </div>
+  </div>`).join('');
+
+// ═══════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════
+function setTab(id,btn){
+  currentTab=id;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  btn?.classList.add('on');
+  ['chart','vcp','pivot','analysis','rules'].forEach(t=>{
+    const el=document.getElementById('tab-'+t);
+    if(t===id){el.style.display='';el.style.removeProperty('display');}
+    else{el.style.display='none';}
+  });
+  if(currentData) renderCurrentTab(currentData);
+  document.querySelector('.main').scrollTop=0;
+}
+function showD(title,body){
+  document.getElementById('fdT').textContent=title;
+  document.getElementById('fdB').innerHTML=body;
+  document.getElementById('fdPop').style.display='block';
+  document.getElementById('fdOv').style.display='block';
+}
+function closeD(){
+  document.getElementById('fdPop').style.display='none';
+  document.getElementById('fdOv').style.display='none';
+}
+
+function openAITab(){
+  // Switch to analysis tab and scroll to AI card
+  const btn = document.querySelector('.tab[onclick*="analysis"]');
+  setTab('analysis', btn);
+  setTimeout(()=>{
+    const aiCard = document.getElementById('aiCard');
+    if(aiCard) aiCard.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }, 100);
+}
+
+function updateForecastQuestion(){
+  const form = document.getElementById('forecastForm');
+  const fields = form.elements;
+  const pivot = fields.pivot.value;
+  const symbol = form.dataset.symbol;
+  const rule = fields.rule.selectedOptions[0].textContent;
+  const volume = Number(fields.volume.value);
+  const volumeRule = volume > 0 ? `، مع حجم تداول أعلى من متوسط 50 جلسة بـ ${volume}٪ في جلسة التأكيد` : '';
+  document.getElementById('forecastQuestion').textContent = symbol && pivot
+    ? `ما احتمال اختراق ${symbol} مستوى ${pivot} خلال ${fields.horizon.value} جلسة؟ الشرط: ${rule}${volumeRule}.`
+    : 'حدد مستوى Pivot لعرض سؤال التنبؤ.';
+}
+
+function previewForecast(){
+  const form = document.getElementById('forecastForm');
+  if (!form.reportValidity()) return;
+  updateForecastQuestion();
+  document.getElementById('aiResult').textContent = 'هذه معاينة للسؤال. لم يُرسل طلب إلى النماذج.';
+}
+
+document.getElementById('forecastForm').addEventListener('input', updateForecastQuestion);
+
+function forecastLine(parent, tag, value){
+  const element = document.createElement(tag);
+  element.textContent = value;
+  parent.append(element);
+}
+
+function renderForecastSummary(parent, data){
+  const summary = document.createElement('div');
+  summary.className = 'forecast-summary';
+  const partial = !Number.isFinite(data.median_final) && Number.isFinite(data.partial_median);
+  const entries = [
+    [partial ? 'وسيط الردود المتاحة · تقدير جزئي' : 'وسيط المتنبئين الأربعة', partial ? data.partial_median : data.median_final],
+    ['تقدير المشرف', data.supervisor],
+  ];
+  for (const [title, value] of entries) {
+    const card = document.createElement('div');
+    card.className = 'forecast-summary-card';
+    forecastLine(card, 'span', title);
+    const valid = Number.isFinite(value);
+    if (!valid) card.dataset.missing = '';
+    forecastLine(card, 'strong', valid ? value + '٪' : 'غير متاح');
+    summary.append(card);
+  }
+  parent.append(summary);
+}
+
+function createForecastFlow(parent, title){
+  const stages = {
+    interpret:'مذكرة التفسير', facts:'الباحثان بالتوازي', check:'تدقيق الوقائع',
+    A:'A · النظرة الخارجية', B:'B · التفكيك والأطراف',
+    C:'C · الأخبار والتحديث', D:'D · المشكّك',
+    review:'المراجعة', median:'الوسيط', synth:'المشرف والسيناريوهات',
+  };
+  const labels = {pending:'بانتظار البدء', running:'يعمل الآن', done:'اكتمل', error:'تعذّر', skipped:'تُخطّيت'};
+  const errorLabels = {no_verdict:'لم يُستخرج احتمال', no_api_key:'مفتاح API مفقود', empty_response:'رد فارغ'};
+  const panel = document.createElement('section');
+  panel.className = 'forecast-flow';
+  const head = document.createElement('div');
+  head.className = 'forecast-flow-head';
+  forecastLine(head, 'strong', title);
+  const cost = document.createElement('span');
+  head.append(cost);
+  const track = document.createElement('div');
+  track.className = 'forecast-flow-track';
+  track.tabIndex = 0;
+  track.setAttribute('aria-label', 'مخطط مراحل التنبؤ');
+  panel.append(head, track);
+
+  const branch = document.createElement('div');
+  branch.className = 'forecast-branch';
+  const boxes = {};
+  for (const [key, title] of Object.entries(stages)) {
+    const box = document.createElement('div');
+    box.className = 'forecast-step';
+    forecastLine(box, 'span', title);
+    const status = document.createElement('small');
+    const detail = document.createElement('em');
+    box.append(status, detail);
+    boxes[key] = {box, status, detail};
+    if (key === 'A') track.append(branch);
+    ('ABCD'.includes(key) ? branch : track).append(box);
+  }
+  parent.replaceChildren(panel);
+
+  function update(job){
+    cost.textContent = 'التكلفة: $' + Number(job.cost || 0).toFixed(4);
+    for (const [key, parts] of Object.entries(boxes)) {
+      const state = job.nodes?.[key] || 'pending';
+      const error = job.node_errors?.[key];
+      parts.box.dataset.status = state;
+      parts.status.textContent = labels[state] || state;
+      parts.detail.hidden = !error;
+      parts.detail.textContent = !error ? '' : error.http_status === 402
+        ? 'رصيد غير كافٍ (402)' : [errorLabels[error.error_type] || error.error_type,
+          error.http_status && 'HTTP ' + error.http_status, error.model].filter(Boolean).join(' · ');
+    }
+  }
+  update({});
+  return update;
+}
+
+async function runAIAnalysis(event){
+  event.preventDefault();
+  const form = event.currentTarget;
+  const symbol = form.dataset.symbol;
+  const btn = document.getElementById('aiBtn');
+  if (!symbol || btn.disabled) return;
+  const fields = form.elements;
+  const options = {
+    pivot: Number(fields.pivot.value),
+    rule: fields.rule.value,
+    horizon: Number(fields.horizon.value),
+    volume: Number(fields.volume.value),
+    runs: Number(fields.runs.value),
+    reuse: fields.reuse.checked,
+    stable: fields.stable.checked,
+    review: fields.review.checked,
+  };
+  const result = document.getElementById('aiResult');
+  btn.disabled = true;
+  btn.textContent = 'جارٍ التنبؤ…';
+  result.textContent = `جارٍ جمع تقديرات الوكلاء لسهم ${symbol}…`;
+  try {
+    const response = await fetch('/api/ai-forecast/' + encodeURIComponent(symbol), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(options),
+    });
+    const run = await response.json();
+    if (!response.ok) throw new Error(run.error || 'تعذّر بدء التنبؤ.');
+    const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(run.job_id);
+    const flow = createForecastFlow(result, 'مراحل التنبؤ · ' + symbol);
+    let job;
+    do {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      const status = await fetch(jobUrl, {cache:'no-store'});
+      job = await status.json();
+      if (!status.ok || job.status === 'error') throw new Error(job.error || 'تعذّر إكمال التنبؤ.');
+      if (form.dataset.symbol === symbol) flow(job);
+    } while (job.status === 'running');
+    if (form.dataset.symbol !== symbol) return;
+    const data = job.result;
+    forecastLine(result, 'strong', `${symbol} · Pivot ${options.pivot} · ${options.horizon} جلسة · بيانات ${run.latest_session}`);
+    if (data.incomplete) {
+      forecastLine(result, 'p', 'تنبؤ غير مكتمل. راجع حالة المراحل وتقديرات المتنبئين أدناه.');
+      // أظهر زر الاستئناف وخزّن job_id + run_id (run_id يبقى بعد إعادة النشر)
+      const resumeBtn = document.getElementById('aiResumeBtn');
+      resumeBtn.dataset.jobId = run.job_id;
+      if (data.run_id) {
+        resumeBtn.dataset.runId = data.run_id;
+        try { localStorage.setItem('lastIncompleteRunId', data.run_id); } catch(e){}
+      }
+      resumeBtn.style.display = '';
+    } else {
+      document.getElementById('aiResumeBtn').style.display = 'none';
+      try { localStorage.removeItem('lastIncompleteRunId'); } catch(e){}
+    }
+    renderForecastSummary(result, data);
+    if (Number.isFinite(data.spread)) {
+      forecastLine(result, 'p', 'الفارق بين أعلى وأدنى تقدير: ' + data.spread + ' نقطة مئوية.');
+    }
+    if (data.facts_reused) forecastLine(result, 'p', 'استُخدم ملف الوقائع المحفوظ للسؤال.');
+    const forecasters = document.createElement('ul');
+    for (const [key, agent] of Object.entries(data.forecasters)) {
+      const samples = agent.samples.map(p => p + '٪').join('، ');
+      const value = agent.final === null ? 'لا تقدير صالح' : agent.final + '٪';
+      forecastLine(forecasters, 'li', `${key} · ${agent.role_ar} — ${value}${samples ? ' | التشغيلات الأولى: ' + samples : ''}`);
+    }
+    result.append(forecasters);
+    for (const lang of ['ar', 'en']) {
+      const synthesis = data.synth;
+      if (!synthesis?.summary?.[lang]) continue;
+      const details = document.createElement('details');
+      details.dir = lang === 'en' ? 'ltr' : 'rtl';
+      forecastLine(details, 'summary', lang === 'ar' ? 'تقرير المشرف والسيناريوهات' : 'Supervisor report and scenarios');
+      forecastLine(details, 'p', synthesis.summary[lang]);
+      const reference = synthesis.reference_class;
+      if (reference?.name?.[lang]) {
+        forecastLine(details, 'p', reference.name[lang] + (reference.base_rate == null ? '' : ' · ' + reference.base_rate + '%'));
+        if (reference.note?.[lang]) forecastLine(details, 'p', reference.note[lang]);
+      }
+      for (const stage of synthesis.stages || []) {
+        forecastLine(details, 'p', stage.name?.[lang] + ' · ' + stage.probability + '%');
+      }
+      for (const scenario of synthesis.scenarios || []) {
+        forecastLine(details, 'strong', scenario.name?.[lang] + ' · ' + scenario.probability + '%');
+        forecastLine(details, 'p', scenario.description?.[lang]);
+        for (const driver of scenario.drivers || []) {
+          forecastLine(details, 'p', (driver.direction === 'up' ? '↑ ' : '↓ ') + driver.text?.[lang]);
+        }
+        for (const signpost of scenario.signposts || []) {
+          if (signpost[lang]) forecastLine(details, 'p', signpost[lang]);
+        }
+      }
+      for (const key of ['disagreement', 'key_unknown']) {
+        if (synthesis[key]?.[lang]) forecastLine(details, 'p', synthesis[key][lang]);
+      }
+      for (const error of synthesis.errors || []) {
+        if (error[lang]) forecastLine(details, 'p', error[lang]);
+      }
+      result.append(details);
+    }
+    forecastLine(result, 'p', 'التكلفة: $' + job.cost.toFixed(4));
+  } catch (error) {
+    if (form.dataset.symbol === symbol) result.textContent = `فشل التنبؤ: ${error.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'ابدأ التنبؤ';
+  }
+}
+
+async function resumeForecast(){
+  const resumeBtn = document.getElementById('aiResumeBtn');
+  const jobId = resumeBtn.dataset.jobId;
+  // run_id يبقى صالحاً بعد إعادة النشر حتى لو ضاع job_id من الذاكرة
+  const runId = resumeBtn.dataset.runId || (() => { try { return localStorage.getItem('lastIncompleteRunId'); } catch(e){ return null; } })();
+  const result = document.getElementById('aiResult');
+
+  if(!jobId && !runId){
+    result.textContent = 'لا يوجد تنبؤ سابق محفوظ — شغّل التنبؤ أولاً';
+    return;
+  }
+
+  resumeBtn.disabled = true;
+  resumeBtn.textContent = '⏳ جاري الاستئناف...';
+  result.textContent = 'جاري إعادة تشغيل المراحل المتعثرة فقط (المراحل الناجحة محفوظة)…';
+
+  try {
+    // حاول أولاً بـ job_id، وإن فشل استخدم run_id مباشرةً
+    let d, r;
+    if(jobId){
+      r = await fetch('/api/ai-forecast/resume/' + encodeURIComponent(jobId), {method:'POST'});
+      d = await r.json();
+    }
+    // إذا لم يوجد job_id، أو فشل (job_not_found بعد إعادة النشر) → استئناف بـ run_id
+    if(!jobId || (!r.ok && d?.error?.includes('غير متاح') && runId)){
+      r = await fetch('/api/ai-forecast/resume-run/' + encodeURIComponent(runId), {method:'POST'});
+      d = await r.json();
+    }
+    if(!r.ok) throw new Error(d?.error || 'فشل الاستئناف');
+
+    const newJobId = d.job_id;
+    const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(newJobId);
+    const flow = createForecastFlow(result, 'استئناف مراحل التنبؤ');
+    let job;
+    do {
+      await new Promise(res => setTimeout(res, 2500));
+      const status = await fetch(jobUrl, {cache:'no-store'});
+      job = await status.json();
+      if (!status.ok || job.status === 'error') throw new Error(job.error || 'تعذّر إكمال الاستئناف');
+      flow(job);
+    } while(job.status==='running');
+
+    const incomplete = job.result?.incomplete;
+    forecastLine(result, 'strong', '✅ اكتمل الاستئناف' + (incomplete?' — لا تزال هناك مراحل متعثرة':''));
+
+    // عرض تفاصيل المراحل المتعثرة المتبقية
+    if(job.node_errors && Object.keys(job.node_errors).length){
+      const ul = document.createElement('ul');
+      for(const [k,ne] of Object.entries(job.node_errors)){
+        const et = ne.error_type||'خطأ', hn = ne.http_status?` (HTTP ${ne.http_status})`:'', mdl = ne.model?` [${ne.model}]`:'';
+        forecastLine(ul, 'li', `${k}: ${et}${hn}${mdl} — ${ne.error||''}`);
+      }
+      result.append(ul);
+    }
+
+    resumeBtn.dataset.jobId = newJobId;
+    if(job.result?.run_id){
+      resumeBtn.dataset.runId = job.result.run_id;
+      try { localStorage.setItem('lastIncompleteRunId', job.result.run_id); } catch(e){}
+    }
+    resumeBtn.style.display = incomplete ? '' : 'none';
+    if(!incomplete){ try { localStorage.removeItem('lastIncompleteRunId'); } catch(e){} }
+
+    if (job.result) renderForecastSummary(result, job.result);
+
+  } catch(e) {
+    result.textContent = 'فشل الاستئناف: ' + e.message;
+  } finally {
+    resumeBtn.disabled = false;
+    resumeBtn.textContent = '↺ استئناف المراحل المتعثرة';
+  }
+}
+
+// عند تحميل الصفحة: تحقق من وجود تنبؤ ناقص محفوظ وأظهر الزر
+/* ══ شارة رصيد OpenRouter ══ */
+(function(){
+  const badge = document.getElementById('balBadge');
+  const label = document.getElementById('balAmt');
+  let loading = false;
+  let available = null;
+  const fields = document.getElementById('forecastForm').elements;
+
+  function updateBalanceColor(){
+    const runs = Number(fields.runs.value);
+    const reserve = 0.5 + runs * 0.5 + (fields.review.checked ? 0.5 : 0);
+    badge.dataset.funding = available === null ? 'unknown' : available >= reserve ? 'enough' : 'low';
+    badge.title = available === null ? 'عرض رصيد OpenRouter وتحديثه'
+      : `حد التنبيه التقديري للتشغيل الحالي: $${reserve.toFixed(2)}`;
+  }
+  fields.runs.addEventListener('change', updateBalanceColor);
+  fields.review.addEventListener('change', updateBalanceColor);
+
+
+  async function refreshBalance(){
+    if (loading) return;
+    loading = true;
+    try {
+      const response = await fetch('/api/balance', {cache:'no-store'});
+      const data = await response.json();
+      available = response.ok && Number.isFinite(data.available) ? data.available : null;
+      const prefix = data.scope === 'key_limit' ? 'متبقي حد المفتاح: ' : 'الرصيد المتاح: ';
+      const text = available === null ? 'الرصيد غير متاح'
+        : prefix + '\u2066$' + available.toFixed(2) + '\u2069';
+      if (label.textContent !== text) label.textContent = text;
+    } catch {
+      available = null;
+      label.textContent = 'الرصيد غير متاح';
+    } finally {
+      loading = false;
+      updateBalanceColor();
+    }
+  }
+
+  refreshBalance();
+  window.setInterval(() => {
+    if (!document.hidden) refreshBalance();
+  }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshBalance();
+  });
+})();
+
+(function checkSavedIncomplete(){
+  try {
+    const savedRun = localStorage.getItem('lastIncompleteRunId');
+    if(!savedRun) return;
+    // تحقق من الخادم
+    fetch('/api/ai-forecast/latest-run').then(r=>r.json()).then(d=>{
+      if(d.run_id === savedRun && d.incomplete){
+        const btn = document.getElementById('aiResumeBtn');
+        btn.dataset.runId = savedRun;
+        btn.style.display = '';
+        const result = document.getElementById('aiResult');
+        forecastLine(result, 'p', `⚠️ يوجد تنبؤ ناقص من جلسة سابقة (${d.title||savedRun}). اضغط "استئناف المراحل المتعثرة" لمتابعته.`);
+      }
+    }).catch(()=>{});
+  } catch(e){}
+})()
+</script>
+</html>
