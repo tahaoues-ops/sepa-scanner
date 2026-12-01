@@ -12,6 +12,65 @@ import forecast as F
 FACTS_CACHE = F.RUNS_DIR / "_facts_cache"
 JOBS = {}
 LOCK = threading.Lock()
+_JOBS_INDEX_PATH = F.RUNS_DIR / "_jobs_index.json"
+
+
+def _load_jobs_index():
+    """يقرأ فهرس job_id → run_id من القرص."""
+    try:
+        if _JOBS_INDEX_PATH.exists():
+            return json.loads(_JOBS_INDEX_PATH.read_text(encoding="utf-8"))
+    except Exception:
+        pass
+    return {}
+
+
+def _save_jobs_index(index):
+    try:
+        _JOBS_INDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
+        _JOBS_INDEX_PATH.write_text(json.dumps(index, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+
+def _register_job_run(jid, run_id):
+    """يسجّل الربط job_id → run_id على القرص فور معرفة run_id."""
+    with LOCK:
+        index = _load_jobs_index()
+        index[jid] = run_id
+        _save_jobs_index(index)
+
+
+def run_id_for_job(jid):
+    """يُعيد run_id من الذاكرة أو القرص."""
+    job = JOBS.get(jid)
+    if job and job.get("run_id"):
+        return job["run_id"]
+    return _load_jobs_index().get(jid)
+
+
+def latest_run_id():
+    """يُعيد آخر run_id مكتمل (من فهرس القرص أو مجلد runs)."""
+    index = _load_jobs_index()
+    if index:
+        # آخر إدخال بالترتيب الزمني (run_id هو طابع زمني)
+        sorted_runs = sorted(index.values(), reverse=True)
+        for rid in sorted_runs:
+            result_path = F.RUNS_DIR / rid / "result.json"
+            if result_path.exists():
+                return rid
+    # بحث مباشر في مجلد runs
+    try:
+        candidates = sorted(
+            [d for d in F.RUNS_DIR.iterdir() if d.is_dir() and not d.name.startswith("_")],
+            key=lambda d: d.name, reverse=True
+        )
+        for d in candidates:
+            if (d / "result.json").exists():
+                return d.name
+    except Exception:
+        pass
+    return None
 
 ROLE_EN = {"A": "Outside view", "B": "Decomposition & actors",
            "C": "News & updating", "D": "Skeptic"}
@@ -161,6 +220,8 @@ def run_job(job, question, fname, review, dry, samples=1, reuse_facts=True, low_
             run_id, n = f"{base}_{n}", n + 1
         run_dir = F.RUNS_DIR / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
+        # سجّل الربط job→run على القرص فوراً حتى يمكن الاستئناف بعد إعادة النشر
+        _register_job_run(job["id"], run_id)
         F.save(run_dir, "0_question.md", question)
         today = date.today()
         texts = {}
@@ -564,6 +625,7 @@ def run_resume(job, prev_run_id, failed_nodes):
             "resumed_from": prev_run_id,
         }
         F.save(run_dir, "result.json", json.dumps(result, ensure_ascii=False, indent=2))
+        _register_job_run(job["id"], run_id)
 
         with LOCK:
             job["status"] = "done"
@@ -581,28 +643,79 @@ def run_resume(job, prev_run_id, failed_nodes):
 
 
 def start_resume(prev_job_id, failed_nodes=None):
-    """يبدأ job استئناف جديد بناءً على job سابق."""
+    """يبدأ job استئناف جديد بناءً على job_id سابق (من الذاكرة أو القرص)."""
     with LOCK:
+        # البحث في الذاكرة أولاً، ثم فهرس القرص
         prev_job = JOBS.get(prev_job_id)
-        if not prev_job:
-            return None, "job_not_found"
-        if prev_job["status"] == "running":
-            return None, "busy"
-        prev_run_id = prev_job.get("run_id")
-        if not prev_run_id:
-            return None, "no_run_id"
         if any(j["status"] == "running" for j in JOBS.values()):
             return None, "busy"
 
-        # إن لم تُحدَّد المراحل، أعد تشغيل كل المتعثرة تلقائياً
+        if prev_job:
+            if prev_job["status"] == "running":
+                return None, "busy"
+            prev_run_id = prev_job.get("run_id")
+            prev_nodes = dict(prev_job["nodes"])
+            prev_review = prev_job.get("review", False)
+            if failed_nodes is None:
+                failed_nodes = [n for n, s in prev_job["nodes"].items() if s == "error"]
+        else:
+            # job ليس في الذاكرة — نحاول عبر فهرس القرص
+            prev_run_id = _load_jobs_index().get(prev_job_id)
+            if not prev_run_id:
+                return None, "job_not_found"
+            prev_nodes = None  # سيُكتشف من result.json
+            prev_review = False
+
+        if not prev_run_id:
+            return None, "no_run_id"
+
+        result_path = F.RUNS_DIR / prev_run_id / "result.json"
+        if not result_path.exists():
+            return None, "no_run_id"
+
+        # إذا لم تُحدَّد العقد المتعثرة ولم نجد prev_job: اكتشافها من result.json
         if failed_nodes is None:
-            failed_nodes = [n for n, s in prev_job["nodes"].items() if s == "error"]
+            prev_res = json.loads(result_path.read_text(encoding="utf-8"))
+            failed_nodes = prev_res.get("missing", [])
+            if not prev_res.get("synth"):
+                failed_nodes = list(set(failed_nodes + ["synth"]))
 
         jid = uuid4().hex
+        node_init = prev_nodes or {n: "done" for n in ["interpret", "facts", "check", "A", "B", "C", "D", "review", "median", "synth"]}
         job = {"id": jid, "status": "running", "run_id": None, "error": None, "cost": 0,
-               "review": prev_job.get("review", False), "dry_run": False, "log": [],
-               "nodes": dict(prev_job["nodes"]),
+               "review": prev_review, "dry_run": False, "log": [],
+               "nodes": node_init,
                "node_errors": {}, "resumed_from": prev_job_id}
+        JOBS[jid] = job
+    threading.Thread(target=run_resume, args=(job, prev_run_id, failed_nodes), daemon=True).start()
+    return jid, None
+
+
+def start_resume_by_run_id(prev_run_id, failed_nodes=None):
+    """استئناف مباشر من run_id — يعمل بعد إعادة النشر بدون job_id."""
+    result_path = F.RUNS_DIR / prev_run_id / "result.json"
+    if not result_path.exists():
+        return None, "no_run_id"
+
+    with LOCK:
+        if any(j["status"] == "running" for j in JOBS.values()):
+            return None, "busy"
+
+        if failed_nodes is None:
+            prev_res = json.loads(result_path.read_text(encoding="utf-8"))
+            failed_nodes = prev_res.get("missing", [])
+            if not prev_res.get("synth"):
+                failed_nodes = list(set(failed_nodes + ["synth"]))
+
+        jid = uuid4().hex
+        node_init = {n: "done" for n in ["interpret", "facts", "check", "A", "B", "C", "D", "review", "median", "synth"]}
+        for n in failed_nodes:
+            if n in node_init:
+                node_init[n] = "error"
+        job = {"id": jid, "status": "running", "run_id": None, "error": None, "cost": 0,
+               "review": False, "dry_run": False, "log": [],
+               "nodes": node_init,
+               "node_errors": {}, "resumed_from": prev_run_id}
         JOBS[jid] = job
     threading.Thread(target=run_resume, args=(job, prev_run_id, failed_nodes), daemon=True).start()
     return jid, None

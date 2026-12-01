@@ -687,12 +687,13 @@ def ai_forecast_status(job_id):
             'incomplete', 'missing', 'facts_reused', 'forecasters', 'median_final',
             'partial_median', 'supervisor', 'synth', 'spread',
         )}
+        data['result']['run_id'] = run_id  # لحفظه في localStorage بالواجهة
     return jsonify(data)
 
 
 @app.post('/api/ai-forecast/resume/<job_id>')
 def ai_forecast_resume(job_id):
-    """يستأنف المراحل المتعثرة في تنبؤ سابق."""
+    """يستأنف المراحل المتعثرة في تنبؤ سابق (بـ job_id من الذاكرة أو فهرس القرص)."""
     body = request.get_json(silent=True) or {}
     failed_nodes = body.get('failed_nodes')  # قائمة اختيارية — None يعني كل المتعثرين
     new_jid, error = pipeline.start_resume(job_id, failed_nodes)
@@ -703,6 +704,42 @@ def ai_forecast_resume(job_id):
     if error == 'busy':
         return jsonify(error='يوجد تنبؤ جارٍ. انتظر اكتماله.'), 409
     return jsonify(job_id=new_jid, resumed_from=job_id), 202
+
+
+@app.post('/api/ai-forecast/resume-run/<run_id>')
+def ai_forecast_resume_by_run(run_id):
+    """استئناف مباشر من run_id — يعمل بعد إعادة النشر حتى لو ضاع job_id من الذاكرة."""
+    body = request.get_json(silent=True) or {}
+    failed_nodes = body.get('failed_nodes')
+    new_jid, error = pipeline.start_resume_by_run_id(run_id, failed_nodes)
+    if error == 'no_run_id':
+        return jsonify(error='لا توجد نتيجة محفوظة لهذا التشغيل.'), 404
+    if error == 'busy':
+        return jsonify(error='يوجد تنبؤ جارٍ. انتظر اكتماله.'), 409
+    return jsonify(job_id=new_jid, resumed_from=run_id), 202
+
+
+@app.get('/api/ai-forecast/latest-run')
+def ai_forecast_latest_run():
+    """يُعيد معلومات آخر تشغيل مكتمل — مفيد بعد إعادة النشر لاستعادة run_id."""
+    run_id = pipeline.latest_run_id()
+    if not run_id:
+        return jsonify(error='لا يوجد تشغيل سابق.'), 404
+    result_path = pipeline.F.RUNS_DIR / run_id / 'result.json'
+    try:
+        result = json.loads(result_path.read_text(encoding='utf-8'))
+        return jsonify(
+            run_id=run_id,
+            incomplete=result.get('incomplete', False),
+            missing=result.get('missing', []),
+            title=result.get('title', '')[:120],
+            date=result.get('date', ''),
+            median_final=result.get('median_final'),
+            partial_median=result.get('partial_median'),
+            supervisor=result.get('supervisor'),
+        )
+    except Exception as e:
+        return jsonify(error=f'تعذّر قراءة النتيجة: {e}'), 500
 
 
 if __name__ == '__main__':

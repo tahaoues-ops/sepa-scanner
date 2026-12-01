@@ -729,7 +729,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
               <div class="forecast-options">
                 <button id="aiBtn" type="submit" class="ai-run-btn">ابدأ التنبؤ</button>
                 <button type="button" class="forecast-preview" onclick="previewForecast()">معاينة بلا تكلفة</button>
-                <button type="button" id="aiResumeBtn" style="display:none;background:#f59e0b;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600" onclick="resumeForecast()">↺ استئناف المتعثرة</button>
+                <button type="button" id="aiResumeBtn" style="display:none;background:#f59e0b;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600" onclick="resumeForecast()">↺ استئناف المراحل المتعثرة</button>
               </div>
             </form>
             <div id="aiResult" aria-live="polite"></div>
@@ -1595,12 +1595,17 @@ async function runAIAnalysis(event){
     forecastLine(result, 'strong', `${symbol} · Pivot ${options.pivot} · ${options.horizon} جلسة · بيانات ${run.latest_session}`);
     if (data.incomplete) {
       forecastLine(result, 'p', 'تنبؤ غير مكتمل. راجع حالة المراحل وتقديرات المتنبئين أدناه.');
-      // أظهر زر الاستئناف وخزّن job_id
+      // أظهر زر الاستئناف وخزّن job_id + run_id (run_id يبقى بعد إعادة النشر)
       const resumeBtn = document.getElementById('aiResumeBtn');
       resumeBtn.dataset.jobId = run.job_id;
+      if (data.run_id) {
+        resumeBtn.dataset.runId = data.run_id;
+        try { localStorage.setItem('lastIncompleteRunId', data.run_id); } catch(e){}
+      }
       resumeBtn.style.display = '';
     } else {
       document.getElementById('aiResumeBtn').style.display = 'none';
+      try { localStorage.removeItem('lastIncompleteRunId'); } catch(e){}
     }
     if (data.median_final !== null) {
       forecastLine(result, 'p', 'وسيط المتنبئين الأربعة: ' + data.median_final + '٪');
@@ -1662,44 +1667,112 @@ async function runAIAnalysis(event){
 async function resumeForecast(){
   const resumeBtn = document.getElementById('aiResumeBtn');
   const jobId = resumeBtn.dataset.jobId;
+  // run_id يبقى صالحاً بعد إعادة النشر حتى لو ضاع job_id من الذاكرة
+  const runId = resumeBtn.dataset.runId || (() => { try { return localStorage.getItem('lastIncompleteRunId'); } catch(e){ return null; } })();
   const result = document.getElementById('aiResult');
-  if(!jobId){ result.textContent = 'لا يوجد job_id محفوظ — شغّل التنبؤ أولاً'; return; }
+
+  if(!jobId && !runId){
+    result.textContent = 'لا يوجد تنبؤ سابق محفوظ — شغّل التنبؤ أولاً';
+    return;
+  }
+
   resumeBtn.disabled = true;
   resumeBtn.textContent = '⏳ جاري الاستئناف...';
   result.textContent = 'جاري إعادة تشغيل المراحل المتعثرة فقط (المراحل الناجحة محفوظة)…';
+
   try {
-    const r = await fetch('/api/ai-forecast/resume/' + encodeURIComponent(jobId), {method:'POST'});
-    const d = await r.json();
-    if(!r.ok) throw new Error(d.error || 'فشل الاستئناف');
-    // انتظر حتى يكتمل
-    const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(d.job_id || jobId);
+    // حاول أولاً بـ job_id، وإن فشل استخدم run_id مباشرةً
+    let d, r;
+    if(jobId){
+      r = await fetch('/api/ai-forecast/resume/' + encodeURIComponent(jobId), {method:'POST'});
+      d = await r.json();
+    }
+    // إذا لم يوجد job_id، أو فشل (job_not_found بعد إعادة النشر) → استئناف بـ run_id
+    if(!jobId || (!r.ok && d?.error?.includes('غير متاح') && runId)){
+      r = await fetch('/api/ai-forecast/resume-run/' + encodeURIComponent(runId), {method:'POST'});
+      d = await r.json();
+    }
+    if(!r.ok) throw new Error(d?.error || 'فشل الاستئناف');
+
+    const newJobId = d.job_id;
+    const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(newJobId);
     const labels = {pending:'بانتظار البدء', running:'يعمل الآن', done:'اكتمل', error:'تعذّر', skipped:'تُخطّيت'};
     let job;
     do {
-      await new Promise(res => setTimeout(res, 2000));
+      await new Promise(res => setTimeout(res, 2500));
       const s = await fetch(jobUrl, {cache:'no-store'});
       job = await s.json();
       if(!s.ok || job.status==='error') throw new Error(job.error || 'تعذّر إكمال الاستئناف');
-      result.textContent = 'الاستئناف جارٍ… ' + Object.entries(job.nodes||{}).map(([k,v])=>`${k}:${labels[v]||v}`).join(' · ');
+      // عرض حالة المراحل مع سبب التعثر
+      result.replaceChildren();
+      forecastLine(result, 'strong', 'استئناف المراحل…');
+      const ul = document.createElement('ul');
+      const stageNames = {A:'A · الخارج', B:'B · التفكيك', C:'C · الأخبار', D:'D · المشكّك', synth:'المشرف'};
+      for(const [k,v] of Object.entries(job.nodes||{})){
+        const ne = job.node_errors && job.node_errors[k];
+        let lbl = (stageNames[k]||k) + ' — ' + (labels[v]||v);
+        if(ne){
+          const et = ne.error_type || 'خطأ';
+          const hn = ne.http_status ? ` (HTTP ${ne.http_status})` : '';
+          const mdl = ne.model ? ` [${ne.model}]` : '';
+          lbl += ` ⚠️ ${et}${hn}${mdl}`;
+        }
+        forecastLine(ul, 'li', lbl);
+      }
+      result.append(ul);
     } while(job.status==='running');
+
     const incomplete = job.result?.incomplete;
-    result.innerHTML = '';
+    result.replaceChildren();
     forecastLine(result, 'strong', '✅ اكتمل الاستئناف' + (incomplete?' — لا تزال هناك مراحل متعثرة':''));
-    if(job.result?.resume_note) forecastLine(result, 'p', job.result.resume_note);
-    resumeBtn.dataset.jobId = d.job_id || jobId;
+
+    // عرض تفاصيل المراحل المتعثرة المتبقية
+    if(job.node_errors && Object.keys(job.node_errors).length){
+      const ul = document.createElement('ul');
+      for(const [k,ne] of Object.entries(job.node_errors)){
+        const et = ne.error_type||'خطأ', hn = ne.http_status?` (HTTP ${ne.http_status})`:'', mdl = ne.model?` [${ne.model}]`:'';
+        forecastLine(ul, 'li', `${k}: ${et}${hn}${mdl} — ${ne.error||''}`);
+      }
+      result.append(ul);
+    }
+
+    resumeBtn.dataset.jobId = newJobId;
+    if(job.result?.run_id){
+      resumeBtn.dataset.runId = job.result.run_id;
+      try { localStorage.setItem('lastIncompleteRunId', job.result.run_id); } catch(e){}
+    }
     resumeBtn.style.display = incomplete ? '' : 'none';
-    if(job.result?.median_final!==null && job.result?.median_final!==undefined){
-      forecastLine(result, 'p', 'وسيط المتنبئين: ' + job.result.median_final + '٪');
-    }
-    if(job.result?.supervisor!==null && job.result?.supervisor!==undefined){
-      forecastLine(result, 'p', 'تقدير المشرف: ' + job.result.supervisor + '٪');
-    }
+    if(!incomplete){ try { localStorage.removeItem('lastIncompleteRunId'); } catch(e){} }
+
+    if(job.result?.median_final!=null) forecastLine(result, 'p', 'وسيط المتنبئين: ' + job.result.median_final + '٪');
+    if(job.result?.partial_median!=null && job.result?.median_final==null)
+      forecastLine(result, 'p', 'وسيط جزئي: ' + job.result.partial_median + '٪');
+    if(job.result?.supervisor!=null) forecastLine(result, 'p', 'تقدير المشرف: ' + job.result.supervisor + '٪');
+
   } catch(e) {
     result.textContent = 'فشل الاستئناف: ' + e.message;
   } finally {
     resumeBtn.disabled = false;
-    resumeBtn.textContent = '↺ استئناف المتعثرة';
+    resumeBtn.textContent = '↺ استئناف المراحل المتعثرة';
   }
 }
+
+// عند تحميل الصفحة: تحقق من وجود تنبؤ ناقص محفوظ وأظهر الزر
+(function checkSavedIncomplete(){
+  try {
+    const savedRun = localStorage.getItem('lastIncompleteRunId');
+    if(!savedRun) return;
+    // تحقق من الخادم
+    fetch('/api/ai-forecast/latest-run').then(r=>r.json()).then(d=>{
+      if(d.run_id === savedRun && d.incomplete){
+        const btn = document.getElementById('aiResumeBtn');
+        btn.dataset.runId = savedRun;
+        btn.style.display = '';
+        const result = document.getElementById('aiResult');
+        forecastLine(result, 'p', `⚠️ يوجد تنبؤ ناقص من جلسة سابقة (${d.title||savedRun}). اضغط "استئناف المراحل المتعثرة" لمتابعته.`);
+      }
+    }).catch(()=>{});
+  } catch(e){}
+})()
 </script>
 </html>
