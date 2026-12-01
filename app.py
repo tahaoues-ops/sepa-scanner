@@ -12,6 +12,7 @@ import numpy as np
 from datetime import datetime, timedelta
 import threading
 import json
+import os
 
 app = Flask(__name__)
 
@@ -717,6 +718,54 @@ def ai_forecast_resume_by_run(run_id):
     if error == 'busy':
         return jsonify(error='يوجد تنبؤ جارٍ. انتظر اكتماله.'), 409
     return jsonify(job_id=new_jid, resumed_from=run_id), 202
+
+
+@app.get('/api/balance')
+def api_balance():
+    """
+    يُعيد رصيد OpenRouter — مرئي لصاحب الحساب فقط عبر BALANCE_SECRET.
+    الطلب: GET /api/balance?secret=<BALANCE_SECRET>
+    لا يستدعي أي نموذج، قراءة فقط من OpenRouter API.
+    """
+    secret = os.environ.get('BALANCE_SECRET', '')
+    if secret and request.args.get('secret', '') != secret:
+        return jsonify(error='غير مصرح.'), 403
+    if not OPENROUTER_API_KEY:
+        return jsonify(error='مفتاح API غير مضبوط على الخادم.'), 503
+
+    import requests as _req
+    headers = {'Authorization': f'Bearer {OPENROUTER_API_KEY}'}
+    result = {}
+
+    # رصيد الحساب الكلي
+    try:
+        r = _req.get('https://openrouter.ai/api/v1/credits', headers=headers, timeout=15)
+        if r.status_code == 200:
+            d = (r.json().get('data') or {})
+            total = float(d.get('total_credits') or 0)
+            used  = float(d.get('total_usage')  or 0)
+            result['account_available'] = round(total - used, 4)
+            result['account_total']     = round(total, 4)
+            result['account_used']      = round(used, 4)
+    except Exception as e:
+        result['account_error'] = str(e)
+
+    # حدّ المفتاح
+    try:
+        r = _req.get('https://openrouter.ai/api/v1/key', headers=headers, timeout=15)
+        if r.status_code == 200:
+            d = (r.json().get('data') or {})
+            lim = d.get('limit')
+            rem = d.get('limit_remaining')
+            result['key_limit']     = round(float(lim), 4) if lim is not None else None
+            result['key_remaining'] = round(float(rem), 4) if rem is not None else None
+            result['key_label']     = d.get('label') or d.get('name') or ''
+    except Exception as e:
+        result['key_error'] = str(e)
+
+    from datetime import datetime, timezone
+    result['fetched_at'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    return jsonify(result)
 
 
 @app.get('/api/ai-forecast/latest-run')
