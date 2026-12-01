@@ -720,22 +720,29 @@ def ai_forecast_resume_by_run(run_id):
     return jsonify(job_id=new_jid, resumed_from=run_id), 202
 
 
+_balance_badge_lock = threading.Lock()
+_balance_badge_cache = (0, None)
+
+
 @app.get('/api/balance')
 def api_balance():
     """Read balance metadata without making a model request."""
-    from hmac import compare_digest
+    from time import monotonic
+    global _balance_badge_cache
+    with _balance_badge_lock:
+        expires, payload = _balance_badge_cache
+        if monotonic() >= expires:
+            payload = _read_balance_badge()
+            _balance_badge_cache = (monotonic() + 60, payload)
+    response = jsonify(payload)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+def _read_balance_badge():
     from math import isfinite
 
-    secret = os.environ.get('BALANCE_SECRET', '')
-    if not secret:
-        return jsonify(error='رمز عرض الرصيد غير مضبوط على الخادم.'), 503
-    supplied = request.headers.get('X-Balance-Secret', '')
-    if not compare_digest(supplied.encode(), secret.encode()):
-        return jsonify(error='الرمز السري غير صحيح.'), 403
-
     management_key = os.environ.get('OPENROUTER_MANAGEMENT_KEY')
-    if not (management_key or OPENROUTER_API_KEY):
-        return jsonify(error='مفتاح OpenRouter غير مضبوط على الخادم.'), 503
 
     def read_data(endpoint, key):
         if not key:
@@ -764,9 +771,11 @@ def api_balance():
     used = amount(credits.get('total_usage'))
     account = round(total - used, 4) if total is not None and used is not None else None
     remaining = amount(read_data('key', OPENROUTER_API_KEY).get('limit_remaining'))
-    response = jsonify(account_available=account, key_remaining=remaining)
-    response.headers['Cache-Control'] = 'no-store'
-    return response
+    if account is not None:
+        spendable = min(account, remaining) if remaining is not None else account
+        return {'available': round(spendable, 2), 'scope': 'available'}
+    return {'available': round(remaining, 2) if remaining is not None else None,
+            'scope': 'key_limit' if remaining is not None else None}
 
 
 @app.get('/api/ai-forecast/latest-run')

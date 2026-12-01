@@ -113,13 +113,15 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* ── شارة الرصيد ── */
 .bal-badge{flex:none;padding:6px 12px;border:0;border-radius:999px;
   background:#fee2e2;color:#991b1b;font:inherit;font-size:13px;font-weight:700;
-  white-space:nowrap;cursor:pointer}
-.bal-badge:hover{background:#fecaca}
-.bal-badge:disabled{cursor:wait}
+  white-space:nowrap}
 .bal-badge[data-funding="enough"]{background:#dcfce7;color:#166534}
-.bal-badge[data-funding="enough"]:hover{background:#bbf7d0}
 .bal-badge[data-funding="unknown"]{background:#eef2f7;color:#45536a}
 
+.forecast-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:14px 0}
+.forecast-summary-card{display:grid;gap:4px;padding:14px 16px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e3a8a}
+.forecast-summary-card + .forecast-summary-card{border-color:#cbd5e1;background:#f8fafc;color:#334155}
+.forecast-summary-card strong{font-size:30px;font-variant-numeric:tabular-nums;line-height:1.15}
+.forecast-summary-card[data-missing] strong{font-size:16px}
 .forecast-flow{margin:16px 0;padding:14px;border:1px solid var(--main-border);border-radius:12px;background:#f8fafc}
 .forecast-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-weight:700}
 .forecast-flow-track{display:flex;align-items:center;gap:18px;overflow-x:auto;padding:12px 4px;direction:rtl}
@@ -497,9 +499,9 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   </div>
   <div class="vdiv"></div>
   <!-- شارة رصيد OpenRouter -->
-  <button type="button" class="bal-badge" id="balBadge" title="عرض رصيد OpenRouter وتحديثه">
-    <span id="balAmt" aria-live="polite">الرصيد المتاح</span>
-  </button>
+  <span class="bal-badge" id="balBadge" data-funding="unknown">
+    <span id="balAmt" aria-live="polite">جارٍ جلب الرصيد…</span>
+  </span>
 </header>
 
 <!-- SIDEBAR -->
@@ -1577,6 +1579,26 @@ function forecastLine(parent, tag, value){
   parent.append(element);
 }
 
+function renderForecastSummary(parent, data){
+  const summary = document.createElement('div');
+  summary.className = 'forecast-summary';
+  const partial = !Number.isFinite(data.median_final) && Number.isFinite(data.partial_median);
+  const entries = [
+    [partial ? 'وسيط الردود المتاحة · تقدير جزئي' : 'وسيط المتنبئين الأربعة', partial ? data.partial_median : data.median_final],
+    ['تقدير المشرف', data.supervisor],
+  ];
+  for (const [title, value] of entries) {
+    const card = document.createElement('div');
+    card.className = 'forecast-summary-card';
+    forecastLine(card, 'span', title);
+    const valid = Number.isFinite(value);
+    if (!valid) card.dataset.missing = '';
+    forecastLine(card, 'strong', valid ? value + '٪' : 'غير متاح');
+    summary.append(card);
+  }
+  parent.append(summary);
+}
+
 function createForecastFlow(parent, title){
   const stages = {
     interpret:'مذكرة التفسير', facts:'الباحثان بالتوازي', check:'تدقيق الوقائع',
@@ -1688,11 +1710,9 @@ async function runAIAnalysis(event){
       document.getElementById('aiResumeBtn').style.display = 'none';
       try { localStorage.removeItem('lastIncompleteRunId'); } catch(e){}
     }
-    if (data.median_final !== null) {
-      forecastLine(result, 'p', 'وسيط المتنبئين الأربعة: ' + data.median_final + '٪');
+    renderForecastSummary(result, data);
+    if (Number.isFinite(data.spread)) {
       forecastLine(result, 'p', 'الفارق بين أعلى وأدنى تقدير: ' + data.spread + ' نقطة مئوية.');
-    } else if (data.partial_median !== null) {
-      forecastLine(result, 'p', 'وسيط الردود المتاحة (تقدير جزئي): ' + data.partial_median + '٪');
     }
     if (data.facts_reused) forecastLine(result, 'p', 'استُخدم ملف الوقائع المحفوظ للسؤال.');
     const forecasters = document.createElement('ul');
@@ -1702,7 +1722,6 @@ async function runAIAnalysis(event){
       forecastLine(forecasters, 'li', `${key} · ${agent.role_ar} — ${value}${samples ? ' | التشغيلات الأولى: ' + samples : ''}`);
     }
     result.append(forecasters);
-    if (data.supervisor !== null) forecastLine(result, 'p', 'تقدير المشرف: ' + data.supervisor + '٪');
     for (const lang of ['ar', 'en']) {
       const synthesis = data.synth;
       if (!synthesis?.summary?.[lang]) continue;
@@ -1808,10 +1827,7 @@ async function resumeForecast(){
     resumeBtn.style.display = incomplete ? '' : 'none';
     if(!incomplete){ try { localStorage.removeItem('lastIncompleteRunId'); } catch(e){} }
 
-    if(job.result?.median_final!=null) forecastLine(result, 'p', 'وسيط المتنبئين: ' + job.result.median_final + '٪');
-    if(job.result?.partial_median!=null && job.result?.median_final==null)
-      forecastLine(result, 'p', 'وسيط جزئي: ' + job.result.partial_median + '٪');
-    if(job.result?.supervisor!=null) forecastLine(result, 'p', 'تقدير المشرف: ' + job.result.supervisor + '٪');
+    if (job.result) renderForecastSummary(result, job.result);
 
   } catch(e) {
     result.textContent = 'فشل الاستئناف: ' + e.message;
@@ -1826,7 +1842,7 @@ async function resumeForecast(){
 (function(){
   const badge = document.getElementById('balBadge');
   const label = document.getElementById('balAmt');
-  let secret = '';
+  let loading = false;
   let available = null;
   const fields = document.getElementById('forecastForm').elements;
 
@@ -1842,50 +1858,32 @@ async function resumeForecast(){
 
 
   async function refreshBalance(){
-    if (!secret || badge.disabled) return;
-    badge.disabled = true;
-    available = null;
+    if (loading) return;
+    loading = true;
     try {
-      const response = await fetch('/api/balance', {
-        headers: {'X-Balance-Secret': secret},
-        cache: 'no-store',
-      });
+      const response = await fetch('/api/balance', {cache:'no-store'});
       const data = await response.json();
-      if (response.status === 403) {
-        secret = '';
-        label.textContent = 'الرمز غير صحيح';
-      } else if (!response.ok) {
-        label.textContent = 'الرصيد غير متاح';
-        badge.title = data.error || 'تعذّر جلب الرصيد';
-      } else if (Number.isFinite(data.account_available)) {
-        available = Number.isFinite(data.key_remaining)
-          ? Math.min(data.account_available, data.key_remaining) : data.account_available;
-        label.textContent = 'الرصيد المتاح: \u2066$' + data.account_available.toFixed(2) + '\u2069';
-      } else if (Number.isFinite(data.key_remaining)) {
-        available = data.key_remaining;
-        label.textContent = 'متبقي حد المفتاح: \u2066$' + data.key_remaining.toFixed(2) + '\u2069';
-      } else {
-        label.textContent = 'الرصيد غير متاح';
-      }
+      available = response.ok && Number.isFinite(data.available) ? data.available : null;
+      const prefix = data.scope === 'key_limit' ? 'متبقي حد المفتاح: ' : 'الرصيد المتاح: ';
+      const text = available === null ? 'الرصيد غير متاح'
+        : prefix + '\u2066$' + available.toFixed(2) + '\u2069';
+      if (label.textContent !== text) label.textContent = text;
     } catch {
+      available = null;
       label.textContent = 'الرصيد غير متاح';
     } finally {
+      loading = false;
       updateBalanceColor();
-      badge.disabled = false;
     }
   }
 
-  badge.addEventListener('click', () => {
-    if (!secret) {
-      const entered = prompt('أدخل رمز عرض الرصيد:');
-      if (!entered) return;
-      secret = entered.trim();
-    }
-    refreshBalance();
-  });
+  refreshBalance();
   window.setInterval(() => {
     if (!document.hidden) refreshBalance();
   }, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshBalance();
+  });
 })();
 
 (function checkSavedIncomplete(){
