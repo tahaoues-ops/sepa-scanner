@@ -722,50 +722,51 @@ def ai_forecast_resume_by_run(run_id):
 
 @app.get('/api/balance')
 def api_balance():
-    """
-    يُعيد رصيد OpenRouter — مرئي لصاحب الحساب فقط عبر BALANCE_SECRET.
-    الطلب: GET /api/balance?secret=<BALANCE_SECRET>
-    لا يستدعي أي نموذج، قراءة فقط من OpenRouter API.
-    """
+    """Read balance metadata without making a model request."""
+    from hmac import compare_digest
+    from math import isfinite
+
     secret = os.environ.get('BALANCE_SECRET', '')
-    if secret and request.args.get('secret', '') != secret:
-        return jsonify(error='غير مصرح.'), 403
-    if not OPENROUTER_API_KEY:
-        return jsonify(error='مفتاح API غير مضبوط على الخادم.'), 503
+    if not secret:
+        return jsonify(error='رمز عرض الرصيد غير مضبوط على الخادم.'), 503
+    supplied = request.headers.get('X-Balance-Secret', '')
+    if not compare_digest(supplied.encode(), secret.encode()):
+        return jsonify(error='الرمز السري غير صحيح.'), 403
 
-    import requests as _req
-    headers = {'Authorization': f'Bearer {OPENROUTER_API_KEY}'}
-    result = {}
+    management_key = os.environ.get('OPENROUTER_MANAGEMENT_KEY')
+    if not (management_key or OPENROUTER_API_KEY):
+        return jsonify(error='مفتاح OpenRouter غير مضبوط على الخادم.'), 503
 
-    # رصيد الحساب الكلي
-    try:
-        r = _req.get('https://openrouter.ai/api/v1/credits', headers=headers, timeout=15)
-        if r.status_code == 200:
-            d = (r.json().get('data') or {})
-            total = float(d.get('total_credits') or 0)
-            used  = float(d.get('total_usage')  or 0)
-            result['account_available'] = round(total - used, 4)
-            result['account_total']     = round(total, 4)
-            result['account_used']      = round(used, 4)
-    except Exception as e:
-        result['account_error'] = str(e)
+    def read_data(endpoint, key):
+        if not key:
+            return {}
+        try:
+            response = _requests.get(
+                f'https://openrouter.ai/api/v1/{endpoint}',
+                headers={'Authorization': f'Bearer {key}'},
+                timeout=8,
+            )
+            response.raise_for_status()
+            data = response.json().get('data')
+            return data if isinstance(data, dict) else {}
+        except (ValueError, _requests.RequestException):
+            return {}
 
-    # حدّ المفتاح
-    try:
-        r = _req.get('https://openrouter.ai/api/v1/key', headers=headers, timeout=15)
-        if r.status_code == 200:
-            d = (r.json().get('data') or {})
-            lim = d.get('limit')
-            rem = d.get('limit_remaining')
-            result['key_limit']     = round(float(lim), 4) if lim is not None else None
-            result['key_remaining'] = round(float(rem), 4) if rem is not None else None
-            result['key_label']     = d.get('label') or d.get('name') or ''
-    except Exception as e:
-        result['key_error'] = str(e)
+    def amount(value):
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        return number if isfinite(number) else None
 
-    from datetime import datetime, timezone
-    result['fetched_at'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    return jsonify(result)
+    credits = read_data('credits', management_key or OPENROUTER_API_KEY)
+    total = amount(credits.get('total_credits'))
+    used = amount(credits.get('total_usage'))
+    account = round(total - used, 4) if total is not None and used is not None else None
+    remaining = amount(read_data('key', OPENROUTER_API_KEY).get('limit_remaining'))
+    response = jsonify(account_available=account, key_remaining=remaining)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 @app.get('/api/ai-forecast/latest-run')

@@ -111,12 +111,46 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   color:#fff;font-size:10px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;white-space:nowrap}
 
 /* ── شارة الرصيد ── */
-.bal-badge{display:flex;align-items:center;gap:6px;padding:6px 14px;
-  border:none;border-radius:20px;background:rgba(220,38,38,.12);color:#dc2626;
-  font-size:11px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif;
-  transition:background .18s;white-space:nowrap}
-.bal-badge:hover{background:rgba(220,38,38,.2)}
-.bal-badge .bal-icon{font-size:12px;line-height:1}
+.bal-badge{flex:none;padding:6px 12px;border:0;border-radius:999px;
+  background:#fee2e2;color:#991b1b;font:inherit;font-size:13px;font-weight:700;
+  white-space:nowrap;cursor:pointer}
+.bal-badge:hover{background:#fecaca}
+.bal-badge:disabled{cursor:wait}
+.bal-badge[data-funding="enough"]{background:#dcfce7;color:#166534}
+.bal-badge[data-funding="enough"]:hover{background:#bbf7d0}
+.bal-badge[data-funding="unknown"]{background:#eef2f7;color:#45536a}
+
+.forecast-flow{margin:16px 0;padding:14px;border:1px solid var(--main-border);border-radius:12px;background:#f8fafc}
+.forecast-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-weight:700}
+.forecast-flow-track{display:flex;align-items:center;gap:18px;overflow-x:auto;padding:12px 4px;direction:rtl}
+.forecast-step{position:relative;flex:1 0 92px;min-width:92px;text-align:center;display:grid;gap:3px;
+  padding:8px 6px;border:1px solid #cbd5e1;border-radius:8px;background:white;color:#475569;font-weight:700;font-size:13px}
+.forecast-step small{font-size:11px;font-weight:600}
+.forecast-step em{font-style:normal;font-weight:600;font-size:11px;overflow-wrap:anywhere}
+.forecast-flow-track > :not(:last-child)::after,.forecast-branch > .forecast-step::after,.forecast-branch > .forecast-step::before{
+  content:'';position:absolute;top:50%;width:18px;height:1px;background:#94a3b8;inset-inline-start:100%}
+.forecast-branch{position:relative;flex:1.45 0 143px;display:grid;gap:8px}
+.forecast-branch::before,.forecast-branch::after{content:'';position:absolute;inset-block:12.5%;
+  border-inline-start:1px solid #94a3b8;inset-inline-start:-9px}
+.forecast-branch::after{inset-inline-start:auto;inset-inline-end:-9px}
+.forecast-flow-track > .forecast-branch:not(:last-child)::after{width:auto;height:auto;background:none;top:12.5%;inset-inline-start:auto}
+.forecast-branch > .forecast-step::before{inset-inline-start:auto;inset-inline-end:100%;width:9px}
+.forecast-branch > .forecast-step::after{width:9px}
+.forecast-branch + .forecast-step::before{content:"";position:absolute;top:50%;width:9px;height:1px;background:#94a3b8;inset-inline-end:100%}
+.forecast-step:has(+ .forecast-branch)::after{width:9px}
+.forecast-step[data-status="running"]{background:#fff0dc;border-color:#ea790b;color:#9a3412;animation:forecast-pulse 1.5s ease-in-out infinite}
+.forecast-step[data-status="done"]{background:#dcfce7;border-color:#50a875;color:#14532d}
+.forecast-step[data-status="error"]{background:#fee2e2;border-color:#e98686;color:#991b1b}
+.forecast-step[data-status="skipped"]{background:#eef2f7;border-style:dashed}
+@keyframes forecast-pulse{50%{box-shadow:0 0 0 3px #fdba74;background:#ffdfb5}}
+@media(prefers-reduced-motion:reduce){.forecast-step[data-status="running"]{animation:none}}
+
+
+/* Keep the badge visible on the second row when the toolbar wraps. */
+@media(max-width:1100px){
+  .app{grid-template-rows:auto minmax(0,1fr) var(--statusbar)}
+  .top{flex-wrap:wrap;min-height:var(--topbar);padding-block:8px}
+}
 
 /* ══════════════════════════════════
    SIDEBAR (LEFT)
@@ -463,9 +497,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   </div>
   <div class="vdiv"></div>
   <!-- شارة رصيد OpenRouter -->
-  <button class="bal-badge" id="balBadge" onclick="balBadgeClick()" title="رصيد OpenRouter">
-    <span class="bal-icon">◎</span>
-    <span id="balAmt">الرصيد المتاح</span>
+  <button type="button" class="bal-badge" id="balBadge" title="عرض رصيد OpenRouter وتحديثه">
+    <span id="balAmt" aria-live="polite">الرصيد المتاح</span>
   </button>
 </header>
 
@@ -1544,6 +1577,61 @@ function forecastLine(parent, tag, value){
   parent.append(element);
 }
 
+function createForecastFlow(parent, title){
+  const stages = {
+    interpret:'مذكرة التفسير', facts:'الباحثان بالتوازي', check:'تدقيق الوقائع',
+    A:'A · النظرة الخارجية', B:'B · التفكيك والأطراف',
+    C:'C · الأخبار والتحديث', D:'D · المشكّك',
+    review:'المراجعة', median:'الوسيط', synth:'المشرف والسيناريوهات',
+  };
+  const labels = {pending:'بانتظار البدء', running:'يعمل الآن', done:'اكتمل', error:'تعذّر', skipped:'تُخطّيت'};
+  const errorLabels = {no_verdict:'لم يُستخرج احتمال', no_api_key:'مفتاح API مفقود', empty_response:'رد فارغ'};
+  const panel = document.createElement('section');
+  panel.className = 'forecast-flow';
+  const head = document.createElement('div');
+  head.className = 'forecast-flow-head';
+  forecastLine(head, 'strong', title);
+  const cost = document.createElement('span');
+  head.append(cost);
+  const track = document.createElement('div');
+  track.className = 'forecast-flow-track';
+  track.tabIndex = 0;
+  track.setAttribute('aria-label', 'مخطط مراحل التنبؤ');
+  panel.append(head, track);
+
+  const branch = document.createElement('div');
+  branch.className = 'forecast-branch';
+  const boxes = {};
+  for (const [key, title] of Object.entries(stages)) {
+    const box = document.createElement('div');
+    box.className = 'forecast-step';
+    forecastLine(box, 'span', title);
+    const status = document.createElement('small');
+    const detail = document.createElement('em');
+    box.append(status, detail);
+    boxes[key] = {box, status, detail};
+    if (key === 'A') track.append(branch);
+    ('ABCD'.includes(key) ? branch : track).append(box);
+  }
+  parent.replaceChildren(panel);
+
+  function update(job){
+    cost.textContent = 'التكلفة: $' + Number(job.cost || 0).toFixed(4);
+    for (const [key, parts] of Object.entries(boxes)) {
+      const state = job.nodes?.[key] || 'pending';
+      const error = job.node_errors?.[key];
+      parts.box.dataset.status = state;
+      parts.status.textContent = labels[state] || state;
+      parts.detail.hidden = !error;
+      parts.detail.textContent = !error ? '' : error.http_status === 402
+        ? 'رصيد غير كافٍ (402)' : [errorLabels[error.error_type] || error.error_type,
+          error.http_status && 'HTTP ' + error.http_status, error.model].filter(Boolean).join(' · ');
+    }
+  }
+  update({});
+  return update;
+}
+
 async function runAIAnalysis(event){
   event.preventDefault();
   const form = event.currentTarget;
@@ -1574,47 +1662,14 @@ async function runAIAnalysis(event){
     const run = await response.json();
     if (!response.ok) throw new Error(run.error || 'تعذّر بدء التنبؤ.');
     const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(run.job_id);
-    const stages = {
-      interpret: 'مذكرة التفسير', facts: 'الباحثان بالتوازي', check: 'تدقيق الوقائع',
-      A: 'A · النظرة الخارجية', B: 'B · التفكيك والأطراف', C: 'C · الأخبار والتحديث',
-      D: 'D · المشكّك', review: 'استخراج الأدلة والمراجعة', median: 'حساب الوسيط', synth: 'المشرف',
-    };
-    const labels = {pending:'بانتظار البدء', running:'يعمل الآن', done:'اكتمل', error:'تعذّر', skipped:'تُخطّيت'};
+    const flow = createForecastFlow(result, 'مراحل التنبؤ · ' + symbol);
     let job;
     do {
       await new Promise(resolve => setTimeout(resolve, 2500));
       const status = await fetch(jobUrl, {cache:'no-store'});
       job = await status.json();
       if (!status.ok || job.status === 'error') throw new Error(job.error || 'تعذّر إكمال التنبؤ.');
-      if (form.dataset.symbol === symbol) {
-        result.replaceChildren();
-        forecastLine(result, 'strong', 'مراحل التنبؤ · ' + symbol);
-        const progress = document.createElement('ul');
-        for (const [key, stage] of Object.entries(stages)) {
-          const nodeStatus = job.nodes[key] || 'pending';
-          const nodeError = job.node_errors && job.node_errors[key];
-          let label = stage + ' — ' + (labels[nodeStatus] || labels.pending);
-          if (nodeError) {
-            let errMsg;
-            if (nodeError.http_status === 402) {
-              errMsg = 'رصيد غير كافٍ (402)';
-            } else if (nodeError.error_type === 'no_verdict') {
-              errMsg = 'لم يُستخرج احتمال';
-            } else if (nodeError.error_type === 'no_api_key') {
-              errMsg = 'مفتاح API مفقود';
-            } else if (nodeError.error_type === 'empty_response') {
-              errMsg = 'رد فارغ من النموذج';
-            } else {
-              const errType = nodeError.error_type || 'خطأ';
-              const httpNote = nodeError.http_status ? ` (HTTP ${nodeError.http_status})` : '';
-              errMsg = errType + httpNote;
-            }
-            label += ` ⚠️ ${errMsg}`;
-          }
-          forecastLine(progress, 'li', label);
-        }
-        result.append(progress);
-      }
+      if (form.dataset.symbol === symbol) flow(job);
     } while (job.status === 'running');
     if (form.dataset.symbol !== symbol) return;
     const data = job.result;
@@ -1722,34 +1777,17 @@ async function resumeForecast(){
 
     const newJobId = d.job_id;
     const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(newJobId);
-    const labels = {pending:'بانتظار البدء', running:'يعمل الآن', done:'اكتمل', error:'تعذّر', skipped:'تُخطّيت'};
+    const flow = createForecastFlow(result, 'استئناف مراحل التنبؤ');
     let job;
     do {
       await new Promise(res => setTimeout(res, 2500));
-      const s = await fetch(jobUrl, {cache:'no-store'});
-      job = await s.json();
-      if(!s.ok || job.status==='error') throw new Error(job.error || 'تعذّر إكمال الاستئناف');
-      // عرض حالة المراحل مع سبب التعثر
-      result.replaceChildren();
-      forecastLine(result, 'strong', 'استئناف المراحل…');
-      const ul = document.createElement('ul');
-      const stageNames = {A:'A · الخارج', B:'B · التفكيك', C:'C · الأخبار', D:'D · المشكّك', synth:'المشرف'};
-      for(const [k,v] of Object.entries(job.nodes||{})){
-        const ne = job.node_errors && job.node_errors[k];
-        let lbl = (stageNames[k]||k) + ' — ' + (labels[v]||v);
-        if(ne){
-          const et = ne.error_type || 'خطأ';
-          const hn = ne.http_status ? ` (HTTP ${ne.http_status})` : '';
-          const mdl = ne.model ? ` [${ne.model}]` : '';
-          lbl += ` ⚠️ ${et}${hn}${mdl}`;
-        }
-        forecastLine(ul, 'li', lbl);
-      }
-      result.append(ul);
+      const status = await fetch(jobUrl, {cache:'no-store'});
+      job = await status.json();
+      if (!status.ok || job.status === 'error') throw new Error(job.error || 'تعذّر إكمال الاستئناف');
+      flow(job);
     } while(job.status==='running');
 
     const incomplete = job.result?.incomplete;
-    result.replaceChildren();
     forecastLine(result, 'strong', '✅ اكتمل الاستئناف' + (incomplete?' — لا تزال هناك مراحل متعثرة':''));
 
     // عرض تفاصيل المراحل المتعثرة المتبقية
@@ -1786,49 +1824,68 @@ async function resumeForecast(){
 // عند تحميل الصفحة: تحقق من وجود تنبؤ ناقص محفوظ وأظهر الزر
 /* ══ شارة رصيد OpenRouter ══ */
 (function(){
-  let _secret = '';
-  let _fetched = false;
+  const badge = document.getElementById('balBadge');
+  const label = document.getElementById('balAmt');
+  let secret = '';
+  let available = null;
+  const fields = document.getElementById('forecastForm').elements;
 
-  function fmtUSD(v){ return '$' + Number(v).toFixed(2) }
+  function updateBalanceColor(){
+    const runs = Number(fields.runs.value);
+    const reserve = 0.5 + runs * 0.5 + (fields.review.checked ? 0.5 : 0);
+    badge.dataset.funding = available === null ? 'unknown' : available >= reserve ? 'enough' : 'low';
+    badge.title = available === null ? 'عرض رصيد OpenRouter وتحديثه'
+      : `حد التنبيه التقديري للتشغيل الحالي: $${reserve.toFixed(2)}`;
+  }
+  fields.runs.addEventListener('change', updateBalanceColor);
+  fields.review.addEventListener('change', updateBalanceColor);
 
-  function setBadge(text){ document.getElementById('balAmt').textContent = text; }
 
-  async function doFetch(secret){
-    const params = secret ? '?secret=' + encodeURIComponent(secret) : '';
+  async function refreshBalance(){
+    if (!secret || badge.disabled) return;
+    badge.disabled = true;
+    available = null;
     try {
-      const res  = await fetch('/api/balance' + params);
-      const data = await res.json();
-      if(res.status === 403) return {need_secret: true};
-      if(!res.ok) return {error: true};
-      const vals = [data.account_available, data.key_remaining].filter(v=>v!=null);
-      const amount = vals.length ? Math.min(...vals) : null;
-      return {amount};
-    } catch(e){ return {error: true}; }
+      const response = await fetch('/api/balance', {
+        headers: {'X-Balance-Secret': secret},
+        cache: 'no-store',
+      });
+      const data = await response.json();
+      if (response.status === 403) {
+        secret = '';
+        label.textContent = 'الرمز غير صحيح';
+      } else if (!response.ok) {
+        label.textContent = 'الرصيد غير متاح';
+        badge.title = data.error || 'تعذّر جلب الرصيد';
+      } else if (Number.isFinite(data.account_available)) {
+        available = Number.isFinite(data.key_remaining)
+          ? Math.min(data.account_available, data.key_remaining) : data.account_available;
+        label.textContent = 'الرصيد المتاح: \u2066$' + data.account_available.toFixed(2) + '\u2069';
+      } else if (Number.isFinite(data.key_remaining)) {
+        available = data.key_remaining;
+        label.textContent = 'متبقي حد المفتاح: \u2066$' + data.key_remaining.toFixed(2) + '\u2069';
+      } else {
+        label.textContent = 'الرصيد غير متاح';
+      }
+    } catch {
+      label.textContent = 'الرصيد غير متاح';
+    } finally {
+      updateBalanceColor();
+      badge.disabled = false;
+    }
   }
 
-  window.balBadgeClick = async function(){
-    if(_fetched) return; // عرض مرة واحدة، الضغط مجدداً لا يفعل شيئاً
-    if(!_secret){
-      const s = prompt('أدخل الرمز السري للاطلاع على الرصيد:');
-      if(!s) return;
-      _secret = s.trim();
+  badge.addEventListener('click', () => {
+    if (!secret) {
+      const entered = prompt('أدخل رمز عرض الرصيد:');
+      if (!entered) return;
+      secret = entered.trim();
     }
-    setBadge('…');
-    const r = await doFetch(_secret);
-    if(r.need_secret){
-      _secret = '';
-      setBadge('الرصيد المتاح');
-      alert('الرمز السري غير صحيح.');
-      return;
-    }
-    if(r.error || r.amount == null){
-      setBadge('الرصيد غير متاح');
-      _fetched = true;
-      return;
-    }
-    setBadge(fmtUSD(r.amount));
-    _fetched = true;
-  };
+    refreshBalance();
+  });
+  window.setInterval(() => {
+    if (!document.hidden) refreshBalance();
+  }, 60000);
 })();
 
 (function checkSavedIncomplete(){
