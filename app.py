@@ -456,6 +456,212 @@ def get_ai_stock_data(sym):
     return stock_data
 
 
+def compute_reference_class(sym, pivot, horizon, rule='close', volume_pct=0,
+                             universe='sp100', near_pct=4.0):
+    """
+    تحسب الفئة المرجعية من بيانات SEPA التاريخية الفعلية.
+
+    المنطق:
+    - تمسح قائمة universe بحثاً عن حالات تاريخية مشابهة لـ sym
+    - الحالة المؤهلة: سهم كان في نطاق near_pct% أسفل pivot_i (pivot يُحسب يوم كل حالة)
+      مع استيفاء شرط TT (trend template) في ذلك اليوم
+    - تحسب في كل حالة: هل تحقق شرط rule خلال horizon جلسة؟
+    - تُرجع dict جاهزاً للإضافة إلى facts_text
+
+    المعاملات:
+      sym        : الرمز الذي نتنبأ به (يُستبعد من الحسابات)
+      pivot      : مستوى الاختراق المحدد في السؤال
+      horizon    : عدد الجلسات (5 / 10 / 20 / 40)
+      rule       : 'close' | 'touch' | 'two_closes'
+      volume_pct : إذا > 0 يُضاف شرط الحجم (حجم ≥ avg50 × (1 + volume_pct/100))
+      universe   : اسم قائمة الأسهم من LISTS
+      near_pct   : نسبة القرب من pivot (افتراضي 4%)
+
+    يُرجع:
+      {
+        "wide":  {"name", "rate", "hits", "total", "pct"},   # فئة واسعة: كل SP100
+        "narrow":{"name", "rate", "hits", "total", "pct"},   # فئة ضيقة: near_pct + TT
+        "cases": [ {sym, date, pivot, result} ]              # الحالات المفصّلة
+      }
+      أو None عند الفشل
+    """
+    tickers = [t for t in LISTS.get(universe, LISTS['sp100']) if t != sym.upper()]
+
+    wide_hits  = wide_total  = 0
+    narrow_hits = narrow_total = 0
+    cases = []
+
+    for t in tickers:
+        try:
+            tk = yf.Ticker(t)
+            df = tk.history(period='3y', interval='1d', auto_adjust=True)
+            if df is None or len(df) < horizon + 60:
+                continue
+            df = df.dropna(subset=['Close'])
+
+            closes = df['Close'].values
+            highs  = df['High'].values
+            lows   = df['Low'].values
+            vols   = df['Volume'].values
+            dates  = [str(d.date()) for d in df.index]
+            n = len(closes)
+
+            # نمسح كل يوم كنقطة "بداية محتملة"
+            # min_i: نحتاج 60 يوماً سابقة لحساب MA والـ pivot، و horizon مستقبلاً
+            for i in range(60, n - horizon):
+                # ── حساب pivot_i بما كان معروفاً يوم i فقط ──
+                base_start = i - int((i - 0) * 0.28)   # آخر 28% من التاريخ حتى يوم i
+                base_start = max(i - 65, i - (i - 0))  # 13 أسبوع كحد أقصى
+                base_start = max(0, i - 65)
+                base_high_i = max(highs[base_start:i + 1])
+                pivot_i = round(base_high_i * 1.001, 2)
+
+                cur_i = closes[i]
+
+                # ── الفئة الواسعة: أي سهم كان أسفل pivot_i بـ ≤15% ──
+                if pivot_i * 0.85 <= cur_i < pivot_i:
+                    wide_total += 1
+
+                    # هل تحقق الاختراق خلال horizon؟
+                    result = _check_breakout(
+                        closes[i+1:i+1+horizon],
+                        highs[i+1:i+1+horizon],
+                        vols[i+1:i+1+horizon],
+                        pivot_i, rule, volume_pct,
+                        avg_vol=float(np.mean(vols[max(0,i-50):i])) if i >= 50 else None
+                    )
+                    if result:
+                        wide_hits += 1
+
+                    # ── الفئة الضيقة: near_pct% + Trend Template ──
+                    if cur_i >= pivot_i * (1 - near_pct / 100):
+                        # TT مبسّط: MA50 > MA150 > MA200 والسعر فوقها
+                        if i >= 200:
+                            ma50_i  = float(np.mean(closes[i-50:i]))
+                            ma150_i = float(np.mean(closes[i-150:i]))
+                            ma200_i = float(np.mean(closes[i-200:i]))
+                            tt_ok = (cur_i > ma50_i > ma150_i and
+                                     cur_i > ma200_i and
+                                     ma150_i > ma200_i)
+                        else:
+                            tt_ok = True  # بيانات غير كافية للـ MA200 → نقبل
+
+                        if tt_ok:
+                            narrow_total += 1
+                            if result:
+                                narrow_hits += 1
+                            if len(cases) < 20:   # نحفظ حتى 20 حالة للعرض
+                                cases.append({
+                                    'sym': t,
+                                    'date': dates[i],
+                                    'pivot_i': pivot_i,
+                                    'price_i': round(cur_i, 2),
+                                    'pct_from_pivot': round((cur_i / pivot_i - 1) * 100, 1),
+                                    'broke_out': result,
+                                    'horizon': horizon,
+                                })
+        except Exception:
+            continue
+
+    if wide_total == 0 and narrow_total == 0:
+        return None
+
+    def pct(h, t):
+        return round(h / t * 100, 1) if t else None
+
+    return {
+        'wide': {
+            'name': f'أسهم {universe.upper()} أسفل pivot بـ ≤15%',
+            'hits': wide_hits, 'total': wide_total,
+            'rate': pct(wide_hits, wide_total),
+        },
+        'narrow': {
+            'name': f'أسهم {universe.upper()} ضمن {near_pct}% من pivot مع Trend Template',
+            'hits': narrow_hits, 'total': narrow_total,
+            'rate': pct(narrow_hits, narrow_total),
+        },
+        'horizon': horizon,
+        'rule': rule,
+        'cases': cases,
+    }
+
+
+def _check_breakout(fut_closes, fut_highs, fut_vols, pivot, rule, volume_pct, avg_vol):
+    """
+    يتحقق إذا تحقق شرط الاختراق خلال النافذة المستقبلية.
+    fut_* : مصفوفات الجلسات بعد يوم الإشارة
+    """
+    vol_ok_fn = (lambda v: v >= avg_vol * (1 + volume_pct / 100)) if (volume_pct and avg_vol) else (lambda v: True)
+
+    if rule == 'touch':
+        for h, v in zip(fut_highs, fut_vols):
+            if h >= pivot and vol_ok_fn(v):
+                return True
+
+    elif rule == 'close':
+        for c, v in zip(fut_closes, fut_vols):
+            if c > pivot and vol_ok_fn(v):
+                return True
+
+    elif rule == 'two_closes':
+        prev_above = False
+        for c, v in zip(fut_closes, fut_vols):
+            above = c > pivot and vol_ok_fn(v)
+            if above and prev_above:
+                return True
+            prev_above = above
+
+    return False
+
+
+def reference_class_to_text(rc, sym, pivot, horizon):
+    """
+    يحوّل نتيجة compute_reference_class إلى نص عربي جاهز لإضافته إلى facts_text
+    ويُمرَّر للوكلاء A وB وC وD.
+    """
+    if rc is None:
+        return (
+            f'\n\n── الفئة المرجعية المحسوبة ({sym} @ {pivot:.2f}, {horizon} جلسة) ──\n'
+            'تعذّر حساب الفئة المرجعية من البيانات التاريخية (بيانات غير كافية).\n'
+        )
+
+    w = rc['wide']
+    n = rc['narrow']
+    rule_ar = {'close': 'إغلاق فوق المستوى',
+               'touch': 'لمس المستوى خلال الجلسة',
+               'two_closes': 'إغلاقان متتاليان فوق المستوى'}.get(rc['rule'], rc['rule'])
+
+    lines = [
+        f'\n\n── الفئة المرجعية المحسوبة آلياً من SEPA ({sym} @ {pivot:.2f}) ──',
+        f'الشرط: {rule_ar} خلال {horizon} جلسة | الفترة: آخر 3 سنوات',
+        '',
+        f'الفئة الواسعة  — {w["name"]}:',
+        f'  {w["hits"]} اختراق من {w["total"]} حالة = {w["rate"]}%',
+        '',
+        f'الفئة الضيقة   — {n["name"]}:',
+        f'  {n["hits"]} اختراق من {n["total"]} حالة = {n["rate"]}%',
+    ]
+
+    if rc['cases']:
+        lines.append('')
+        lines.append('أمثلة من الفئة الضيقة (يُثبَّت pivot بما كان معروفاً يوم كل حالة):')
+        shown = rc['cases'][:8]
+        for c in shown:
+            outcome = '✓ اخترق' if c['broke_out'] else '✗ لم يخترق'
+            lines.append(
+                f'  {c["sym"]} يوم {c["date"]}: pivot={c["pivot_i"]}, '
+                f'سعر={c["price_i"]} ({c["pct_from_pivot"]:+.1f}%) → {outcome}'
+            )
+
+    lines += [
+        '',
+        '⚠ تنبيه للمتنبئين: هذه الأرقام محسوبة آلياً من نفس القائمة المستخدمة لاختيار الحالة.',
+        'لا تحتسب عامل "قرب Pivot" أو "Trend Template" مجدداً في تعديلاتك — فقد دخلا في الفئة الضيقة أعلاه.',
+    ]
+
+    return '\n'.join(lines)
+
+
 def _ai_result_path(sym):
     d = os.path.join(os.path.dirname(__file__), '_ai_results')
     os.makedirs(d, exist_ok=True)
@@ -649,6 +855,19 @@ def ai_forecast(sym):
         f' في جلسة التأكيد يجب أن يتجاوز الحجم متوسط الجلسات الخمسين السابقة بنسبة {volume:g}٪.'
         if volume else ''
     )
+
+    # ── حساب الفئة المرجعية آلياً من بيانات SEPA ──
+    try:
+        rc = compute_reference_class(
+            sym=sym, pivot=pivot, horizon=horizon,
+            rule=rule, volume_pct=volume,
+            universe='sp100',   # يشمل V وMA وكبار القطاع
+            near_pct=4.0,
+        )
+        rc_text = reference_class_to_text(rc, sym, pivot, horizon)
+    except Exception as _rc_err:
+        rc_text = f'\n\n── الفئة المرجعية ──\nتعذّر الحساب: {_rc_err}\n'
+
     question = (
         f'هل يخترق {sym} مستوى {pivot:.2f} خلال {horizon} جلسة تداول؟\n'
         f'شروط الحسم: {rules[rule]}.{volume_rule} '
@@ -658,6 +877,7 @@ def ai_forecast(sym):
         'الجلسات المغلقة رسميًا لا تُعد. يُرجع إلى سجل OHLCV اليومي في Yahoo Finance، '
         'مع تعديل مستوى الحسم وسلسلة الأسعار على أساس متسق في حال تجزئة السهم.\n'
         f'لقطة SEPA عند البدء (Yahoo Finance): {json.dumps(stock_data, ensure_ascii=False)}'
+        f'{rc_text}'
     )
     jid, error = pipeline.start_job(
         question, None, options.get('review') is True, False,
