@@ -12,6 +12,9 @@
    ETORO DESIGN TOKENS
 ══════════════════════════════════════ */
 :root{
+  --detail-text:15px;
+  --detail-heading:16px;
+  --detail-value:30px;
   /* eToro sidebar = dark navy, main area = light */
   --sidebar-bg: #12192c;
   --sidebar-txt: #ffffff;
@@ -46,7 +49,7 @@
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
-  font-family:'Inter',sans-serif;font-size:15px;overflow:hidden}
+  font-family:'Inter',sans-serif;font-size:var(--detail-text);overflow:hidden}
 
 /* ══ LAYOUT: Sidebar + Main ══ */
 :root{--topbar:60px;--statusbar:28px;--stockhdr:68px;--tabs-h:50px}
@@ -63,8 +66,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .logo-mark{width:32px;height:32px;border-radius:9px;
   background:linear-gradient(135deg,#00c364,#009949);
   display:flex;align-items:center;justify-content:center;
-  font-size:15px;font-weight:900;color:#fff;letter-spacing:-.5px}
-.logo-txt{font-size:15px;font-weight:800;color:var(--main-txt);letter-spacing:-.3px}
+  font-size:var(--detail-text);font-weight:900;color:#fff;letter-spacing:-.5px}
+.logo-txt{font-size:var(--detail-text);font-weight:800;color:var(--main-txt);letter-spacing:-.3px}
 .logo-sub{font-size:9px;color:var(--main-txt2);font-weight:500;letter-spacing:.05em;text-transform:uppercase}
 
 .vdiv{width:1px;height:28px;background:var(--main-border);margin:0 4px}
@@ -118,10 +121,10 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .bal-badge[data-funding="unknown"]{background:#eef2f7;color:#45536a}
 
 .forecast-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin:14px 0}
-.forecast-summary-card{display:grid;gap:4px;padding:14px 16px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e3a8a}
+.forecast-summary-card{font-size:var(--detail-text);display:grid;gap:4px;padding:14px 16px;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff;color:#1e3a8a}
 .forecast-summary-card + .forecast-summary-card{border-color:#cbd5e1;background:#f8fafc;color:#334155}
-.forecast-summary-card strong{font-size:30px;font-variant-numeric:tabular-nums;line-height:1.15}
-.forecast-summary-card[data-missing] strong{font-size:16px}
+.forecast-summary-card strong{font-size:var(--detail-value);font-variant-numeric:tabular-nums;line-height:1.15}
+.forecast-summary-card[data-missing] strong{font-size:var(--detail-heading);}
 .forecast-flow{margin:16px 0;padding:14px;border:1px solid var(--main-border);border-radius:12px;background:#f8fafc}
 .forecast-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-weight:700}
 .forecast-flow-track{display:flex;align-items:center;gap:18px;overflow-x:auto;padding:12px 4px;direction:rtl}
@@ -162,7 +165,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
 .sb-hdr{padding:12px 16px 10px;display:flex;align-items:center;justify-content:space-between;
   border-bottom:1px solid var(--sidebar-border)}
-.sb-title{font-size:15px;font-weight:700;color:var(--sidebar-txt2);text-transform:uppercase;letter-spacing:.1em}
+.sb-title{font-size:var(--detail-text);font-weight:700;color:var(--sidebar-txt2);text-transform:uppercase;letter-spacing:.1em}
 .sb-count{font-size:14px;font-weight:800;color:var(--green)}
 
 /* Column labels */
@@ -237,7 +240,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tabs{background:#fff;border-bottom:2px solid var(--main-border);padding:0 16px;
   display:flex;gap:0;flex-shrink:0;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tabs::-webkit-scrollbar{height:0}
-.tab{padding:14px 20px;font-size:15px;font-weight:600;color:var(--main-txt2);
+.tab{padding:14px 20px;font-size:var(--detail-text);font-weight:600;color:var(--main-txt2);
   border:none;background:none;border-bottom:3px solid transparent;
   cursor:pointer;transition:.15s;white-space:nowrap;font-family:'Inter',sans-serif;
   margin-bottom:-2px}
@@ -259,8 +262,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .ostat{padding:12px 18px 12px 0;border-left:1px solid var(--main-border);
   margin-left:18px;display:flex;flex-direction:column;gap:3px;flex-shrink:0}
 .ostat:first-child{border-left:none;margin-left:0;padding-left:0}
-.ostat-lbl{font-size:13px;font-weight:600;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em}
-.ostat-val{font-size:19px;font-weight:800;color:var(--main-txt)}
+.ostat-lbl{font-size:var(--detail-text);font-weight:600;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em}
+.ostat-val{font-size:var(--detail-value);font-weight:800;color:var(--main-txt)}
 .ostat-val.green{color:var(--green)}
 .ostat-val.red{color:var(--red)}
 
@@ -268,7 +271,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .period-row{background:#fff;padding:8px 20px;display:flex;gap:6px;
   border-bottom:1px solid var(--main-border);flex-shrink:0;align-items:center}
 .per-btn{padding:4px 12px;border-radius:16px;border:1.5px solid var(--main-border);
-  background:transparent;font-size:10px;font-weight:600;color:var(--main-txt2);
+  background:transparent;font-size:var(--detail-text);font-weight:600;color:var(--main-txt2);
   cursor:pointer;font-family:'Inter',sans-serif;transition:.12s}
 .per-btn.on{background:var(--main-txt);color:#fff;border-color:var(--main-txt)}
 .per-btn:hover:not(.on){background:var(--main-bg)}
@@ -279,7 +282,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
 /* Chart legend */
 .chart-leg{display:flex;gap:16px;padding:8px 20px;background:#fff;border-bottom:1px solid var(--main-border);flex-wrap:wrap;flex-shrink:0}
-.leg-item{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--main-txt2);font-weight:500}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:var(--detail-text);color:var(--main-txt2);font-weight:500}
 .leg-line{width:18px;height:2px;border-radius:1px}
 
 /* ══════════════════════════════════
@@ -294,19 +297,19 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   box-shadow:0 1px 4px rgba(0,0,0,.04)}
 .card-hdr{padding:12px 16px;border-bottom:1px solid var(--main-border);
   display:flex;align-items:center;justify-content:space-between}
-.card-title{font-size:15px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.card-title{font-size:var(--detail-heading);font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
 .card-body{padding:14px 16px}
 
 /* VCP visual */
 .vcp-visual{display:flex;gap:6px;align-items:flex-end;height:80px;padding:0 8px}
 .vcp-bar{flex:1;border-radius:4px 4px 0 0;position:relative;cursor:pointer;transition:opacity .15s}
 .vcp-bar:hover{opacity:.85}
-.vcp-bar-pct{position:absolute;top:-22px;width:100%;text-align:center;font-size:14px;font-weight:700;color:var(--main-txt2)}
-.vcp-bar-lbl{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:13px;font-weight:800}
+.vcp-bar-pct{position:absolute;top:-22px;width:100%;text-align:center;font-size:17px;font-weight:700;color:var(--main-txt2)}
+.vcp-bar-lbl{position:absolute;bottom:-20px;width:100%;text-align:center;font-size:var(--detail-text);font-weight:800}
 .vcp-pivot-line{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
 .vcp-pivot-line::before{content:'';position:absolute;top:50%;left:0;right:0;height:2px;
   background:var(--green);border-radius:1px}
-.vcp-pivot-txt{font-size:13px;font-weight:800;color:var(--green);position:absolute;top:-21px;width:100%;text-align:center}
+.vcp-pivot-txt{font-size:var(--detail-text);font-weight:800;color:var(--green);position:absolute;top:-21px;width:100%;text-align:center}
 
 /* Volume bars */
 .vol-bars{display:flex;gap:2px;align-items:flex-end;height:40px;padding:0 2px}
@@ -315,12 +318,12 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 /* Contraction metrics */
 .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
 .metric{background:var(--main-bg);border-radius:8px;padding:10px;text-align:center;border:1px solid var(--main-border)}
-.metric-val{font-size:24px;font-weight:900;color:var(--main-txt)}
-.metric-lbl{font-size:14px;color:var(--main-txt2);margin-top:2px;font-weight:500}
+.metric-val{font-size:var(--detail-value);font-weight:900;color:var(--main-txt)}
+.metric-lbl{font-size:var(--detail-text);color:var(--main-txt2);margin-top:2px;font-weight:500}
 
 /* Signal pills */
 .pill-row{display:flex;gap:6px;flex-wrap:wrap}
-.pill{padding:5px 12px;border-radius:20px;font-size:13px;font-weight:700;border:1.5px solid;display:flex;align-items:center;gap:5px}
+.pill{padding:5px 12px;border-radius:20px;font-size:var(--detail-text);font-weight:700;border:1.5px solid;display:flex;align-items:center;gap:5px}
 .pill-dot{width:6px;height:6px;border-radius:50%}
 
 /* ══════════════════════════════════
@@ -331,27 +334,27 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .pivot-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
 
 /* Breakout level visual */
-.breakout-visual{position:relative;height:140px;border-radius:10px;overflow:hidden;
+.breakout-visual{position:relative;height:300px;border-radius:10px;overflow:hidden;
   background:linear-gradient(180deg,#f8fff4 0%,#fff9f0 50%,#fff4f4 100%);
   border:1px solid var(--main-border)}
 .bov-price-line{position:absolute;width:100%;display:flex;align-items:center}
 .bov-line{flex:1;border-top:2px dashed;opacity:.7}
-.bov-price-tag{padding:3px 10px;border-radius:4px;font-size:13px;font-weight:800;
+.bov-price-tag{padding:3px 10px;border-radius:4px;font-size:var(--detail-value);font-weight:800;
   white-space:nowrap;margin:0 10px}
-.bov-label{font-size:8px;font-weight:700;padding:0 10px;white-space:nowrap;opacity:.8}
+.bov-label{font-size:var(--detail-text);font-weight:700;padding:0 10px;white-space:nowrap;opacity:.8}
 
 /* Price zone bar */
 .zone-bar{height:12px;border-radius:6px;position:relative;overflow:visible;
   background:linear-gradient(90deg,var(--red2),var(--amber2),var(--green2));
   border:1px solid var(--main-border);margin:8px 0}
 .zone-marker{position:absolute;top:-4px;width:3px;height:20px;border-radius:2px;transform:translateX(-50%)}
-.zone-marker-lbl{position:absolute;top:-16px;font-size:8px;font-weight:800;transform:translateX(-50%);white-space:nowrap}
+.zone-marker-lbl{position:absolute;top:-24px;font-size:var(--detail-text);font-weight:800;transform:translateX(-50%);white-space:nowrap}
 
 /* Probability arc */
 .prob-arc-wrap{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px}
 .prob-arc-wrap svg{width:100px;height:60px}
-.prob-num{font-size:28px;font-weight:900}
-.prob-lbl{font-size:9px;font-weight:600;color:var(--main-txt2)}
+.prob-num{font-size:var(--detail-value);font-weight:900}
+.prob-lbl{font-size:var(--detail-text);font-weight:600;color:var(--main-txt2)}
 
 /* Timeline */
 .timeline{display:flex;flex-direction:column;gap:0}
@@ -359,15 +362,15 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tl-item:not(:last-child)::after{content:'';position:absolute;right:11px;top:28px;bottom:0;width:1px;background:var(--main-border)}
 .tl-dot{width:22px;height:22px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;border:2px solid}
 .tl-txt{flex:1;padding-top:2px}
-.tl-title{font-size:12px;font-weight:700;color:var(--main-txt)}
-.tl-sub{font-size:13px;color:var(--main-txt2);margin-top:2px;line-height:1.5}
+.tl-title{font-size:var(--detail-heading);font-weight:700;color:var(--main-txt)}
+.tl-sub{font-size:var(--detail-text);color:var(--main-txt2);margin-top:2px;line-height:1.5}
 
 /* Trade plan cards */
 .trade-plan{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tp-card{border-radius:10px;padding:12px 14px;border:1.5px solid}
-.tp-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;opacity:.7;margin-bottom:4px;display:flex;align-items:center;gap:4px}
-.tp-val{font-size:20px;font-weight:900}
-.tp-sub{font-size:9px;opacity:.6;margin-top:3px}
+.tp-lbl{font-size:var(--detail-text);font-weight:700;text-transform:uppercase;letter-spacing:.07em;opacity:.7;margin-bottom:4px;display:flex;align-items:center;gap:4px}
+.tp-val{font-size:var(--detail-value);font-weight:900}
+.tp-sub{font-size:var(--detail-text);opacity:.6;margin-top:3px}
 
 /* R:R bar */
 .rr-bar{height:10px;background:var(--main-bg);border-radius:5px;overflow:hidden;display:flex;border:1px solid var(--main-border)}
@@ -378,7 +381,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
    TAB: TREND TEMPLATE (Analysis)
 ══════════════════════════════════ */
 .anal-wrap{padding:16px;gap:12px;background:var(--main-bg)}
-.forecast-form{display:grid;gap:14px;font-size:15px}
+.forecast-form{display:grid;gap:14px;font-size:var(--detail-text);}
 .forecast-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
 .forecast-fields label{display:grid;gap:6px;font-weight:600;min-width:0}
 .forecast-fields :is(input,select),.forecast-preview{width:100%;min-width:0;font:inherit;padding:8px;border:1px solid var(--main-border);border-radius:6px;background:#fff;color:var(--main-txt)}
@@ -388,7 +391,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 #forecastQuestion{color:var(--main-txt2);line-height:1.6}
 #aiResult{margin-top:12px;line-height:1.7}
 #aiResult details{margin-top:6px}
-.ai-run-btn{background:#165bb5;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.ai-run-btn{background:#165bb5;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-family:inherit;font-size:var(--detail-text);font-weight:700;cursor:pointer}
 .ai-run-btn:disabled{opacity:.7;cursor:wait}
 .anal-wrap::-webkit-scrollbar{width:4px}
 .anal-wrap::-webkit-scrollbar-thumb{background:var(--main-border);border-radius:2px}
@@ -401,11 +404,11 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
   display:flex;align-items:center;justify-content:center;flex-direction:column}
 .score-ring svg{position:absolute;inset:-4px;width:calc(100%+8px);height:calc(100%+8px);transform:rotate(-90deg)}
 .sc-num{font-size:22px;font-weight:900;position:relative;z-index:1}
-.sc-lbl{font-size:7px;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
+.sc-lbl{font-size:13px;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.08em;position:relative;z-index:1}
 .score-info{flex:1}
 .score-action{display:inline-block;padding:5px 14px;border-radius:8px;font-size:13px;font-weight:800;margin-bottom:6px;color:#fff}
 .score-prob{font-size:28px;font-weight:900}
-.score-prob-lbl{font-size:10px;color:var(--main-txt2)}
+.score-prob-lbl{font-size:var(--detail-text);color:var(--main-txt2)}
 
 /* TT grid */
 .tt-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -417,8 +420,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tt-ico{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;flex-shrink:0}
 .tt-ico.p{background:rgba(0,195,100,.15);color:var(--green)}
 .tt-ico.f{background:rgba(230,55,87,.12);color:var(--red)}
-.tt-name{flex:1;font-size:12px;color:var(--main-txt2);line-height:1.3}
-.tt-val{font-size:12px;font-weight:800}
+.tt-name{flex:1;font-size:var(--detail-text);color:var(--main-txt2);line-height:1.3}
+.tt-val{font-size:var(--detail-heading);font-weight:800}
 
 /* Rating bars */
 .rat-row{display:flex;align-items:center;gap:10px;padding:5px 0}
@@ -440,7 +443,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .rule-num{width:28px;height:28px;border-radius:7px;flex-shrink:0;
   background:var(--blue2);border:1px solid rgba(44,123,229,.2);
   display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--blue)}
-.rule-t{font-size:11px;font-weight:700;color:var(--main-txt);margin-bottom:4px}
+.rule-t{font-size:var(--detail-heading);font-weight:700;color:var(--main-txt);margin-bottom:4px}
 .rule-b{font-size:13px;color:var(--main-txt2);line-height:1.6}
 
 /* ══════════════════════════════════
@@ -457,9 +460,21 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .fd-pop{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
   background:#fff;border:1px solid var(--main-border);border-radius:14px;
   padding:20px;max-width:360px;width:92%;z-index:30;box-shadow:0 20px 60px rgba(0,0,0,.2);display:none}
-.fd-x{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--main-txt3);font-size:15px;font-weight:700}
+.fd-x{position:absolute;top:12px;right:14px;cursor:pointer;color:var(--main-txt3);font-size:var(--detail-text);font-weight:700}
 .fd-t{font-size:14px;font-weight:800;margin-bottom:8px;color:var(--main-txt)}
 .fd-b{font-size:11px;color:var(--main-txt2);line-height:1.75}
+
+.forecast-explanation{padding:12px 16px;border:1px solid var(--main-border);border-radius:10px;background:#fff}
+.forecast-explanation h3{font-size:var(--detail-heading);margin:0 0 6px}
+.forecast-explanation p{font-size:var(--detail-text);line-height:1.65;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.ostat-val,.tp-val,.prob-num,.bov-price-tag,#pivTiming{font-variant-numeric:tabular-nums;line-height:1.15}
+.bov-price-tag,.tp-val{direction:ltr;text-align:start;unicode-bidi:isolate}
+.tp-val{text-align:right;overflow-wrap:anywhere}
+.tp-sub,.tp-lbl,.bov-label{opacity:1}
+.tp-sub{color:var(--main-txt2);line-height:1.5}
+.trade-plan{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.period-row,.card-hdr{flex-wrap:wrap;gap:8px}
 </style>
 
 <div class="app">
@@ -577,7 +592,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
           <div class="ostat"><div class="ostat-lbl">SEPA Score</div><div class="ostat-val" id="os-sepa" style="color:var(--green)">—</div></div>
         </div>
         <div class="period-row">
-          <span style="font-size:10px;font-weight:600;color:var(--main-txt2);margin-left:8px">الفترة:</span>
+          <span style="font-size:var(--detail-text);font-weight:600;color:var(--main-txt2);margin-left:8px">الفترة:</span>
           <button class="per-btn" onclick="setPeriod(20,this)">1M</button>
           <button class="per-btn on" onclick="setPeriod(60,this)">3M</button>
           <button class="per-btn" onclick="setPeriod(120,this)">6M</button>
@@ -657,7 +672,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
             <span class="card-title">📖 قراءة الإعداد</span>
           </div>
           <div class="card-body">
-            <div id="vcpReading" style="font-size:15px;line-height:1.9;color:var(--main-txt2)"></div>
+            <div id="vcpReading" style="font-size:var(--detail-text);line-height:1.9;color:var(--main-txt2)"></div>
           </div>
         </div>
 
@@ -670,7 +685,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
         <div class="card">
           <div class="card-hdr">
             <span class="card-title">🎯 نقطة الاختراق — Pivot Point</span>
-            <span id="pvt-dist" style="font-size:11px;font-weight:800;color:var(--blue)">—</span>
+            <span id="pvt-dist" style="font-size:var(--detail-text);font-weight:800;color:var(--blue)">—</span>
           </div>
           <div class="card-body">
             <!-- Price level visual -->
@@ -678,13 +693,13 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
               <!-- filled by JS -->
             </div>
             <!-- Zone bar -->
-            <div style="margin-top:16px;font-size:9px;font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">موقع السعر الحالي من المنطقة</div>
+            <div style="margin-top:16px;font-size:var(--detail-text);font-weight:700;color:var(--main-txt2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">موقع السعر الحالي من المنطقة</div>
             <div style="position:relative;height:20px">
               <div class="zone-bar" id="zoneBg"></div>
-              <div id="zoneMarkerWrap" style="position:absolute;inset:0"></div>
+              <div id="zoneMarkerWrap" style="position:absolute;inset:0 20px"></div>
             </div>
-            <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--main-txt3);margin-top:18px">
-              <span>وقف الخسارة</span><span>منطقة الشراء</span><span>Pivot</span>
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--detail-text);color:var(--main-txt3);margin-top:24px">
+              <span>وقف الخسارة</span><span>منطقة الشراء</span>
             </div>
           </div>
         </div>
@@ -710,7 +725,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
           <div class="card">
             <div class="card-hdr"><span class="card-title">⏱ التوقيت المتوقع</span></div>
             <div class="card-body">
-              <div style="font-size:14px;font-weight:800;color:var(--blue);margin-bottom:8px" id="pivTiming">—</div>
+              <div style="font-size:var(--detail-value);font-weight:800;color:var(--blue);margin-bottom:8px" id="pivTiming">—</div>
               <div class="pill-row" id="pivTimingPills"></div>
             </div>
           </div>
@@ -728,12 +743,12 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
         <div class="card">
           <div class="card-hdr">
             <span class="card-title">📋 خطة التداول</span>
-            <span id="pvt-rr" style="font-size:11px;font-weight:800;color:var(--green)">R:R —</span>
+            <span id="pvt-rr" style="font-size:var(--detail-text);font-weight:800;color:var(--green)">R:R —</span>
           </div>
           <div class="card-body">
             <div class="trade-plan" id="tradePlan"></div>
             <div style="margin-top:12px">
-              <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--main-txt2);margin-bottom:4px">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:var(--detail-text);color:var(--main-txt2);margin-bottom:4px">
                 <span>خسارة محتملة</span><span id="pvt-rr-lbl">ربح محتمل</span>
               </div>
               <div class="rr-bar" id="rrBar"></div>
@@ -1193,6 +1208,7 @@ function buildChart(d){
     return mf.slice(-n);
   };
 
+  const chartTextSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--detail-text'));
   const annotPlugin={id:'ann',afterDraw(chart){
     const {ctx,chartArea:{left,right,top,bottom},scales:{y}}=chart;
     ctx.save();
@@ -1202,8 +1218,8 @@ function buildChart(d){
       if(pivY>=top&&pivY<=bottom){
         ctx.beginPath();ctx.moveTo(left,pivY);ctx.lineTo(right,pivY);
         ctx.strokeStyle='rgba(0,195,100,.7)';ctx.lineWidth=1.5;ctx.setLineDash([8,5]);ctx.stroke();ctx.setLineDash([]);
-        ctx.fillStyle='rgba(0,195,100,.85)';ctx.font='bold 9px Inter';ctx.textAlign='left';
-        ctx.fillText(`Pivot $${d.pivot.toFixed(2)}`,left+4,pivY-4);
+        ctx.fillStyle='rgba(0,195,100,.85)';ctx.font='bold '+chartTextSize+'px Inter, sans-serif';ctx.textAlign='left';
+        ctx.fillText(`Pivot $${d.pivot.toFixed(2)}`,left+4,Math.max(top+chartTextSize+1,pivY-5));
       }
     }
     // Stop
@@ -1212,8 +1228,8 @@ function buildChart(d){
       if(stopY>=top&&stopY<=bottom){
         ctx.beginPath();ctx.moveTo(left,stopY);ctx.lineTo(right,stopY);
         ctx.strokeStyle='rgba(230,55,87,.5)';ctx.lineWidth=1;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
-        ctx.fillStyle='rgba(230,55,87,.7)';ctx.font='bold 9px Inter';ctx.textAlign='left';
-        ctx.fillText(`Stop $${d.stop.toFixed(2)}`,left+4,stopY-4);
+        ctx.fillStyle='rgba(230,55,87,.7)';ctx.font='bold '+chartTextSize+'px Inter, sans-serif';ctx.textAlign='left';
+        ctx.fillText(`Stop $${d.stop.toFixed(2)}`,left+4,Math.max(top+chartTextSize+1,stopY-5));
       }
     }
     ctx.restore();
@@ -1241,13 +1257,13 @@ function buildChart(d){
         legend:{display:false},
         tooltip:{
           backgroundColor:'rgba(26,32,53,.96)',titleColor:'#fff',bodyColor:'#8899bb',
-          borderColor:'#e2e6ed',borderWidth:1,
+          borderColor:'#e2e6ed',borderWidth:1,titleFont:{size:chartTextSize},bodyFont:{size:chartTextSize},
           callbacks:{label:c=>`${c.dataset.label}: $${c.parsed.y.toFixed(2)}`}
         }
       },
       scales:{
-        x:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#a0adc0',font:{size:8},maxTicksLimit:10}},
-        y:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#a0adc0',font:{size:9},
+        x:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#52637b',font:{size:chartTextSize},maxTicksLimit:7}},
+        y:{grid:{color:'rgba(226,230,237,.5)'},ticks:{color:'#52637b',font:{size:chartTextSize},
           callback:v=>'$'+v.toFixed(0)},position:'right'}
       }
     }
@@ -1340,8 +1356,8 @@ function buildPivot(d){
   // Breakout visual
   const range=pivot-stop;
   const levels=[
-    {price:t2,   label:'هدف 2',color:'#7c5cfc',top:'8%'},
-    {price:t1,   label:'هدف 1',color:'#2c7be5',top:'22%'},
+    {price:t2,   label:'هدف 2',color:'#7c5cfc',top:'5%'},
+    {price:t1,   label:'هدف 1',color:'#2c7be5',top:'23%'},
     {price:pivot,label:'Pivot 🎯',color:'#00c364',top:'42%'},
     {price:d.cur,label:'السعر الحالي',color:'#1a2035',top:'60%'},
     {price:stop, label:'Stop Loss',color:'#e63757',top:'78%'},
@@ -1359,10 +1375,10 @@ function buildPivot(d){
   document.getElementById('zoneBg').innerHTML='';
   document.getElementById('zoneMarkerWrap').innerHTML=`
     <div class="zone-marker" style="right:${100-curPos}%;background:#1a2035">
-      <div class="zone-marker-lbl" style="color:#1a2035;right:-20px">الآن</div>
+      <div class="zone-marker-lbl" style="color:#1a2035">الآن</div>
     </div>
     <div class="zone-marker" style="right:0;background:var(--green)">
-      <div class="zone-marker-lbl" style="color:var(--green)">Pivot</div>
+      <div class="zone-marker-lbl" style="color:var(--green);top:23px">Pivot</div>
     </div>`;
 
   // Probability
@@ -1383,7 +1399,7 @@ function buildPivot(d){
     d.ttPass>=7&&{n:'TT '+d.ttPass+'/8',c:'var(--blue)'},
   ].filter(Boolean);
   document.getElementById('pivTimingPills').innerHTML=timingFactors.map(f=>
-    `<div class="pill" style="color:${f.c};background:${f.c}15;border-color:${f.c}40;font-size:10px">
+    `<div class="pill" style="color:${f.c};background:${f.c}15;border-color:${f.c}40">
       <div class="pill-dot" style="background:${f.c}"></div>${f.n}</div>`).join('');
 
   // Checklist
@@ -1511,7 +1527,7 @@ document.getElementById('tab-rules').innerHTML=RULES.map(r=>`
     <div style="flex:1">
       <div class="rule-t">${r.t}</div>
       <div class="rule-b">${r.e}</div>
-      ${r.sub?`<div style="margin-top:6px;padding:6px 10px;background:rgba(44,123,229,.07);border-radius:6px;border-right:3px solid #2c7be5;font-size:11px;color:#2c7be5;line-height:1.5">${r.sub}</div>`:''}
+      ${r.sub?`<div style="margin-top:6px;padding:6px 10px;background:rgba(44,123,229,.07);border-radius:6px;border-right:3px solid #2c7be5;font-size:var(--detail-text);color:#2c7be5;line-height:1.5">${r.sub}</div>`:''}
     </div>
   </div>`).join('');
 
@@ -1597,6 +1613,13 @@ function renderForecastSummary(parent, data){
     summary.append(card);
   }
   parent.append(summary);
+
+  const disagreement = data.synth?.disagreement?.ar?.trim();
+  const explanation = document.createElement('section');
+  explanation.className = 'forecast-explanation';
+  forecastLine(explanation, 'h3', 'لماذا اختلفت التقديرات؟');
+  forecastLine(explanation, 'p', disagreement || 'لم يوثّق تقرير المشرف أسباب اختلاف التقديرات في هذه الجولة.');
+  parent.append(explanation);
 }
 
 function createForecastFlow(parent, title){
@@ -1747,7 +1770,7 @@ async function runAIAnalysis(event){
           if (signpost[lang]) forecastLine(details, 'p', signpost[lang]);
         }
       }
-      for (const key of ['disagreement', 'key_unknown']) {
+      for (const key of (lang === 'ar' ? ['key_unknown'] : ['disagreement', 'key_unknown'])) {
         if (synthesis[key]?.[lang]) forecastLine(details, 'p', synthesis[key][lang]);
       }
       for (const error of synthesis.errors || []) {
