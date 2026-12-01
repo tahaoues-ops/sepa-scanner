@@ -490,6 +490,7 @@ def compute_reference_class(sym, pivot, horizon, rule='close', volume_pct=0,
     wide_hits  = wide_total  = 0
     narrow_hits = narrow_total = 0
     cases = []
+    _tier_hits = {'very_near_hits': 0, 'very_near_total': 0}
 
     for t in tickers:
         try:
@@ -550,6 +551,11 @@ def compute_reference_class(sym, pivot, horizon, rule='close', volume_pct=0,
                             narrow_total += 1
                             if result:
                                 narrow_hits += 1
+                            # فئة very_near: ضمن 2% من pivot مع TT
+                            if cur_i >= pivot_i * 0.98:
+                                _tier_hits['very_near_total'] += 1
+                                if result:
+                                    _tier_hits['very_near_hits'] += 1
                             if len(cases) < 20:   # نحفظ حتى 20 حالة للعرض
                                 cases.append({
                                     'sym': t,
@@ -579,6 +585,25 @@ def compute_reference_class(sym, pivot, horizon, rule='close', volume_pct=0,
             'name': f'أسهم {universe.upper()} ضمن {near_pct}% من pivot مع Trend Template',
             'hits': narrow_hits, 'total': narrow_total,
             'rate': pct(narrow_hits, narrow_total),
+        },
+        'tiers': {
+            # معدلات مقسّمة حسب القرب من pivot — تُستخدم لتوجيه shrinkage
+            'very_near': {
+                'label': f'ضمن 2% من pivot مع TT',
+                'hits': _tier_hits.get('very_near_hits', 0),
+                'total': _tier_hits.get('very_near_total', 0),
+                'rate': pct(_tier_hits.get('very_near_hits', 0), _tier_hits.get('very_near_total', 0)),
+            },
+            'near': {
+                'label': f'ضمن {near_pct}% من pivot مع TT',
+                'hits': narrow_hits, 'total': narrow_total,
+                'rate': pct(narrow_hits, narrow_total),
+            },
+            'wide': {
+                'label': 'ضمن 15% من pivot (بدون TT)',
+                'hits': wide_hits, 'total': wide_total,
+                'rate': pct(wide_hits, wide_total),
+            },
         },
         'horizon': horizon,
         'rule': rule,
@@ -616,48 +641,106 @@ def _check_breakout(fut_closes, fut_highs, fut_vols, pivot, rule, volume_pct, av
 
 def reference_class_to_text(rc, sym, pivot, horizon):
     """
-    يحوّل نتيجة compute_reference_class إلى نص عربي جاهز لإضافته إلى facts_text
-    ويُمرَّر للوكلاء A وB وC وD.
+    يحوّل نتيجة compute_reference_class إلى نص عربي منهجي للوكلاء A وB وC وD.
+
+    يطبّق منهجية Base Rate Book (Mauboussin/Credit Suisse):
+    - Outside view أولاً: معدل الفئة المرجعية هو نقطة الانطلاق الإلزامية
+    - جدول معدلات متدرج حسب القرب من pivot (بديل عن رقم واحد مسطّح)
+    - صيغة shrinkage صريحة: التعديل بحد أقصى ±12 نقطة بدليل ملموس
+    - تحذير صريح من الازدواجية (عوامل دخلت في الفئة الضيقة لا تُضاف مجدداً)
     """
     if rc is None:
         return (
             f'\n\n── الفئة المرجعية المحسوبة ({sym} @ {pivot:.2f}, {horizon} جلسة) ──\n'
             'تعذّر حساب الفئة المرجعية من البيانات التاريخية (بيانات غير كافية).\n'
+            'تنبيه: في غياب الفئة المرجعية، ابدأ من 40% كمعدل افتراضي لأسهم SEPA ذات TT،\n'
+            'وعدّله بحد أقصى ±10 نقاط بدليل ملموس فقط.\n'
         )
 
-    w = rc['wide']
-    n = rc['narrow']
-    rule_ar = {'close': 'إغلاق فوق المستوى',
-               'touch': 'لمس المستوى خلال الجلسة',
-               'two_closes': 'إغلاقان متتاليان فوق المستوى'}.get(rc['rule'], rc['rule'])
+    w  = rc['wide']
+    n  = rc['narrow']
+    t  = rc.get('tiers', {})
+    vn = t.get('very_near', {})
+
+    rule_ar = {
+        'close':      'إغلاق فوق المستوى',
+        'touch':      'لمس المستوى خلال الجلسة',
+        'two_closes': 'إغلاقان متتاليان فوق المستوى',
+    }.get(rc['rule'], rc['rule'])
+
+    # ── الجدول المتدرج ──────────────────────────────────────────
+    tier_rows = []
+    if vn.get('total', 0) >= 20:
+        tier_rows.append(
+            f'  • ضمن 2% من pivot + TT  → {vn["rate"]}%'
+            f'  ({vn["hits"]}/{vn["total"]} حالة)  ← الأقرب لوضع {sym}'
+        )
+    if n.get('total', 0) >= 10:
+        tier_rows.append(
+            f'  • ضمن {rc.get("near_pct", 4)}% من pivot + TT → {n["rate"]}%'
+            f'  ({n["hits"]}/{n["total"]} حالة)'
+        )
+    if w.get('total', 0) >= 10:
+        tier_rows.append(
+            f'  • ضمن 15% من pivot (فئة واسعة) → {w["rate"]}%'
+            f'  ({w["hits"]}/{w["total"]} حالة)'
+        )
+
+    # ── نقطة الانطلاق الموصى بها ──────────────────────────────
+    if vn.get('rate') is not None and vn.get('total', 0) >= 20:
+        anchor = vn['rate']
+        anchor_src = f'الفئة الضيقة جداً (ضمن 2% من pivot + TT)، N={vn["total"]}'
+    elif n.get('rate') is not None and n.get('total', 0) >= 10:
+        anchor = n['rate']
+        anchor_src = f'الفئة الضيقة (ضمن {rc.get("near_pct", 4)}% من pivot + TT)، N={n["total"]}'
+    else:
+        anchor = w.get('rate') or 40
+        anchor_src = f'الفئة الواسعة (أسفل pivot بـ ≤15%)، N={w.get("total", 0)}'
 
     lines = [
-        f'\n\n── الفئة المرجعية المحسوبة آلياً من SEPA ({sym} @ {pivot:.2f}) ──',
-        f'الشرط: {rule_ar} خلال {horizon} جلسة | الفترة: آخر 3 سنوات',
+        f'\n\n══ الفئة المرجعية المحسوبة آلياً — {sym} @ {pivot:.2f} ══',
+        f'الشرط: {rule_ar} خلال {horizon} جلسة | المصدر: بيانات 3 سنوات (SP100)',
         '',
-        f'الفئة الواسعة  — {w["name"]}:',
-        f'  {w["hits"]} اختراق من {w["total"]} حالة = {w["rate"]}%',
+        '┌─ جدول المعدلات المتدرجة (outside view) ─────────────',
+    ]
+    lines += tier_rows if tier_rows else ['  (بيانات غير كافية للتدرج)']
+    lines += [
+        '└──────────────────────────────────────────────────────',
         '',
-        f'الفئة الضيقة   — {n["name"]}:',
-        f'  {n["hits"]} اختراق من {n["total"]} حالة = {n["rate"]}%',
+        f'★ نقطة الانطلاق الإلزامية: {anchor}%',
+        f'  المصدر: {anchor_src}',
+        '',
+        '┌─ قاعدة Shrinkage (من Base Rate Book) ───────────────',
+        '│  التقدير المُعدَّل = نقطة الانطلاق + عامل_تعديل × (تقديرك الخاص − نقطة الانطلاق)',
+        '│',
+        '│  عامل_تعديل ≈ 0.3 لأسهم SEPA (الحظ يلعب دوراً كبيراً في الاختراق قصير المدى)',
+        '│  → الحد الأقصى للتعديل: ±12 نقطة مئوية عن نقطة الانطلاق',
+        '│  → لا تتجاوز ±15 نقطة مهما كانت مبررات الحالة الخاصة',
+        '│',
+        '│  مثال: نقطة الانطلاق 45%، تقديرك الخاص 70%',
+        f'│  → المُعدَّل = {anchor}% + 0.3×(70%−{anchor}%) = {anchor + round(0.3*(70-anchor),1)}%',
+        '└──────────────────────────────────────────────────────',
+        '',
+        '⚠ عوامل محسوبة مسبقاً (لا تُضفها ثانيةً):',
+        '  • Trend Template (MA50 > MA150 > MA200) → دخل في الفئة الضيقة',
+        '  • القرب من pivot (% من pivot) → دخل في الفئة الضيقة',
+        '  لا تضف هذين العاملين مجدداً في تعديلاتك — ستضاعف أثرهما.',
+        '',
+        '✓ عوامل مشروعة للتعديل (لم تدخل في الفئة المرجعية):',
+        '  • قوة القطاع النسبية (RS القطاع vs السوق)',
+        '  • وجود حدث أرباح أو إعلان وشيك (earnings event)',
+        '  • بيئة السوق العامة (SP500 فوق/أسفل MA200)',
+        '  • سيولة السهم وحجمه النسبي',
     ]
 
     if rc['cases']:
-        lines.append('')
-        lines.append('أمثلة من الفئة الضيقة (يُثبَّت pivot بما كان معروفاً يوم كل حالة):')
-        shown = rc['cases'][:8]
-        for c in shown:
-            outcome = '✓ اخترق' if c['broke_out'] else '✗ لم يخترق'
+        lines += ['', '── أمثلة من الفئة (pivot مثبَّت بما كان معروفاً يوم كل حالة) ──']
+        for c in rc['cases'][:6]:
+            outcome = '✓' if c['broke_out'] else '✗'
             lines.append(
-                f'  {c["sym"]} يوم {c["date"]}: pivot={c["pivot_i"]}, '
-                f'سعر={c["price_i"]} ({c["pct_from_pivot"]:+.1f}%) → {outcome}'
+                f'  {outcome} {c["sym"]} {c["date"]}: '
+                f'pivot={c["pivot_i"]}، سعر={c["price_i"]} ({c["pct_from_pivot"]:+.1f}%)'
             )
-
-    lines += [
-        '',
-        '⚠ تنبيه للمتنبئين: هذه الأرقام محسوبة آلياً من نفس القائمة المستخدمة لاختيار الحالة.',
-        'لا تحتسب عامل "قرب Pivot" أو "Trend Template" مجدداً في تعديلاتك — فقد دخلا في الفئة الضيقة أعلاه.',
-    ]
 
     return '\n'.join(lines)
 
