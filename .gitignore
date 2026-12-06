@@ -1,1 +1,4 @@
 __pycache__/
+runs/
+_ai_results/
+.env
