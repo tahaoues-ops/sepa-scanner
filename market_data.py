@@ -174,12 +174,15 @@ def fundamentals(sym):
                 'rev_q': _row(q, ['Total Revenue', 'Operating Revenue']),
                 'eps_y': _row(a, ['Diluted EPS', 'Basic EPS']),
             }
-            try:
-                info = tk.info or {}
-                f['eps_growth_info'] = info.get('earningsQuarterlyGrowth')
-                f['rev_growth_info'] = info.get('revenueGrowth')
-            except Exception:
-                pass
+            # tk.info طلب ثقيل ويُحظر كثيراً على الخوادم السحابية،
+            # فلا نطلبه إلا إن لم تكفِ القوائم الربعية لحساب النمو السنوي (5 أرباع)
+            if len(f['eps_q']) < 5 or len(f['rev_q']) < 5:
+                try:
+                    info = tk.info or {}
+                    f['eps_growth_info'] = info.get('earningsQuarterlyGrowth')
+                    f['rev_growth_info'] = info.get('revenueGrowth')
+                except Exception:
+                    pass
             return E.evaluate_fundamentals(f)
         except Exception as e:
             print(f'تعذّر جلب الأرباح لـ {sym}: {e}')
