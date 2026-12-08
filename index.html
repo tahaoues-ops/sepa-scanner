@@ -707,7 +707,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
         <!-- Probability + timing -->
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
           <div class="card">
-            <div class="card-hdr"><span class="card-title">📊 احتمالية الاختراق</span></div>
+            <div class="card-hdr"><span class="card-title">📊 جاهزية الاختراق</span></div>
             <div class="card-body" style="display:flex;flex-direction:column;align-items:center;gap:4px">
               <div class="prob-arc-wrap">
                 <svg viewBox="0 0 100 60" fill="none">
@@ -717,7 +717,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
                 </svg>
                 <div style="margin-top:-8px;text-align:center">
                   <div class="prob-num" id="pivProbNum" style="color:var(--green)">50%</div>
-                  <div class="prob-lbl">احتمالية الاختراق</div>
+                  <div class="prob-lbl">جاهزية الاختراق</div>
                 </div>
               </div>
             </div>
@@ -810,7 +810,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
           <div class="score-info">
             <div class="score-action" id="scAction">—</div>
             <div class="score-prob" id="scProb">—%</div>
-            <div class="score-prob-lbl">احتمالية الاختراق</div>
+            <div class="score-prob-lbl">جاهزية الاختراق</div>
           </div>
         </div>
 
@@ -827,6 +827,18 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
         <div class="card">
           <div class="card-hdr"><span class="card-title">⭐ IBD Ratings</span></div>
           <div class="card-body" id="ratList"></div>
+        </div>
+
+        <!-- SEPA extra checks -->
+        <div class="card">
+          <div class="card-hdr">
+            <span class="card-title">🔬 فحوص SEPA — السوق، VCP، الأرباح</span>
+            <span id="sepaCount" style="font-size:13px;font-weight:900;color:var(--green)">—</span>
+          </div>
+          <div class="card-body">
+            <div class="tt-grid" id="sepaList"></div>
+            <div id="vcpNote" style="margin-top:10px;font-size:var(--detail-text);color:var(--main-txt2);line-height:1.7"></div>
+          </div>
         </div>
 
 
@@ -860,6 +872,19 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 </div>
 
 <script>
+// ─── رمز الدخول (اختياري): افتح الصفحة مرة بـ ?token=XXX فيُحفظ ويُرسل مع كل طلب /api ───
+(function(){
+  const q=new URLSearchParams(location.search).get('token');
+  if(q){localStorage.setItem('sepa_token',q);history.replaceState(null,'',location.pathname);}
+  const f=window.fetch.bind(window);
+  window.fetch=(u,o={})=>{
+    const t=localStorage.getItem('sepa_token');
+    if(t&&typeof u==='string'&&u.startsWith('/api/')){
+      o=Object.assign({},o);o.headers=Object.assign({},o.headers||{},{'X-Access-Token':t});
+    }
+    return f(u,o);
+  };
+})();
 // ═══════════════════════════════════
 // UNIVERSE
 // ═══════════════════════════════════
@@ -915,7 +940,7 @@ async function startScan(){
   document.getElementById('prog').style.display='flex';
   document.getElementById('slist').innerHTML='';
   document.getElementById('leftCount').textContent='جاري…';
-  fetch('https://sepa-scanner-qoxw.onrender.com/').catch(()=>{});
+  fetch('/').catch(()=>{});
 
   const MAX=3; let attempt=0, lastErr='';
   while(attempt<MAX){
@@ -935,18 +960,18 @@ async function startScan(){
       const ctrl=new AbortController();
       const tid=setTimeout(()=>ctrl.abort(),180000);
       let r;
-      try{ r=await fetch(`https://sepa-scanner-qoxw.onrender.com/api/scan?list=${activeList}`,{signal:ctrl.signal}); }
+      try{ r=await fetch(`/api/scan?list=${activeList}`,{signal:ctrl.signal}); }
       finally{ clearTimeout(tid); }
       clearInterval(timer);
       if(!r.ok)throw new Error('خطأ '+r.status);
       document.getElementById('progFill').style.width='92%';
       const data=await r.json();
-      if(!Array.isArray(data)||!data.length)throw new Error('قائمة فارغة');
+      if(!Array.isArray(data))throw new Error('رد غير صالح');
       scanResults=data.map(d=>apiToUI(d));
       document.getElementById('progFill').style.width='100%';
       document.getElementById('leftCount').textContent=scanResults.length+' سهم';
       document.getElementById('sb1').textContent='مسح: '+scanResults.length;
-      document.getElementById('sb2').textContent='مؤهل: '+scanResults.length;
+      document.getElementById('sb2').textContent='مؤهل 8/8: '+scanResults.filter(d=>d.qualified).length;
       document.getElementById('sb4').textContent=new Date().toLocaleTimeString('ar');
       renderList();
       done(); return;
@@ -1030,7 +1055,11 @@ function apiToUI(d){
     baseDepth:d.base_depth||0,baseLenWeeks:d.base_len_weeks||0,
     volPct:d.vol_pct||100,volDryup:!!d.vol_dryup,
     isNR7:!!d.is_nr7,nearPivot:!!d.near_pivot,
-    rsRating:d.rs_rating||50,epsRating:d.eps_rating||50,compRating:d.comp_rating||50,
+    rsRating:d.rs_rating||1,epsRating:d.eps_rating??null,compRating:d.comp_rating??null,
+    qualified:!!d.qualified,vcpValid:!!d.vcp_valid,baseStatus:d.base_status||'',
+    contractions:d.contractions||[],vcpReasons:d.vcp_reasons||[],
+    extraChecks:d.extra_checks||[],riskPct:d.risk_pct||8,extended:!!d.extended,
+    market:d.market||{},rsLine:d.rs_line||null,fund:d.fundamentals||{},
     sepaScore:d.sepa_score||0,prob:d.prob||50,timing:d.timing||'—',
     action:d.action||'راقب',rr:d.rr||2,change1y:d.change_1y||0,
     ma200Rising:!!d.ma200_rising,
@@ -1041,9 +1070,9 @@ function apiToUI(d){
 // RENDER LIST
 // ═══════════════════════════════════
 function filterR(r){
-  if(activeFilter==='buy')return r.filter(d=>d.sepaScore>=65);
+  if(activeFilter==='buy')return r.filter(d=>String(d.action).startsWith('BUY'));
   if(activeFilter==='near')return r.filter(d=>d.nearPivot);
-  if(activeFilter==='vcp')return r.filter(d=>d.volDryup||d.isNR7);
+  if(activeFilter==='vcp')return r.filter(d=>d.vcpValid);
   return r;
 }
 
@@ -1097,7 +1126,7 @@ async function selectStock(sym){
     document.getElementById('prog').style.display='flex';
     document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
     try{
-      const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
+      const r=await fetch('/api/analyze/'+sym);
       const a=await r.json();
       if(!a.error) d=apiToUI(a);
     }catch(e){}
@@ -1114,7 +1143,7 @@ async function quickAnalyze(){
   document.getElementById('prog').style.display='flex';
   document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
   try{
-    const r=await fetch('https://sepa-scanner-qoxw.onrender.com/api/analyze/'+sym);
+    const r=await fetch('/api/analyze/'+sym);
     const a=await r.json();
     if(a.error)throw new Error(a.error);
     const d=apiToUI(a);
@@ -1274,24 +1303,20 @@ function buildChart(d){
 // VCP TAB
 // ═══════════════════════════════════
 function buildVCP(d){
-  // VCP visual
-  const c1h=70, c2h=Math.round(70*.58), c3h=Math.round(70*.3);
-  const dep=d.baseDepth||8;
-  document.getElementById('vcpVisual').innerHTML=`
-    <div class="vcp-bar" style="height:${c1h}px;background:linear-gradient(180deg,rgba(249,115,22,.65),rgba(249,115,22,.15));border:1px solid rgba(249,115,22,.35)">
-      <div class="vcp-bar-pct">${dep.toFixed(0)}%</div>
-      <div class="vcp-bar-lbl" style="color:#f97316">C1</div>
-    </div>
-    <div class="vcp-bar" style="height:${c2h}px;background:linear-gradient(180deg,rgba(246,166,9,.65),rgba(246,166,9,.15));border:1px solid rgba(246,166,9,.35)">
-      <div class="vcp-bar-pct">${(dep*.58).toFixed(0)}%</div>
-      <div class="vcp-bar-lbl" style="color:#f6a609">C2</div>
-    </div>
-    <div class="vcp-bar" style="height:${c3h}px;background:linear-gradient(180deg,rgba(0,195,100,.65),rgba(0,195,100,.15));border:1px solid rgba(0,195,100,.35)">
-      <div class="vcp-bar-pct">${(dep*.3).toFixed(0)}%</div>
-      <div class="vcp-bar-lbl" style="color:var(--green)">C3 🚀</div>
-    </div>
+  // VCP visual — الانكماشات الفعلية المكتشفة (لم تعد نسباً ثابتة مصطنعة)
+  const cs=(d.contractions||[]).slice(-5);
+  const maxDep=Math.max(1,...cs.map(c=>c.depth));
+  const palette=['#f97316','#f6a609','#eab308','#60c9a4','#00c364'];
+  document.getElementById('vcpVisual').innerHTML=(cs.length?cs.map((c,i)=>{
+    const col=palette[Math.min(palette.length-1,i+(palette.length-cs.length))];
+    const h=Math.max(8,Math.round(70*c.depth/maxDep));
+    const last=i===cs.length-1;
+    return `<div class="vcp-bar" style="height:${h}px;background:linear-gradient(180deg,${col}a6,${col}26);border:1px solid ${col}59">
+      <div class="vcp-bar-pct">${c.depth.toFixed(0)}%</div>
+      <div class="vcp-bar-lbl" style="color:${col}">C${i+1}${last&&d.vcpValid?' 🚀':''}${c.in_progress?' …':''}</div>
+    </div>`;}).join(''):'<div style="font-size:12px;color:var(--main-txt2)">لا انكماشات واضحة بعد</div>')+`
     <div class="vcp-pivot-line">
-      <div class="vcp-pivot-txt">Pivot 🎯</div>
+      <div class="vcp-pivot-txt">Pivot $${(d.pivot||0).toFixed(2)} 🎯</div>
     </div>`;
 
   // Volume bars (last 20 bars)
@@ -1311,7 +1336,8 @@ function buildVCP(d){
   document.getElementById('vcp-vol').textContent=(d.volPct||100).toFixed(0)+'%';
 
   // Score
-  const vcpScore=Math.round((d.volDryup?30:0)+(d.isNR7?25:0)+(d.baseDepth>5&&d.baseDepth<30?20:0)+(d.baseLenWeeks>3?15:0)+(d.nearPivot?10:0));
+  const ncs=(d.contractions||[]).length;
+  const vcpScore=Math.round((d.vcpValid?40:ncs>=2?20:0)+(d.volDryup?20:0)+(d.isNR7?10:0)+(d.baseDepth>5&&d.baseDepth<=40?15:0)+(d.nearPivot&&!d.extended?15:0));
   document.getElementById('vcp-score').textContent=vcpScore+'/100';
   document.getElementById('vcp-score').style.color=vcpScore>=70?'var(--green)':vcpScore>=50?'var(--blue)':'var(--amber)';
 
@@ -1423,7 +1449,7 @@ function buildPivot(d){
   const rr=d.rr||2;
   const lossW=Math.round(100/(1+rr)); const gainW=100-lossW;
   document.getElementById('pvt-rr').textContent='R:R  1:'+rr;
-  document.getElementById('pvt-rr-lbl').textContent='ربح محتمل ~'+Math.round(rr*7)+'%';
+  document.getElementById('pvt-rr-lbl').textContent='مخاطرة '+d.riskPct+'% ← ربح الهدف الأول ~'+Math.round((t1/pivot-1)*100)+'%';
   document.getElementById('tradePlan').innerHTML=`
     <div class="tp-card" style="border-color:rgba(0,195,100,.3);background:rgba(0,195,100,.05)">
       <div class="tp-lbl" style="color:var(--green)">🎯 الدخول</div>
@@ -1433,7 +1459,7 @@ function buildPivot(d){
     <div class="tp-card" style="border-color:rgba(230,55,87,.25);background:rgba(230,55,87,.05)">
       <div class="tp-lbl" style="color:var(--red)">🛑 Stop Loss</div>
       <div class="tp-val" style="color:var(--red)">$${stop.toFixed(2)}</div>
-      <div class="tp-sub">-7% من سعر الشراء</div>
+      <div class="tp-sub">-${d.riskPct}% من Pivot — تحت قاع آخر انكماش</div>
     </div>
     <div class="tp-card" style="border-color:rgba(44,123,229,.25);background:rgba(44,123,229,.05)">
       <div class="tp-lbl" style="color:var(--blue)">✅ هدف 1</div>
@@ -1478,15 +1504,31 @@ function buildAnalysis(d){
 
   // Ratings
   document.getElementById('ratList').innerHTML=[
-    ['RS Rating',d.rsRating],['EPS Rating',d.epsRating],['Composite',d.compRating]
+    ['RS Rating (ترتيب مئوي)',d.rsRating],['EPS (نمو فعلي)',d.epsRating],['Composite',d.compRating]
   ].map(([n,v])=>{
-    const c=v>=85?'var(--green)':v>=70?'var(--blue)':'var(--amber)';
+    const ok=v!==null&&v!==undefined;
+    const c=!ok?'var(--main-txt2)':v>=85?'var(--green)':v>=70?'var(--blue)':'var(--amber)';
     return `<div class="rat-row">
       <span class="rat-name">${n}</span>
-      <div class="rat-track"><div class="rat-fill" style="width:${v}%;background:${c}"></div></div>
-      <span class="rat-num" style="color:${c}">${v}</span>
+      <div class="rat-track"><div class="rat-fill" style="width:${ok?v:0}%;background:${c}"></div></div>
+      <span class="rat-num" style="color:${c}">${ok?v:'—'}</span>
     </div>`;
   }).join('');
+
+  // فحوص SEPA الإضافية: السوق، خط RS، VCP، الحجم، الأرباح والمبيعات
+  const xc=d.extraChecks||[];
+  document.getElementById('sepaCount').textContent=xc.filter(t=>t.pass).length+'/'+xc.length;
+  const esc=s=>String(s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+  document.getElementById('sepaList').innerHTML=xc.map(t=>
+    `<div class="tt-cell ${t.pass?'p':'f'}">
+      <div class="tt-ico ${t.pass?'p':'f'}">${t.pass?'✓':'✗'}</div>
+      <span class="tt-name">${esc(t.name)}</span>
+      <span class="tt-val" style="color:${t.pass?'var(--green)':'var(--red)'}">${esc(t.val)}</span>
+    </div>`).join('');
+  const reasons=(d.vcpReasons||[]).map(esc).join(' · ');
+  document.getElementById('vcpNote').innerHTML=
+    `<b>${esc(d.baseStatus||'')}</b> — طول القاعدة ${d.baseLenWeeks} أسبوع، عمقها ${d.baseDepth}%`+
+    (reasons?`<br><span style="color:var(--red)">${reasons}</span>`:'');
 }
 
 // ═══════════════════════════════════

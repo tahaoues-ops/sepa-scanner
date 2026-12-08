@@ -5,7 +5,10 @@ SEPA Scanner — Minervini Method
 """
 
 from flask import Flask, jsonify, request, render_template_string
+from concurrent.futures import ThreadPoolExecutor
 import futuribles_pipeline as pipeline
+import sepa_engine as E
+import market_data as D
 import yfinance as yf
 import pandas as pd
 import numpy as np
@@ -13,15 +16,38 @@ from datetime import datetime, timedelta
 import threading
 import json
 import os
+import re
+import hmac
 
 app = Flask(__name__)
 
-# CORS — لأي طلب من المتصفح
+# ─── الحماية ───
+# الواجهة تُخدَم من الخادم نفسه، فلا حاجة لفتح CORS لكل المواقع.
+# إن ضبطت ALLOWED_ORIGIN فقط يُسمح لذلك الأصل.
+ALLOWED_ORIGIN = os.environ.get('ALLOWED_ORIGIN', '')
+# إن ضبطت APP_TOKEN تصبح مسارات الذكاء الاصطناعي (التي تستهلك رصيد OpenRouter)
+# محمية برمز. افتح الواجهة مرة واحدة بـ ?token=الرمز فيُحفظ في المتصفح.
+APP_TOKEN = os.environ.get('APP_TOKEN', '')
+_PROTECTED = ('/api/ai-', '/api/balance')
+
+
+@app.before_request
+def require_token():
+    if not APP_TOKEN or request.method == 'OPTIONS':
+        return None
+    if request.path.startswith(_PROTECTED):
+        got = request.headers.get('X-Access-Token') or request.args.get('token', '')
+        if not hmac.compare_digest(got, APP_TOKEN):
+            return jsonify(error='رمز الدخول مطلوب (APP_TOKEN).'), 401
+    return None
+
+
 @app.after_request
 def add_cors(response):
-    response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Headers'] = 'Content-Type,Authorization'
-    response.headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS'
+    if ALLOWED_ORIGIN:
+        response.headers['Access-Control-Allow-Origin'] = ALLOWED_ORIGIN
+        response.headers['Access-Control-Allow-Headers'] = 'Content-Type,X-Access-Token'
+        response.headers['Access-Control-Allow-Methods'] = 'GET,POST,OPTIONS'
     return response
 
 @app.route('/api/scan', methods=['OPTIONS'])
@@ -57,227 +83,32 @@ LISTS = {
         'NOW','VEEV','ISRG','AMGN','LRCX','KLAC','SNPS','MU','MRVL','FTNT','BKNG',
     ],
 }
+# قائمة واسعة من كل القطاعات (نفس كون RS) — أقل انحيازاً للقادة المعروفين
+LISTS['broad'] = D.RS_UNIVERSE
 
 # ═══════════════════════════════════════════════════════════
-# جلب البيانات مباشرة عبر yfinance
+# التحليل — يعتمد على sepa_engine (حسابات) و market_data (بيانات)
 # ═══════════════════════════════════════════════════════════
 def fetch_stock_data(sym):
-    """جلب سنة كاملة من البيانات اليومية"""
-    try:
-        ticker = yf.Ticker(sym)
-        df = ticker.history(period='1y', interval='1d', auto_adjust=True)
-        if df is None or len(df) < 30:
-            return None
-        df = df.dropna(subset=['Close'])
-        bars = []
-        for idx, row in df.iterrows():
-            bars.append({
-                't': idx.strftime('%Y-%m-%d'),
-                'o': round(float(row['Open']), 2),
-                'h': round(float(row['High']), 2),
-                'l': round(float(row['Low']), 2),
-                'c': round(float(row['Close']), 2),
-                'v': int(row['Volume']) if not pd.isna(row['Volume']) else 0,
-            })
-        return {'bars': bars, 'source': 'yfinance', 'sym': sym}
-    except Exception as e:
-        print(f'خطأ في جلب {sym}: {e}')
-        return None
+    """سنتان من البيانات اليومية (لقياس صعود MA200 لأربعة أشهر)."""
+    bars = D.history(sym, '2y')
+    return {'bars': bars, 'source': 'yfinance', 'sym': sym} if bars else None
 
-# ═══════════════════════════════════════════════════════════
-# محرك تحليل مينرفيني
-# ═══════════════════════════════════════════════════════════
-def moving_average(closes, period):
-    out = [None] * len(closes)
-    for i in range(period - 1, len(closes)):
-        out[i] = sum(closes[i - period + 1:i + 1]) / period
-    return out
 
-def analyze_stock(sym, raw_data):
+def analyze_stock(sym, raw_data, with_fundamentals=True):
     bars = raw_data['bars']
-    source = raw_data['source']
-    n = len(bars)
-    if n < 60:
-        return None
+    aligned = D.aligned_bench(bars, D.bench_bars())
+    # خط RS يحتاج محاذاة تامة بالتواريخ مع SPY
+    bench_closes = aligned[1] if aligned and len(aligned[0]) == len(bars) else None
+    fund = D.fundamentals(sym) if with_fundamentals else None
+    res = E.analyze(sym, bars, bench_closes=bench_closes,
+                    rs_universe=D.rs_universe_values(), fundamentals=fund,
+                    market=D.market(), source=raw_data.get('source', 'yfinance'))
+    if res is not None and bench_closes is None and aligned:
+        # تواريخ ناقصة: نحسب خط RS على التواريخ المشتركة فقط
+        res['rs_line'] = E.rs_line_stats(aligned[0], aligned[1])
+    return res
 
-    closes = [b['c'] for b in bars]
-    highs  = [b['h'] for b in bars]
-    lows   = [b['l'] for b in bars]
-    vols   = [b['v'] for b in bars]
-
-    ma50  = moving_average(closes, min(50, n))
-    ma150 = moving_average(closes, min(150, n))
-    ma200 = moving_average(closes, min(200, n))
-
-    cur  = closes[-1]
-    m50  = ma50[-1]  or cur
-    m150 = ma150[-1] or cur
-    m200 = ma200[-1] or cur
-    hi52 = max(highs)
-    lo52 = min(lows)
-    vol50 = sum(vols[-50:]) / min(50, len(vols))
-
-    # MA200 صاعد؟
-    m200_1m = ma200[max(0, n - 22)] or m200
-    ma200_rising = m200 > m200_1m * 1.001
-
-    # RS Rating — قبل Trend Template (يُستخدم في TT8)
-    change_1y = (cur / (closes[0] or cur) - 1) * 100
-    rs_rating  = min(99, max(1, round(50 + change_1y / 2.5)))
-
-    # Trend Template — 8 شروط دقيقة (Trade Like a Stock Market Wizard, Ch.5 p.79)
-    tt = [
-        # TT1: السعر فوق MA150 وMA200 (نص الكتاب: "above both the 150-day and 200-day")
-        {'name': 'السعر > MA150 & MA200', 'pass': cur > m150 and cur > m200,
-         'val': f'{(cur/m200-1)*100:.0f}%' if m200 else '—'},
-        # TT2: MA150 فوق MA200
-        {'name': 'MA150 > MA200',          'pass': m150 > m200,
-         'val': f'{(m150/m200-1)*100:.1f}%' if m200 else '—'},
-        # TT3: MA200 صاعد منذ شهر على الأقل (1 month minimum, prefer 4-5 months)
-        {'name': 'MA200 صاعد ≥ 1 شهر',    'pass': ma200_rising,
-         'val': '✓ صاعد' if ma200_rising else '✗ راكد'},
-        # TT4: MA50 فوق MA150 وMA200 (نص الكتاب: "above both the 150-day and 200-day")
-        {'name': 'MA50 > MA150 & MA200',   'pass': m50 > m150 and m50 > m200,
-         'val': f'{(m50/m150-1)*100:.1f}%' if m150 else '—'},
-        # TT5: السعر فوق MA50
-        {'name': 'السعر > MA50',           'pass': cur > m50,
-         'val': f'{(cur/m50-1)*100:.0f}%' if m50 else '—'},
-        # TT6: السعر 30%+ فوق قاع 52-أسبوع (نص الكتاب: "at least 30 percent above its 52-week low")
-        {'name': '30%+ فوق القاع السنوي', 'pass': cur > lo52 * 1.3,
-         'val': f'{(cur/lo52-1)*100:.0f}%'},
-        # TT7: السعر داخل 25% من قمة 52-أسبوع (نص الكتاب: "within at least 25 percent of its 52-week high")
-        {'name': 'ضمن 25% من القمة السنوية','pass': cur > hi52 * 0.75,
-         'val': f'{(cur/hi52-1)*100:.0f}%'},
-        # TT8: RS Rating ≥ 70 (نص الكتاب: "no less than 70, preferably in the 80s or 90s")
-        {'name': 'RS Rating ≥ 70',         'pass': rs_rating >= 70,
-         'val': str(rs_rating)},
-    ]
-    tt_pass = sum(1 for t in tt if t['pass'])
-
-    # قاعدة VCP
-    base_start = int(n * 0.72)
-    base_bars_h = highs[base_start:]
-    base_bars_l = lows[base_start:]
-    base_high = max(base_bars_h)
-    base_low  = min(base_bars_l)
-    base_depth = (base_high - base_low) / base_high * 100
-    base_len_weeks = round((n - base_start) / 5)
-
-    pivot = round(base_high * 1.001, 2)
-    stop  = round(pivot * 0.92, 2)   # 8% — نص الكتاب: "7 to 8 percent below your purchase price"
-    t1    = round(pivot * 1.20, 2)
-    t2    = round(pivot * 1.25, 2)
-    near_pivot = cur > pivot * 0.96
-
-    # حجم — قياس الجفاف التدريجي (أسبوع بعد أسبوع)
-    recent_vol = sum(vols[-5:]) / 5
-    vol_pct = round(recent_vol / vol50 * 100) if vol50 else 100
-    vol_dryup = vol_pct < 70
-
-    # جفاف تدريجي: هل الحجم يتراجع أسبوعاً بعد أسبوع؟
-    w1 = sum(vols[-5:])  / 5 if len(vols) >= 5  else recent_vol
-    w2 = sum(vols[-10:-5]) / 5 if len(vols) >= 10 else w1
-    w3 = sum(vols[-15:-10]) / 5 if len(vols) >= 15 else w2
-    progressive_dryup = w1 < w2 < w3  # حجم يتناقص 3 أسابيع متتالية
-
-    # NR7
-    ranges = [bars[i]['h'] - bars[i]['l'] for i in range(max(0, n-10), n)]
-    nr7_range = bars[-1]['h'] - bars[-1]['l']
-    is_nr7 = len(ranges) >= 7 and nr7_range == min(ranges[-7:])
-
-    # قرب Pivot — مستويات أدق
-    pivot_dist = (pivot - cur) / pivot * 100 if pivot > cur else 0
-    very_near_pivot = cur >= pivot * 0.98   # < 2% من Pivot
-    near_pivot      = cur > pivot * 0.96   # < 4% من Pivot
-
-    # جودة عمر القاعدة (3-8 أسابيع مثالي عند مينرفيني)
-    base_age_score = (
-        1.0 if 3 <= base_len_weeks <= 8 else
-        0.7 if base_len_weeks <= 12 else
-        0.4
-    )
-
-    # جودة عمق القاعدة
-    depth_score = (
-        1.0 if base_depth < 15 else
-        0.8 if base_depth < 20 else
-        0.6 if base_depth < 30 else
-        0.3 if base_depth < 40 else
-        0.0
-    )
-
-    # تقييمات إضافية
-    eps_rating = min(99, max(1, round(rs_rating * 0.88 + 10)))
-    comp_rating = min(99, round(rs_rating * 0.5 + eps_rating * 0.5))
-
-    # SEPA Score (لم يتغير)
-    sepa_score = round(
-        (tt_pass / 8) * 35 +
-        (rs_rating / 99) * 22 +
-        (10 if vol_dryup else 0) +
-        (10 if is_nr7 else 0) +
-        (8 if base_depth < 30 else 4 if base_depth < 40 else 0) +
-        (8 if near_pivot else 0) +
-        (7 if ma200_rising else 0)
-    )
-
-    # ═══ احتمالية الاختراق المحسّنة ═══
-    # وزن كل عامل مبني على منهج مينرفيني + VCP
-    p_tt        = (tt_pass / 8) * 30          # شروط Trend Template (30%)
-    p_rs        = (rs_rating / 99) * 15        # قوة نسبية RS (15%)
-    p_vol       = (12 if progressive_dryup     # جفاف تدريجي 3 أسابيع (15%)
-                   else 8 if vol_dryup else 0)
-    p_vol      += (3 if vol_pct < 50 else 0)   # جفاف حاد إضافي
-    p_pivot     = (12 if very_near_pivot        # قرب Pivot (12%)
-                   else 7 if near_pivot else 0)
-    p_depth     = depth_score * 10             # عمق القاعدة (10%)
-    p_nr7       = (8 if is_nr7 else 0)         # NR7 ضغط سعري (8%)
-    p_age       = base_age_score * 5           # عمر القاعدة (5%)
-    p_ma200     = (5 if ma200_rising else 0)   # MA200 صاعد (5%)
-
-    prob = min(96, max(15, round(
-        p_tt + p_rs + p_vol + p_pivot + p_depth + p_nr7 + p_age + p_ma200
-    )))
-
-    # توقيت الاختراق — أدق بناءً على المؤشرات المجتمعة
-    if is_nr7 and progressive_dryup and very_near_pivot and prob >= 80:
-        timing = 'أيام قليلة — وشيك!'
-    elif (vol_dryup or progressive_dryup) and very_near_pivot:
-        timing = '1–2 أسبوع'
-    elif vol_dryup and near_pivot:
-        timing = '1–3 أسابيع'
-    elif vol_dryup or is_nr7:
-        timing = '2–4 أسابيع'
-    else:
-        timing = '4–8 أسابيع أو أكثر'
-
-    action = 'BUY 50%' if sepa_score >= 80 else 'BUY 25%' if sepa_score >= 65 else 'راقب'
-    rr = round((t1 - pivot) / (pivot - stop), 1) if pivot != stop else 0
-
-    last_date = bars[-1]['t']
-
-    return {
-        'sym': sym, 'source': source, 'last_date': last_date,
-        'cur': cur, 'm50': round(m50,2), 'm150': round(m150,2), 'm200': round(m200,2),
-        'hi52': hi52, 'lo52': lo52,
-        'ma50': [round(x,2) if x else None for x in ma50[-60:]],
-        'ma150': [round(x,2) if x else None for x in ma150[-60:]],
-        'ma200': [round(x,2) if x else None for x in ma200[-60:]],
-        'bars_60': bars[-60:],
-        'tt': tt, 'tt_pass': tt_pass,
-        'pivot': pivot, 'stop': stop, 't1': t1, 't2': t2,
-        'base_start_idx': max(0, n - base_start),
-        'base_high': round(base_high,2), 'base_low': round(base_low,2),
-        'base_depth': round(base_depth,1), 'base_len_weeks': base_len_weeks,
-        'vol_pct': vol_pct, 'vol_dryup': vol_dryup,
-        'progressive_dryup': progressive_dryup, 'pivot_dist': round(pivot_dist,1),
-        'very_near_pivot': very_near_pivot,
-        'is_nr7': is_nr7, 'near_pivot': near_pivot,
-        'rs_rating': rs_rating, 'eps_rating': eps_rating, 'comp_rating': comp_rating,
-        'sepa_score': sepa_score, 'prob': prob, 'timing': timing,
-        'action': action, 'rr': rr, 'change_1y': round(change_1y,1),
-        'ma200_rising': ma200_rising,
-    }
 
 # ═══════════════════════════════════════════════════════════
 # API endpoints
@@ -293,19 +124,44 @@ def api_analyze(sym):
         return jsonify({'error': 'بيانات غير كافية'}), 400
     return jsonify(result)
 
+
 @app.route('/api/scan')
 def api_scan():
+    """
+    مسح قائمة كاملة بجلب جماعي واحد.
+    min_tt: أدنى عدد من شروط Trend Template للعرض (افتراضي 6).
+    'qualified' = اجتاز الشروط الثمانية كلها، وهو شرط مينيرفيني للشراء.
+    الأرباح تُجلب فقط للأسهم التي اجتازت 7 شروط فأكثر (توفيراً للوقت).
+    """
     list_id = request.args.get('list', 'sp100')
-    tickers = LISTS.get(list_id, LISTS['sp100'])
+    try:
+        min_tt = max(0, min(8, int(request.args.get('min_tt', 6))))
+    except ValueError:
+        min_tt = 6
+    tickers = list(dict.fromkeys(LISTS.get(list_id, LISTS['sp100'])))
+    data = D.history_many(tickers, '2y')
+    D.rs_universe_values()  # تسخين الكاش مرة واحدة
+    prelim = {}
+    for sym, bars in data.items():
+        d = analyze_stock(sym, {'bars': bars, 'source': 'yfinance'}, with_fundamentals=False)
+        if d and d['tt_pass'] >= min_tt:
+            prelim[sym] = d
+    strong = [s for s, d in prelim.items() if d['tt_pass'] >= 7]
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        list(ex.map(D.fundamentals, strong))
     results = []
-    for sym in tickers:
-        raw = fetch_stock_data(sym)
-        if raw:
-            d = analyze_stock(sym, raw)
-            if d and d['tt_pass'] >= 4:
-                results.append(d)
-    results.sort(key=lambda x: x['sepa_score'], reverse=True)
+    for sym, d in prelim.items():
+        if sym in strong:
+            d = analyze_stock(sym, {'bars': data[sym], 'source': 'yfinance'}, with_fundamentals=True)
+        results.append(d)
+    results.sort(key=lambda x: (x['qualified'], x['sepa_score']), reverse=True)
     return jsonify(results)
+
+
+@app.route('/api/market')
+def api_market():
+    return jsonify(D.market() or {'market_ok': None, 'market_label': 'غير معروف'})
+
 
 @app.route('/api/lists')
 def api_lists():
@@ -343,40 +199,61 @@ OPENROUTER_API_KEY = os.environ.get('OPENROUTER_API_KEY', '')
 AGENTS = [
     {
         'name': 'محلل مينرفيني',
-        'model': 'anthropic/claude-3-haiku',
+        'model': os.environ.get('AGENT_MODEL_1', 'anthropic/claude-haiku-4.5'),
         'prompt_template': """أنت محلل تقني متخصص في منهجية مينرفيني SEPA.
 مهمتك: تقييم جودة القاعدة والنمط التقني فقط.
 تجاهل تماماً: الأخبار، المشاعر، التقييمات الأخرى.
 ركز على: هل القاعدة صحيحة؟ هل العمق مناسب؟ هل الحجم جاف؟ هل السعر قريب من الـ Pivot؟
 بيانات السهم:
 {data}
-اكتب 3 نقاط تقنية محددة، ثم في السطر الأخير فقط: الحكم: شراء أو انتظار أو تجنب"""
+اكتب 3 نقاط تقنية محددة. ثم اكتب في السطر الأخير وحده كلمة واحدة بهذه الصيغة بالضبط:\nالحكم: <شراء|انتظار|تجنب>"""
     },
     {
         'name': 'محلل الزخم والسوق',
-        'model': 'openai/gpt-4o-mini',
+        'model': os.environ.get('AGENT_MODEL_2', 'openai/gpt-5-mini'),
         'prompt_template': """أنت محلل زخم متشدد. تبحث عن الأسهم الأقوى في السوق فقط.
 مهمتك: هل هذا السهم يتفوق على السوق والقطاع؟
-تجاهل: الأنماط التقنية التفصيلية، اهتم فقط بـ: RS Rating، المسافة من القمة 52 أسبوع، قوة الترند.
-قاعدتك الذهبية: إذا لم يكن السهم في أعلى 10% من القوة النسبية، الجواب انتظار أو تجنب.
+تجاهل: الأنماط التقنية التفصيلية، اهتم فقط بـ: RS Rating (ترتيب مئوي حقيقي)، خط RS مقابل SPY، المسافة من القمة 52 أسبوع، قوة الترند، اتجاه السوق.
+قاعدتك الذهبية: إذا كان RS Rating أقل من 90 (أي ليس في أعلى 10%)، الجواب انتظار أو تجنب.
 بيانات السهم:
 {data}
-اكتب 3 نقاط عن الزخم والقوة النسبية، ثم في السطر الأخير فقط: الحكم: شراء أو انتظار أو تجنب"""
+اكتب 3 نقاط عن الزخم والقوة النسبية. ثم اكتب في السطر الأخير وحده كلمة واحدة بهذه الصيغة بالضبط:\nالحكم: <شراء|انتظار|تجنب>"""
     },
     {
         'name': 'محلل المخاطر المشكك',
-        'model': 'google/gemini-flash-1.5',
+        'model': os.environ.get('AGENT_MODEL_3', 'google/gemini-3.6-flash'),
         'prompt_template': """أنت محلل مخاطر متشكك بطبيعتك. مهمتك إيجاد كل الأسباب التي قد تجعل هذا السهم يفشل.
 تجاهل الإيجابيات، ابحث عن: هل القاعدة عميقة جداً؟ هل السهم بعيد عن الـ Pivot؟ هل MA200 تتراجع؟ هل هناك مخاطر؟
 قاعدتك: الشراء يتطلب أدلة قوية جداً، وإلا فالجواب انتظار أو تجنب.
 بيانات السهم:
 {data}
-اكتب 3 نقاط عن المخاطر والمحاذير، ثم في السطر الأخير فقط: الحكم: شراء أو انتظار أو تجنب"""
+اكتب 3 نقاط عن المخاطر والمحاذير. ثم اكتب في السطر الأخير وحده كلمة واحدة بهذه الصيغة بالضبط:\nالحكم: <شراء|انتظار|تجنب>"""
     },
 ]
 
 # كاش نتائج AI — يوم واحد لكل سهم
 _ai_cache = {}  # {sym: {'date': 'YYYY-MM-DD', 'result': {...}}}
+
+_VERDICT_RE = re.compile(r'الحكم\s*[:：]\s*\**\s*(شراء|انتظار|تجنب)')
+
+
+def parse_verdict(text):
+    """
+    يقرأ الحكم من آخر سطر "الحكم: ..." فقط.
+    النسخة القديمة كانت تبحث عن كلمة "شراء" في النص كله أولاً،
+    فتنحاز للشراء كلما ذكر النموذج الكلمة في تحليله.
+    """
+    hits = _VERDICT_RE.findall(text or '')
+    if hits:
+        return hits[-1]
+    # احتياط: آخر سطر غير فارغ إن احتوى كلمة واحدة فقط من الثلاث
+    lines = [l for l in (text or '').strip().splitlines() if l.strip()]
+    if lines:
+        found = [w for w in ('شراء', 'انتظار', 'تجنب') if w in lines[-1]]
+        if len(found) == 1:
+            return found[0]
+    return None
+
 
 def call_agent(agent, stock_data, temperature=0.2, forecast_prompt=None):
     """
@@ -395,7 +272,9 @@ def call_agent(agent, stock_data, temperature=0.2, forecast_prompt=None):
         r = _requests.post('https://openrouter.ai/api/v1/chat/completions',
             headers={'Authorization': f'Bearer {OPENROUTER_API_KEY}', 'Content-Type': 'application/json'},
             json={'model': agent['model'], 'messages': [{'role': 'user', 'content': prompt}],
-                  'max_tokens': 650 if forecast_prompt else 350, 'temperature': temperature},
+                  'max_tokens': 1200 if forecast_prompt else 700, 'temperature': temperature,
+                  # النماذج المفكّرة قد تستهلك الحد في التفكير فيأتي الرد فارغاً
+                  'reasoning': {'effort': 'low'}},
             timeout=30)
         if r.status_code != 200:
             return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
@@ -409,10 +288,8 @@ def call_agent(agent, stock_data, temperature=0.2, forecast_prompt=None):
         text = choices[0]['message']['content']
         # استخراج الحكم (للتحليل العادي فقط، ليس forecast)
         if not forecast_prompt:
-            if 'شراء' in text: verdict = 'شراء'
-            elif 'تجنب' in text: verdict = 'تجنب'
-            elif 'انتظار' in text: verdict = 'انتظار'
-            else:
+            verdict = parse_verdict(text)
+            if verdict is None:
                 return {'agent': agent['name'], 'model': agent['model'], 'temperature': temperature,
                         'analysis': text, 'error': 'تعذّر استخراج الحكم (شراء/انتظار/تجنب)',
                         'error_type': 'no_verdict'}
@@ -425,149 +302,121 @@ def call_agent(agent, stock_data, temperature=0.2, forecast_prompt=None):
                 'error': str(e), 'error_type': 'request_error'}
 
 def get_ai_stock_data(sym):
-    tk = yf.Ticker(sym)
-    hist = tk.history(period='1y')
-    if hist.empty:
+    """
+    لقطة كاملة لمحرك SEPA تُرسل للوكلاء.
+    النسخة القديمة لم ترسل pivot ولا RS ولا عمق القاعدة ولا الحجم،
+    رغم أن الوكلاء مطالبون بتقييمها، فكانوا يخمّنون.
+    """
+    raw = fetch_stock_data(sym)
+    if not raw:
         return None
-    cur = float(hist['Close'].iloc[-1])
-    ma50 = float(hist['Close'].rolling(50).mean().iloc[-1]) if len(hist) >= 50 else None
-    ma150 = float(hist['Close'].rolling(150).mean().iloc[-1]) if len(hist) >= 150 else None
-    ma200 = float(hist['Close'].rolling(200).mean().iloc[-1]) if len(hist) >= 200 else None
-    hi52 = float(hist['Close'].max())
-    lo52 = float(hist['Close'].min())
-    avg_vol = float(hist['Volume'].tail(50).mean())
-    last_vol = float(hist['Volume'].iloc[-1])
-    stock_data = {
+    d = analyze_stock(sym, raw)
+    if not d:
+        return None
+    fund = d.get('fundamentals') or {}
+    rsl = d.get('rs_line') or {}
+    return {
         'symbol': sym,
-        'latest_session': str(hist.index[-1].date()),
-        'price': round(cur, 2),
-        'ma50': round(ma50, 2) if ma50 is not None else None,
-        'ma150': round(ma150, 2) if ma150 else None,
-        'ma200': round(ma200, 2) if ma200 else None,
-        'high_52w': round(hi52, 2),
-        'low_52w': round(lo52, 2),
-        'pct_from_high': round((cur - hi52) / hi52 * 100, 1),
-        'pct_from_low': round((cur - lo52) / lo52 * 100, 1),
-        'above_ma50': cur > ma50 if ma50 is not None else None,
-        'above_ma150': cur > ma150 if ma150 else None,
-        'above_ma200': cur > ma200 if ma200 else None,
-        'volume_ratio': round(last_vol / avg_vol, 2) if avg_vol else None,
+        'latest_session': d['last_date'],
+        'price': d['cur'],
+        'ma50': d['m50'], 'ma150': d['m150'], 'ma200': d['m200'],
+        'ma200_rising_1m': d['ma200_rising'], 'ma200_rising_4m': d.get('ma200_up_4m'),
+        'high_52w': d['hi52'], 'low_52w': d['lo52'],
+        'pct_from_high': round((d['cur'] / d['hi52'] - 1) * 100, 1),
+        'pct_from_low': round((d['cur'] / d['lo52'] - 1) * 100, 1),
+        'trend_template_passed': f"{d['tt_pass']}/8",
+        'trend_template_failed': [t['name'] for t in d['tt'] if not t['pass']],
+        'rs_rating_percentile': d['rs_rating'],
+        'rs_line_at_52w_high': rsl.get('rs_line_new_high'),
+        'outperformance_vs_spy_1y_pct': rsl.get('vs_spy_1y'),
+        'market': (d.get('market') or {}).get('market_label'),
+        'base_status': d['base_status'], 'vcp_valid': d['vcp_valid'],
+        'base_length_weeks': d['base_len_weeks'], 'base_depth_pct': d['base_depth'],
+        'contractions_depth_pct': [c['depth'] for c in d['contractions']],
+        'vcp_issues': d['vcp_reasons'],
+        'pivot': d['pivot'], 'pct_below_pivot': d['pivot_dist'], 'extended_above_pivot': d['extended'],
+        'stop': d['stop'], 'risk_pct': d['risk_pct'],
+        'volume_5d_vs_50d_pct': d['vol_pct'], 'progressive_volume_dryup': d['progressive_dryup'],
+        'tight_closes_10d_pct': d['tight_closes_pct'], 'nr7': d['is_nr7'],
+        'eps_growth_last_q_pct': fund.get('eps_growth_q'),
+        'eps_growth_prev_q_pct': fund.get('eps_growth_prev_q'),
+        'sales_growth_last_q_pct': fund.get('rev_growth_q'),
+        'eps_accelerating': fund.get('eps_accelerating'),
+        'annual_eps_up': fund.get('annual_eps_up'),
+        'sepa_score': d['sepa_score'], 'engine_action': d['action'],
     }
-    return stock_data
 
 
 def compute_reference_class(sym, pivot, horizon, rule='close', volume_pct=0,
                              universe='sp100', near_pct=4.0):
     """
-    تحسب الفئة المرجعية من بيانات SEPA التاريخية الفعلية.
+    تحسب الفئة المرجعية من بيانات تاريخية فعلية (3 سنوات).
 
-    المنطق:
-    - تمسح قائمة universe بحثاً عن حالات تاريخية مشابهة لـ sym
-    - الحالة المؤهلة: سهم كان في نطاق near_pct% أسفل pivot_i (pivot يُحسب يوم كل حالة)
-      مع استيفاء شرط TT (trend template) في ذلك اليوم
-    - تحسب في كل حالة: هل تحقق شرط rule خلال horizon جلسة؟
-    - تُرجع dict جاهزاً للإضافة إلى facts_text
+    إصلاحات مقارنة بالنسخة السابقة:
+    - أحداث غير متداخلة: بعد احتساب حالة لسهم ما، لا تُحتسب حالة جديدة له
+      قبل مرور horizon جلسة. كانت النسخة القديمة تعدّ كل يوم حالة مستقلة،
+      فتتكرر الحالة الواحدة عشرات المرات وتتضخم N.
+    - شرط Trend Template إلزامي في الفئة الضيقة: الحالات التي لا تملك 200 جلسة
+      سابقة تُستبعد بدل أن تُقبل تلقائياً.
+    - المتوسطات تشمل يوم الإشارة نفسه (كما في الماسح).
+    - جلب جماعي متوازٍ مع تخزين مؤقت، والأمثلة تُختار من الأحدث لا من أول الأسهم.
 
-    المعاملات:
-      sym        : الرمز الذي نتنبأ به (يُستبعد من الحسابات)
-      pivot      : مستوى الاختراق المحدد في السؤال
-      horizon    : عدد الجلسات (5 / 10 / 20 / 40)
-      rule       : 'close' | 'touch' | 'two_closes'
-      volume_pct : إذا > 0 يُضاف شرط الحجم (حجم ≥ avg50 × (1 + volume_pct/100))
-      universe   : اسم قائمة الأسهم من LISTS
-      near_pct   : نسبة القرب من pivot (افتراضي 4%)
-
-    يُرجع:
-      {
-        "wide":  {"name", "rate", "hits", "total", "pct"},   # فئة واسعة: كل SP100
-        "narrow":{"name", "rate", "hits", "total", "pct"},   # فئة ضيقة: near_pct + TT
-        "cases": [ {sym, date, pivot, result} ]              # الحالات المفصّلة
-      }
-      أو None عند الفشل
+    يُرجع dict بالبنية نفسها التي يتوقعها reference_class_to_text، أو None.
     """
-    tickers = [t for t in LISTS.get(universe, LISTS['sp100']) if t != sym.upper()]
+    tickers = [t for t in dict.fromkeys(LISTS.get(universe, LISTS['sp100'])) if t != sym.upper()]
+    data = D.history_many(tickers, '3y')
 
-    wide_hits  = wide_total  = 0
+    wide_hits = wide_total = 0
     narrow_hits = narrow_total = 0
+    vn_hits = vn_total = 0
     cases = []
-    _tier_hits = {'very_near_hits': 0, 'very_near_total': 0}
 
-    for t in tickers:
-        try:
-            tk = yf.Ticker(t)
-            df = tk.history(period='3y', interval='1d', auto_adjust=True)
-            if df is None or len(df) < horizon + 60:
-                continue
-            df = df.dropna(subset=['Close'])
-
-            closes = df['Close'].values
-            highs  = df['High'].values
-            lows   = df['Low'].values
-            vols   = df['Volume'].values
-            dates  = [str(d.date()) for d in df.index]
-            n = len(closes)
-
-            # نمسح كل يوم كنقطة "بداية محتملة"
-            # min_i: نحتاج 60 يوماً سابقة لحساب MA والـ pivot، و horizon مستقبلاً
-            for i in range(60, n - horizon):
-                # ── حساب pivot_i بما كان معروفاً يوم i فقط ──
-                base_start = i - int((i - 0) * 0.28)   # آخر 28% من التاريخ حتى يوم i
-                base_start = max(i - 65, i - (i - 0))  # 13 أسبوع كحد أقصى
-                base_start = max(0, i - 65)
-                base_high_i = max(highs[base_start:i + 1])
-                pivot_i = round(base_high_i * 1.001, 2)
-
-                cur_i = closes[i]
-
-                # ── الفئة الواسعة: أي سهم كان أسفل pivot_i بـ ≤15% ──
-                if pivot_i * 0.85 <= cur_i < pivot_i:
-                    wide_total += 1
-
-                    # هل تحقق الاختراق خلال horizon؟
-                    result = _check_breakout(
-                        closes[i+1:i+1+horizon],
-                        highs[i+1:i+1+horizon],
-                        vols[i+1:i+1+horizon],
-                        pivot_i, rule, volume_pct,
-                        avg_vol=float(np.mean(vols[max(0,i-50):i])) if i >= 50 else None
-                    )
-                    if result:
-                        wide_hits += 1
-
-                    # ── الفئة الضيقة: near_pct% + Trend Template ──
-                    if cur_i >= pivot_i * (1 - near_pct / 100):
-                        # TT مبسّط: MA50 > MA150 > MA200 والسعر فوقها
-                        if i >= 200:
-                            ma50_i  = float(np.mean(closes[i-50:i]))
-                            ma150_i = float(np.mean(closes[i-150:i]))
-                            ma200_i = float(np.mean(closes[i-200:i]))
-                            tt_ok = (cur_i > ma50_i > ma150_i and
-                                     cur_i > ma200_i and
-                                     ma150_i > ma200_i)
-                        else:
-                            tt_ok = True  # بيانات غير كافية للـ MA200 → نقبل
-
-                        if tt_ok:
-                            narrow_total += 1
-                            if result:
-                                narrow_hits += 1
-                            # فئة very_near: ضمن 2% من pivot مع TT
-                            if cur_i >= pivot_i * 0.98:
-                                _tier_hits['very_near_total'] += 1
-                                if result:
-                                    _tier_hits['very_near_hits'] += 1
-                            if len(cases) < 20:   # نحفظ حتى 20 حالة للعرض
-                                cases.append({
-                                    'sym': t,
-                                    'date': dates[i],
-                                    'pivot_i': pivot_i,
-                                    'price_i': round(cur_i, 2),
-                                    'pct_from_pivot': round((cur_i / pivot_i - 1) * 100, 1),
-                                    'broke_out': result,
-                                    'horizon': horizon,
-                                })
-        except Exception:
+    for t, bars in data.items():
+        closes = np.array([b['c'] for b in bars], dtype=float)
+        highs = np.array([b['h'] for b in bars], dtype=float)
+        vols = np.array([b['v'] for b in bars], dtype=float)
+        dates = [b['t'] for b in bars]
+        n = len(closes)
+        if n < horizon + 260:
             continue
+        csum = np.concatenate([[0.0], np.cumsum(closes)])
+
+        def ma(i, p):
+            return (csum[i + 1] - csum[i + 1 - p]) / p
+
+        next_wide = next_narrow = 0
+        for i in range(200, n - horizon):
+            base_high_i = highs[max(0, i - 65):i + 1].max()
+            pivot_i = round(base_high_i * 1.001, 2)
+            cur_i = closes[i]
+            if not (pivot_i * 0.85 <= cur_i < pivot_i):
+                continue
+
+            in_narrow = cur_i >= pivot_i * (1 - near_pct / 100)
+            tt_ok = False
+            if in_narrow:
+                m50, m150, m200 = ma(i, 50), ma(i, 150), ma(i, 200)
+                tt_ok = cur_i > m50 > m150 > m200 and ma(i - 21, 200) < m200
+
+            count_wide = i >= next_wide
+            count_narrow = in_narrow and tt_ok and i >= next_narrow
+            if not (count_wide or count_narrow):
+                continue
+
+            avg_vol = float(vols[i - 50:i].mean())
+            result = _check_breakout(closes[i + 1:i + 1 + horizon], highs[i + 1:i + 1 + horizon],
+                                     vols[i + 1:i + 1 + horizon], pivot_i, rule, volume_pct, avg_vol)
+            if count_wide:
+                wide_total += 1; wide_hits += result; next_wide = i + horizon
+            if count_narrow:
+                narrow_total += 1; narrow_hits += result; next_narrow = i + horizon
+                if cur_i >= pivot_i * 0.98:
+                    vn_total += 1; vn_hits += result
+                cases.append({
+                    'sym': t, 'date': dates[i], 'pivot_i': pivot_i, 'price_i': round(float(cur_i), 2),
+                    'pct_from_pivot': round((cur_i / pivot_i - 1) * 100, 1),
+                    'broke_out': bool(result), 'horizon': horizon,
+                })
 
     if wide_total == 0 and narrow_total == 0:
         return None
@@ -575,39 +424,24 @@ def compute_reference_class(sym, pivot, horizon, rule='close', volume_pct=0,
     def pct(h, t):
         return round(h / t * 100, 1) if t else None
 
+    cases.sort(key=lambda c: c['date'], reverse=True)
     return {
-        'wide': {
-            'name': f'أسهم {universe.upper()} أسفل pivot بـ ≤15%',
-            'hits': wide_hits, 'total': wide_total,
-            'rate': pct(wide_hits, wide_total),
-        },
-        'narrow': {
-            'name': f'أسهم {universe.upper()} ضمن {near_pct}% من pivot مع Trend Template',
-            'hits': narrow_hits, 'total': narrow_total,
-            'rate': pct(narrow_hits, narrow_total),
-        },
+        'wide': {'name': f'أسهم {universe.upper()} أسفل pivot بـ ≤15%',
+                 'hits': wide_hits, 'total': wide_total, 'rate': pct(wide_hits, wide_total)},
+        'narrow': {'name': f'أسهم {universe.upper()} ضمن {near_pct}% من pivot مع Trend Template',
+                   'hits': narrow_hits, 'total': narrow_total, 'rate': pct(narrow_hits, narrow_total)},
         'tiers': {
-            # معدلات مقسّمة حسب القرب من pivot — تُستخدم لتوجيه shrinkage
-            'very_near': {
-                'label': f'ضمن 2% من pivot مع TT',
-                'hits': _tier_hits.get('very_near_hits', 0),
-                'total': _tier_hits.get('very_near_total', 0),
-                'rate': pct(_tier_hits.get('very_near_hits', 0), _tier_hits.get('very_near_total', 0)),
-            },
-            'near': {
-                'label': f'ضمن {near_pct}% من pivot مع TT',
-                'hits': narrow_hits, 'total': narrow_total,
-                'rate': pct(narrow_hits, narrow_total),
-            },
-            'wide': {
-                'label': 'ضمن 15% من pivot (بدون TT)',
-                'hits': wide_hits, 'total': wide_total,
-                'rate': pct(wide_hits, wide_total),
-            },
+            'very_near': {'label': 'ضمن 2% من pivot مع TT', 'hits': vn_hits, 'total': vn_total,
+                          'rate': pct(vn_hits, vn_total)},
+            'near': {'label': f'ضمن {near_pct}% من pivot مع TT', 'hits': narrow_hits,
+                     'total': narrow_total, 'rate': pct(narrow_hits, narrow_total)},
+            'wide': {'label': 'ضمن 15% من pivot (بدون TT)', 'hits': wide_hits,
+                     'total': wide_total, 'rate': pct(wide_hits, wide_total)},
         },
+        'near_pct': near_pct,
         'horizon': horizon,
         'rule': rule,
-        'cases': cases,
+        'cases': cases[:20],
     }
 
 
@@ -699,7 +533,7 @@ def reference_class_to_text(rc, sym, pivot, horizon):
 
     lines = [
         f'\n\n══ الفئة المرجعية المحسوبة آلياً — {sym} @ {pivot:.2f} ══',
-        f'الشرط: {rule_ar} خلال {horizon} جلسة | المصدر: بيانات 3 سنوات (SP100)',
+        f'الشرط: {rule_ar} خلال {horizon} جلسة | المصدر: بيانات 3 سنوات (قائمة الأسهم المرجعية)',
         '',
         '┌─ جدول المعدلات المتدرجة (outside view) ─────────────',
     ]
@@ -1117,4 +951,8 @@ if __name__ == '__main__':
     print('  اضغط Ctrl+C للإيقاف')
     print('=' * 50)
     port = int(os.environ.get('PORT', 5000))
-    app.run(debug=False, host='0.0.0.0', port=port)
+    # محلياً: 127.0.0.1 فقط. على خادم سحابي (PORT مضبوط) أو HOST صريح: 0.0.0.0
+    host = os.environ.get('HOST') or ('0.0.0.0' if os.environ.get('PORT') else '127.0.0.1')
+    if host == '0.0.0.0' and not APP_TOKEN:
+        print('⚠ الخادم مكشوف على الشبكة بلا APP_TOKEN — أي زائر يستطيع استهلاك رصيد OpenRouter.')
+    app.run(debug=False, host=host, port=port)
