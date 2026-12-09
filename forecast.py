@@ -22,6 +22,7 @@ import random
 import re
 import statistics
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
@@ -347,9 +348,23 @@ def api_key():
     return key
 
 
+# إيقاف مؤقت: يُضبط بطلب المستعمل أو تلقائياً عند نفاد الرصيد (402).
+# لا يغيّر منطق التنبؤ؛ يمنع فقط إرسال طلبات جديدة، فتُسجَّل المراحل التالية متعثرة
+# وتبقى المكتملة محفوظة، ثم يعيد الاستئناف تشغيل المتعثرة وحدها.
+PAUSE = threading.Event()
+PAUSE_REASON = {"why": ""}
+
+
+def pause(why):
+    PAUSE_REASON["why"] = why
+    PAUSE.set()
+
+
 def call(role, messages):
     """استدعاء نموذج. messages قائمة رسائل بصيغة OpenAI. يعيد النص."""
     cfg = MODELS[role]
+    if PAUSE.is_set():
+        raise RuntimeError(f"PAUSED ({PAUSE_REASON['why'] or 'user'}): أُوقف التنبؤ مؤقتاً قبل استدعاء {role}")
     if DRY_RUN:
         time.sleep(0.05)
         p = random.randint(15, 70)
@@ -385,6 +400,7 @@ def call(role, messages):
                     continue
                 last_err = ("الرصيد غير كافٍ في OpenRouter (402). اشحن رصيدًا من صفحة Credits. "
                             f"Insufficient OpenRouter credits. {r.text[:200]}")
+                pause("402")   # أوقف بقية الطلبات حتى لا تتعثر واحداً تلو الآخر
                 break
             if r.status_code in (400, 401, 404):
                 break  # أخطاء لن تُحل بالإعادة

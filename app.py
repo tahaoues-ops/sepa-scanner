@@ -816,6 +816,9 @@ def ai_forecast_status(job_id):
         data = dict(status=status, nodes=dict(job['nodes']), cost=job['cost'],
                     node_errors=dict(job.get('node_errors', {})))
         run_id = job['run_id']
+        # إيقاف مؤقت (بطلب أو عند نفاد الرصيد): المراحل المكتملة محفوظة ويمكن الاستئناف
+        data['paused'] = job.get('paused') or (pipeline.F.PAUSE_REASON['why'] or 'user'
+                                                if status == 'running' and pipeline.F.PAUSE.is_set() else None)
     if status == 'error':
         data['error'] = 'تعذر إكمال التنبؤ. راجع سجل الخادم وإعدادات OpenRouter.'
         app.logger.warning('Futuribles job failed: %s', job['error'])
@@ -827,6 +830,17 @@ def ai_forecast_status(job_id):
         )}
         data['result']['run_id'] = run_id  # لحفظه في localStorage بالواجهة
     return jsonify(data)
+
+
+@app.post('/api/ai-forecast-control/pause')
+def ai_forecast_pause():
+    """إيقاف مؤقت للتنبؤ الجاري: لا تُرسل طلبات جديدة، وتُحفظ المراحل المكتملة."""
+    with pipeline.LOCK:
+        running = any(j['status'] == 'running' for j in pipeline.JOBS.values())
+    if not running:
+        return jsonify(error='لا يوجد تنبؤ جارٍ.'), 409
+    pipeline.F.pause('user')
+    return jsonify(paused=True)
 
 
 @app.post('/api/ai-forecast/resume/<job_id>')

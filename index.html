@@ -676,6 +676,12 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 .scan-big{width:100%;justify-content:center;font-size:18px!important;padding:14px 20px!important;border-radius:12px;
   box-shadow:0 4px 16px rgba(0,195,100,.35)}
 .fc-two[hidden],.fc-two > div[hidden]{display:none}
+.fc-pause-btn,.fc-resume-btn{font-family:inherit;font-size:var(--detail-heading);font-weight:800;border-radius:12px;padding:14px 24px;cursor:pointer;border:2px solid}
+.fc-pause-btn{background:var(--amber2);border-color:var(--amber);color:#b97a00}
+.fc-resume-btn{background:var(--blue2);border-color:var(--blue);color:var(--blue)}
+.fc-pause-btn[hidden],.fc-resume-btn[hidden],.fc-paused[hidden]{display:none}
+.fc-paused{padding:12px 16px;border-radius:12px;background:var(--amber2);border:1px solid rgba(246,166,9,.45);color:#7a5200;
+  font-size:var(--t-sm);line-height:1.8;margin-bottom:14px}
 .fc-note{font-size:12px;color:var(--main-txt2);flex:1;min-width:200px;line-height:1.6}
 .ai-run-btn.big{font-size:var(--detail-heading);padding:12px 22px;background:var(--green)}
 .ai-run-btn.big:hover{background:#00a855}
@@ -1217,8 +1223,11 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
           <div class="card-body">
             <div class="fc-start">
               <button class="fc-start-btn" id="fcStartBtn" onclick="startForecastFromGate()">🔮 بدء التنبؤ <span id="fcStartSym"></span></button>
+              <button class="fc-pause-btn" id="fcPauseBtn" onclick="pauseForecast()" hidden>⏸ إيقاف مؤقت</button>
+              <button class="fc-resume-btn" id="fcResumeBtn" onclick="resumeForecast()" hidden>↺ استئناف من حيث توقف</button>
               <span class="fc-note">يعمل على السهم المختار بالأفق المحدد في الإعدادات أدناه (<b id="fcStartH">20</b> جلسة). كل تشغيل يضيف نقطة إلى المنحنى ويكلف رصيداً.</span>
             </div>
+            <div class="fc-paused" id="fcPausedNote" hidden></div>
             <div class="fc-best"><span class="fc-best-lbl">النافذة الزمنية الأكثر احتمالاً</span><span class="fc-best-val" id="fcBest">—</span></div>
             <div class="fc-two">
               <div>
@@ -2294,6 +2303,34 @@ function renderAgents(sel,job){
   const done=Object.keys(AGENT_INFO).filter(k=>(nodes[k]||(!job&&k in finals?'done':''))==='done').length;
   document.getElementById('agentCount').textContent=done+' من 4 متنبئين';
 }
+// ─── إيقاف مؤقت واستئناف ───
+function setForecastRunning(on){
+  document.getElementById('fcPauseBtn').hidden=!on;
+  const pb=document.getElementById('fcPauseBtn'); pb.disabled=false; pb.textContent='⏸ إيقاف مؤقت';
+  if(on){document.getElementById('fcResumeBtn').hidden=true;document.getElementById('fcPausedNote').hidden=true;}
+}
+async function pauseForecast(){
+  const pb=document.getElementById('fcPauseBtn');
+  pb.disabled=true; pb.textContent='⏳ جارٍ الإيقاف…';
+  try{
+    const r=await fetch('/api/ai-forecast-control/pause',{method:'POST'});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.error||'تعذّر الإيقاف');
+    pb.textContent='⏸ يُكمل الطلبات الجارية ثم يتوقف…';
+  }catch(e){pb.disabled=false;pb.textContent='⏸ إيقاف مؤقت';alert(e.message);}
+}
+function showPaused(why,early){
+  const n=document.getElementById('fcPausedNote');
+  n.hidden=false;
+  n.innerHTML=(why==='402'?'<b>توقف التنبؤ: نفد رصيد OpenRouter.</b> ':'<b>أُوقف التنبؤ بطلبك.</b> ')+
+    (early?'توقف قبل مرحلة المتنبئين. مذكرة التفسير وملف الوقائع محفوظان، فاضغط «بدء التنبؤ» بعد رفع الرصيد وسيُعاد استعمالهما.'
+          :'المراحل المكتملة محفوظة. ارفع الرصيد ثم اضغط «استئناف من حيث توقف» فتُعاد المراحل المتبقية وحدها.');
+}
+// زر الاستئناف في أعلى اللوحة يتبع زر الاستئناف في الإعدادات
+new MutationObserver(()=>{
+  document.getElementById('fcResumeBtn').hidden=document.getElementById('aiResumeBtn').style.display==='none';
+}).observe(document.getElementById('aiResumeBtn'),{attributes:true,attributeFilter:['style']});
+
 function startForecastFromGate(){
   const form=document.getElementById('forecastForm');
   if(!form.dataset.symbol)return;
@@ -2664,6 +2701,7 @@ async function runAIAnalysis(event){
     const run = await response.json();
     if (!response.ok) throw new Error(run.error || 'تعذّر بدء التنبؤ.');
     forecastCtx.session = run.latest_session;
+    setForecastRunning(true);
     const jobUrl = '/api/ai-forecast/jobs/' + encodeURIComponent(run.job_id);
     const flow = createForecastFlow(result, 'مراحل التنبؤ · ' + symbol);
     let job;
@@ -2671,11 +2709,13 @@ async function runAIAnalysis(event){
       await new Promise(resolve => setTimeout(resolve, 2500));
       const status = await fetch(jobUrl, {cache:'no-store'});
       job = await status.json();
-      if (!status.ok || job.status === 'error') throw new Error(job.error || 'تعذّر إكمال التنبؤ.');
+      if (!status.ok || job.status === 'error') throw new Error((job.paused ? 'PAUSED ' + job.paused + ': ' : '') + (job.error || 'تعذّر إكمال التنبؤ.'));
       if (form.dataset.symbol === symbol) flow(job);
     } while (job.status === 'running');
+    setForecastRunning(false);
     if (form.dataset.symbol !== symbol) return;
     const data = job.result;
+    if (job.paused) showPaused(job.paused, false);
     forecastLine(result, 'strong', `${symbol} · Pivot ${options.pivot} · ${options.horizon} جلسة · بيانات ${run.latest_session}`);
     if (data.incomplete) {
       forecastLine(result, 'p', 'تنبؤ غير مكتمل. راجع حالة المراحل وتقديرات المتنبئين أدناه.');
@@ -2738,6 +2778,8 @@ async function runAIAnalysis(event){
     }
     forecastLine(result, 'p', 'التكلفة: $' + job.cost.toFixed(4));
   } catch (error) {
+    setForecastRunning(false);
+    if (/PAUSED|402/.test(error.message)) showPaused(/402/.test(error.message) ? '402' : 'user', true);
     if (form.dataset.symbol === symbol) result.textContent = `فشل التنبؤ: ${error.message}`;
   } finally {
     btn.disabled = false;
@@ -2782,6 +2824,7 @@ async function resumeForecast(){
     forecastCtx = {symbol: ff.dataset.symbol, horizon: Number(ff.elements.horizon.value), rule: ff.elements.rule.value,
       pivot: Number(ff.elements.pivot.value), session: currentData?.lastDate || null};
     agentsLive = true;
+    setForecastRunning(true);
     const flow = createForecastFlow(result, 'استئناف مراحل التنبؤ');
     let job;
     do {
@@ -2792,6 +2835,8 @@ async function resumeForecast(){
       flow(job);
     } while(job.status==='running');
 
+    setForecastRunning(false);
+    if (job.paused) showPaused(job.paused, false);
     const incomplete = job.result?.incomplete;
     forecastLine(result, 'strong', '✅ اكتمل الاستئناف' + (incomplete?' — لا تزال هناك مراحل متعثرة':''));
 
@@ -2816,10 +2861,12 @@ async function resumeForecast(){
     if (job.result) renderForecastSummary(result, job.result);
 
   } catch(e) {
+    setForecastRunning(false);
     result.textContent = 'فشل الاستئناف: ' + e.message;
   } finally {
     resumeBtn.disabled = false;
     resumeBtn.textContent = '↺ استئناف المراحل المتعثرة';
+    document.getElementById('fcResumeBtn').hidden = resumeBtn.style.display === 'none';
   }
 }
 
