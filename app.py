@@ -167,6 +167,15 @@ def api_market():
 def api_lists():
     return jsonify({k: len(v) for k, v in LISTS.items()})
 
+@app.route('/i18n.js')
+def i18n_js():
+    # قاموس الترجمة (الإنجليزية والفرنسية) للواجهة
+    from flask import send_file
+    resp = send_file(os.path.join(os.path.dirname(__file__), 'i18n.js'), mimetype='application/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+
 @app.route('/')
 def index():
     # إعادة قراءة الملف في كل طلب لضمان تحديث التعديلات

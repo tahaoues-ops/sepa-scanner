@@ -526,6 +526,9 @@ html,body{overflow:hidden}
 .analyze-btn{border-radius:0;padding:11px 16px;font-size:var(--t-sm)}
 .icon-btn{position:relative;border:1px solid var(--main-border);background:var(--main-bg2);border-radius:10px;
   width:42px;height:42px;font-size:var(--fs-base);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--main-txt)}
+.lang-sw{display:flex;border:1px solid var(--main-border);border-radius:10px;overflow:hidden;background:var(--main-bg2)}
+.lang-btn{border:0;background:none;padding:0 12px;height:40px;font-family:var(--font-num);font-size:var(--fs-sm);font-weight:700;color:var(--main-txt2);cursor:pointer}
+.lang-btn.on{background:var(--main-txt);color:#fff}
 .icon-badge[hidden]{display:none!important}
 .icon-badge{position:absolute;top:-5px;left:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--red);
   color:#fff;font-size:var(--fs-xs);font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -848,6 +851,11 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
       <input id="tickerIn" placeholder="رمز… NVDA" maxlength="8" aria-label="رمز السهم"
         onkeydown="if(event.key==='Enter')quickAnalyze()">
       <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
+    </div>
+    <div class="lang-sw" role="group" aria-label="اللغة" data-no-i18n>
+      <button class="lang-btn on" data-lang="ar" onclick="setLang('ar')">ع</button>
+      <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
+      <button class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
     </div>
     <button class="icon-btn" id="alertBtn" onclick="toggleAlerts()" aria-label="التنبيهات وقائمة المراقبة">🔔<span class="icon-badge" id="alertCount" hidden>0</span></button>
   </div>
@@ -1383,6 +1391,74 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 </div>
 
 <script>
+// ═══════════════════════════════════════════════════════
+// اللغات: العربية (الأصل) والإنجليزية والفرنسية
+// يترجم النصوص الظاهرة عبر قاموس؛ الأرقام والرموز اللاتينية تُستبدل بخانات {0} {1}…
+// ═══════════════════════════════════════════════════════
+const I18N={lang:localStorage.getItem('sepa_lang')||'ar',dict:{}};
+const LOC=()=>({en:'en-US',fr:'fr-FR'}[I18N.lang]||'ar');
+const AR_RE=/[؀-ۿ]/;
+const TOK_RE=/[A-Za-z0-9$%][A-Za-z0-9$%.,:+\-\/&×'’]*|[+\-−]?\d[\d.,:]*%?/g;
+function i18nKey(t){
+  const toks=[];
+  const key=t.replace(TOK_RE,m=>{toks.push(m);return '{'+(toks.length-1)+'}';}).replace(/\s+/g,' ').trim();
+  return {key,toks};
+}
+function i18nT(text){
+  if(I18N.lang==='ar'||!text||!AR_RE.test(text))return text;
+  const lead=text.match(/^\s*/)[0],trail=text.match(/\s*$/)[0];
+  const {key,toks}=i18nKey(text);
+  const e=I18N.dict[key]; const tr=e&&e[I18N.lang==='en'?0:1];
+  if(!tr)return text;
+  return lead+tr.replace(/\{(\d+)\}/g,(_,i)=>toks[+i]??'')+trail;
+}
+const I18N_ATTRS=['placeholder','title','aria-label'];
+function i18nNode(n){
+  if(n.nodeType===3){
+    const p=n.parentNode; if(!p||p.closest?.('script,style,[data-no-i18n]'))return;
+    if(n.__ar===undefined||(n.nodeValue!==n.__tr)) n.__ar=n.nodeValue;
+    const out=I18N.lang==='ar'?n.__ar:i18nT(n.__ar);
+    if(n.nodeValue!==out){n.__tr=out;n.nodeValue=out;} else n.__tr=out;
+    return;
+  }
+  if(n.nodeType!==1||n.matches('script,style,[data-no-i18n]'))return;
+  for(const a of I18N_ATTRS){
+    if(!n.hasAttribute(a))continue;
+    const k='__ar_'+a, cur=n.getAttribute(a);
+    if(n[k]===undefined||cur!==n['__tr_'+a])n[k]=cur;
+    const out=I18N.lang==='ar'?n[k]:i18nT(n[k]);
+    n['__tr_'+a]=out; if(cur!==out)n.setAttribute(a,out);
+  }
+  if(n.tagName==='OPTION'||n.childNodes.length)n.childNodes.forEach(i18nNode);
+}
+let i18nBusy=false;
+const i18nObs=new MutationObserver(muts=>{
+  if(i18nBusy||I18N.lang==='ar')return;
+  i18nBusy=true;
+  try{for(const m of muts){
+    if(m.type==='characterData')i18nNode(m.target);
+    else if(m.type==='attributes')i18nNode(m.target);
+    else m.addedNodes.forEach(i18nNode);
+  }}finally{i18nBusy=false;}
+});
+function setLang(l){
+  I18N.lang=l; localStorage.setItem('sepa_lang',l);
+  document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('on',b.dataset.lang===l));
+  i18nBusy=true; try{i18nNode(document.body);}finally{i18nBusy=false;}
+  document.title='SEPA Scanner';
+  try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
+  try{ if(typeof updateForecastQuestion==='function' && document.getElementById('forecastForm')?.dataset.symbol) updateForecastQuestion(); }catch(e){}
+}
+function i18nStart(){
+  i18nObs.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:I18N_ATTRS});
+  setLang(I18N.lang);
+}
+// نصوص النوافذ المنبثقة
+const _alert=window.alert.bind(window); window.alert=m=>_alert(i18nT(String(m)));
+</script>
+<script src="/i18n.js"></script>
+<script>
 // ─── رمز الدخول (اختياري): افتح الصفحة مرة بـ ?token=XXX فيُحفظ ويُرسل مع كل طلب /api ───
 (function(){
   const q=new URLSearchParams(location.search).get('token');
@@ -1485,7 +1561,7 @@ async function startScan(){
       document.getElementById('leftCount').textContent=scanResults.length+' سهم';
       document.getElementById('sb1').textContent='مسح: '+scanResults.length;
       document.getElementById('sb2').textContent='مؤهل 8/8: '+scanResults.filter(d=>d.qualified).length;
-      document.getElementById('sb4').textContent=new Date().toLocaleTimeString('ar');
+      document.getElementById('sb4').textContent=new Date().toLocaleTimeString(LOC());
       renderList();
       if(scanResults[0])setMarket(scanResults[0].market,scanResults[0].lastDate);
       document.getElementById('tileScanned').textContent=new Set(LISTS[activeList]).size;
@@ -1800,7 +1876,7 @@ function buildChart(d){
 
   const slice=d.bars.slice(-chartPeriod); const n=slice.length;
   if(!n)return;
-  const labels=slice.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
+  const labels=slice.map(b=>b.t.toLocaleDateString(LOC(),{month:'short',day:'numeric'}));
   const closes=slice.map(b=>b.c);
 
   const maCalc=(p)=>{
@@ -2144,7 +2220,7 @@ function buildMiniChart(d){
   if(miniChartInst){miniChartInst.destroy();miniChartInst=null;}
   if(typeof Chart==='undefined'||!d.bars.length)return;
   const bars=d.bars.slice(-60);
-  const labels=bars.map(b=>b.t.toLocaleDateString('ar',{month:'short',day:'numeric'}));
+  const labels=bars.map(b=>b.t.toLocaleDateString(LOC(),{month:'short',day:'numeric'}));
   const ds=[{label:'السعر',data:bars.map(b=>b.c),borderColor:'#1a2035',borderWidth:2,pointRadius:0,tension:.15}];
   if(Number.isFinite(d.pivot))ds.push({label:'Pivot',data:bars.map(()=>d.pivot),borderColor:'#f6a609',borderDash:[6,4],borderWidth:1.5,pointRadius:0});
   if(Number.isFinite(d.stop))ds.push({label:'Stop',data:bars.map(()=>d.stop),borderColor:'#e63757',borderDash:[4,4],borderWidth:1,pointRadius:0});
@@ -2227,7 +2303,7 @@ function sessionDate(from,n){
   const d=new Date(from+'T12:00:00Z'); let k=0;
   while(k<n){d.setUTCDate(d.getUTCDate()+1);const w=d.getUTCDay(),iso=d.toISOString().slice(0,10);
     if(w!==0&&w!==6&&!NYSE_HOLIDAYS.has(iso))k++;}
-  return d.toLocaleDateString('ar',{day:'numeric',month:'short',timeZone:'UTC'});
+  return d.toLocaleDateString(LOC(),{day:'numeric',month:'short',timeZone:'UTC'});
 }
 function fcCurve(sym){
   const rec=LS.get('sepa_fc',{})[sym]||{};
@@ -2249,7 +2325,7 @@ function renderForecastGate(d){
   const form=document.getElementById('forecastForm');
   const H=Number(form.elements.horizon.value);
   const sel=fc.points.find(p=>p.h===H)||fc.points[fc.points.length-1];
-  document.getElementById('fcAsOf').textContent=sel?('آخر تشغيل: '+new Date(sel.at).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'})):'';
+  document.getElementById('fcAsOf').textContent=sel?('آخر تشغيل: '+new Date(sel.at).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'})):'';
   const best=document.getElementById('fcBest');
   if(fc.best){best.removeAttribute('data-empty');best.textContent=fc.best.label+(fc.best.date?' · حتى '+fc.best.date:'');}
   else{best.dataset.empty='';best.textContent=fc.points.length?'شغّل أفقاً ثانياً لتحديد النافذة':'لم يُشغَّل التنبؤ بعد';}
@@ -2471,7 +2547,7 @@ function renderAlertPanel(){
   const unseen=a.filter(x=>!x.seen).length;
   const badge=document.getElementById('alertCount');
   badge.hidden=!unseen; badge.textContent=unseen;
-  const t=iso=>new Date(iso).toLocaleString('ar',{dateStyle:'short',timeStyle:'short'});
+  const t=iso=>new Date(iso).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'});
   document.getElementById('watchList').innerHTML=Object.entries(w).map(([s,e])=>
     `<li><span><b>${esc(s)}</b> · ${Number.isFinite(e.last?.dist)?'المسافة '+distText(e.last.dist):'—'} · TT ${e.last?.tt??'—'}/8<br><small>آخر فحص ${e.last?.at?t(e.last.at):'—'}</small></span>
       <button class="link-btn" onclick="toggleAlerts(false);selectStock('${esc(s)}')">فتح</button></li>`).join('')
@@ -2570,6 +2646,15 @@ function updateForecastQuestion(){
   const rule = fields.rule.selectedOptions[0].textContent;
   const volume = Number(fields.volume.value);
   const volumeRule = volume > 0 ? `، مع حجم تداول أعلى من متوسط 50 جلسة بـ ${volume}٪ في جلسة التأكيد` : '';
+  const L = (typeof I18N!=='undefined' && I18N.lang) || 'ar';
+  if (L !== 'ar' && symbol && pivot) {
+    const h = fields.horizon.value;
+    const vr = volume > 0 ? (L==='fr' ? `, avec un volume supérieur de ${volume} % à la moyenne 50 séances lors de la séance de confirmation` : `, with volume ${volume}% above the 50-session average on the confirmation session`) : '';
+    document.getElementById('forecastQuestion').textContent = L==='fr'
+      ? `Quelle est la probabilité que ${symbol} franchisse ${pivot} en ${h} séances ? Condition : ${rule}${vr}.`
+      : `What is the probability that ${symbol} breaks out above ${pivot} within ${h} sessions? Condition: ${rule}${vr}.`;
+    return;
+  }
   document.getElementById('forecastQuestion').textContent = symbol && pivot
     ? `ما احتمال اختراق ${symbol} مستوى ${pivot} خلال ${fields.horizon.value} جلسة؟ الشرط: ${rule}${volumeRule}.`
     : 'حدد مستوى Pivot لعرض سؤال التنبؤ.';
@@ -2950,5 +3035,7 @@ async function resumeForecast(){
     }).catch(()=>{});
   } catch(e){}
 })()
+
+i18nStart();
 </script>
 </html>
