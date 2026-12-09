@@ -554,6 +554,21 @@ html[dir=ltr] .tip{font-size:0}html[dir=ltr] .tip::after{content:'?';font-size:1
 .gl-item b{font-size:var(--fs-base);color:var(--main-txt)}
 .gl-item p{margin:4px 0 0;font-size:var(--fs-sm);line-height:1.8;color:var(--main-txt2)}
 .gl-item.on{background:var(--green2);margin:0 -12px;padding:12px;border-radius:10px}
+.rep{margin-top:16px;padding:18px 20px}
+.rep-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.rep-btn{border:0;border-radius:12px;padding:12px 18px;background:var(--blue);color:#fff;font:700 var(--fs-base) var(--font);cursor:pointer}
+.rep-btn:disabled{opacity:.55;cursor:not-allowed}
+.rep-note{flex:1 1 260px;font-size:var(--fs-xs);color:var(--main-txt2);line-height:1.7}
+.rep-status{font-size:var(--fs-sm);color:var(--main-txt2);margin-top:8px}
+.rep-status:empty{display:none}
+.rep-status.err{color:var(--red)}
+.rep-out{margin-top:14px;padding-top:14px;border-top:1px solid var(--main-border);font-size:var(--fs-base);line-height:1.95;color:var(--main-txt)}
+.rep-out[hidden]{display:none}
+.rep-out h4{font-size:var(--fs-h3);margin:18px 0 6px;color:var(--main-txt)}
+.rep-out h4:first-child{margin-top:0}
+.rep-out p{margin:0 0 10px}
+.rep-meta{margin-top:12px;font-size:var(--fs-xs);color:var(--main-txt3);display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rep-meta button{border:1px solid var(--main-border);background:var(--main-bg2);border-radius:8px;padding:4px 10px;font:600 var(--fs-xs) var(--font);cursor:pointer;color:var(--main-txt)}
 .icon-badge[hidden]{display:none!important}
 .icon-badge{position:absolute;top:-5px;left:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--red);
   color:#fff;font-size:var(--fs-xs);font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -1262,6 +1277,14 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 
       </div><!-- /detail -->
     </div><!-- /detailView -->
+    <div class="rep card" id="rep-analysis">
+      <div class="rep-head">
+        <button class="rep-btn" id="repBtn-analysis" onclick="makeReport('analysis')">📝 تقرير مكتوب: لماذا اختير هذا السهم؟ (نحو 500 كلمة)</button>
+        <span class="rep-note">يكتبه الذكاء الاصطناعي من بيانات هذا السهم فقط، بلغة الواجهة المختارة. يستهلك جزءاً صغيراً من الرصيد، وتظهر كلفته الفعلية بعد الكتابة.</span>
+      </div>
+      <div class="rep-status" id="repSt-analysis" aria-live="polite"></div>
+      <article class="rep-out" id="repOut-analysis" hidden data-no-i18n></article>
+    </div>
   </section>
 
   <!-- ═══════════ GATE 3: FORECAST ═══════════ -->
@@ -1352,6 +1375,14 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
         </div>
       </div>
     </div>
+    <div class="rep card" id="rep-forecast">
+      <div class="rep-head">
+        <button class="rep-btn" id="repBtn-forecast" onclick="makeReport('forecast')">📝 تقرير مكتوب: ماذا تعني نتيجة التنبؤ؟ (نحو 500 كلمة)</button>
+        <span class="rep-note">يكتبه الذكاء الاصطناعي من بيانات هذا السهم فقط، بلغة الواجهة المختارة. يستهلك جزءاً صغيراً من الرصيد، وتظهر كلفته الفعلية بعد الكتابة.</span>
+      </div>
+      <div class="rep-status" id="repSt-forecast" aria-live="polite"></div>
+      <article class="rep-out" id="repOut-forecast" hidden data-no-i18n></article>
+    </div>
   </section>
 
   <!-- ═══════════ GATE 4: TRADE ═══════════ -->
@@ -1384,6 +1415,14 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
           <button class="link-btn" onclick="toggleWatch()" id="tdWatchBtn">☆ أضف إلى المراقبة</button></div>
         <div class="card-body"><ul class="why-list" id="tdCancel"></ul></div>
       </div>
+    </div>
+    <div class="rep card" id="rep-trade">
+      <div class="rep-head">
+        <button class="rep-btn" id="repBtn-trade" onclick="makeReport('trade')">📝 تقرير مكتوب: لماذا هذه الخطة؟ (نحو 500 كلمة)</button>
+        <span class="rep-note">يكتبه الذكاء الاصطناعي من بيانات هذا السهم فقط، بلغة الواجهة المختارة. يستهلك جزءاً صغيراً من الرصيد، وتظهر كلفته الفعلية بعد الكتابة.</span>
+      </div>
+      <div class="rep-status" id="repSt-trade" aria-live="polite"></div>
+      <article class="rep-out" id="repOut-trade" hidden data-no-i18n></article>
     </div>
   </section>
 
@@ -1587,6 +1626,90 @@ function openGloss(term){
 }
 function closeGloss(){document.getElementById('glossPanel').hidden=true;document.getElementById('glossOv').hidden=true;}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGloss();});
+</script>
+<script>
+// ═══ تقارير مكتوبة مبسّطة ═══
+const REP_UI={ar:{busy:'جارٍ كتابة التقرير… قد يستغرق نحو دقيقة.',cost:'الكلفة',words:'كلمة',saved:'محفوظ',again:'أعد الكتابة',copy:'نسخ',copied:'نُسخ',
+    nofc:'شغّل التنبؤ أولاً لهذا السهم، ثم اطلب التقرير.',nostock:'اختر سهماً أولاً.',paused:'الرصيد نفد. اشحن رصيد OpenRouter ثم أعد المحاولة.',fail:'تعذّرت كتابة التقرير: '},
+  en:{busy:'Writing the report… this can take about a minute.',cost:'Cost',words:'words',saved:'Saved',again:'Rewrite',copy:'Copy',copied:'Copied',
+    nofc:'Run the forecast for this stock first, then ask for the report.',nostock:'Pick a stock first.',paused:'Credits ran out. Top up OpenRouter, then try again.',fail:'Could not write the report: '},
+  fr:{busy:'Rédaction du rapport… cela peut prendre environ une minute.',cost:'Coût',words:'mots',saved:'Enregistré',again:'Réécrire',copy:'Copier',copied:'Copié',
+    nofc:'Lancez d’abord la prévision pour cette action, puis demandez le rapport.',nostock:'Choisissez d’abord une action.',paused:'Solde épuisé. Rechargez OpenRouter puis réessayez.',fail:'Impossible de rédiger le rapport : '}};
+function repL(){return (typeof I18N!=='undefined'&&REP_UI[I18N.lang])?I18N.lang:'ar';}
+function repSlim(o,depth=0){
+  if(depth>5||o==null)return o??null;
+  if(o instanceof Date)return o.toISOString().slice(0,10);
+  if(Array.isArray(o))return o.length>25?undefined:o.map(x=>repSlim(x,depth+1));
+  if(typeof o==='object'){const r={};for(const[k,v]of Object.entries(o)){const x=repSlim(v,depth+1);if(x!==undefined)r[k]=x;}return r;}
+  if(typeof o==='number')return Number.isFinite(o)?Math.round(o*100)/100:null;
+  return o;
+}
+function repText(id){const el=document.getElementById(id);return el?el.innerText.replace(/\s+\n/g,'\n').trim().slice(0,3000):'';}
+function reportData(kind,d){
+  const base=repSlim(Object.fromEntries(Object.entries(d).filter(([k])=>!/^(bars|ma\d+|closes|vols|highs|lows)/i.test(k))));
+  const fc=fcCurve(d.sym);
+  const fcData=fc.points.map(p=>({trading_days:p.h,probability_pct:p.p,supervisor_pct:p.sup,partial:!!p.partial,rule:p.rule,pivot:p.pivot,
+    until_date:p.date,run_at:p.at,speeds_up:p.up,slows_down:p.down,forecasters:(p.agents||[]).map(a=>({id:a.k,role:a.role,estimate_pct:a.final}))}));
+  if(kind==='analysis')return {stock:base,page_text:repText('gate-analysis')};
+  if(kind==='forecast')return {stock:{sym:d.sym,price:base.cur,pivot:base.pivot,pivot_dist_pct:base.pivotDist??base.pivot_dist,market:base.market,rs:base.rsRating??base.rs_rating,
+      sepa_score:base.sepaScore??base.sepa_score},question:repText('forecastQuestion'),forecast_runs:fcData,
+      most_likely_window:fc.best?{label:fc.best.label,until:fc.best.date,pct:fc.best.p}:null,page_text:repText('gate-forecast')};
+  if(kind==='trade'){
+    const dec=decisionFor(d);
+    return {stock:base,decision:{title:dec.t,detail:dec.s},plan_text:repText('tdPlan'),conditions_text:repText('tdCond'),cancel_text:repText('tdCancel'),
+      position_calculator:{inputs:{capital:+calcCap.value,risk_pct:+calcRisk.value,entry:+calcEntry.value,stop:+calcStop.value,target:+calcTarget.value},results_text:repText('calcOut')},
+      forecast_runs:fcData.map(({trading_days,probability_pct})=>({trading_days,probability_pct}))};
+  }
+}
+function repHtml(t){
+  return t.split(/\n{2,}|\n(?=#)/).map(b=>{b=b.trim(); if(!b)return '';
+    const m=b.match(/^#{1,4}\s*(.+?)\s*(?:\n([\s\S]*))?$/);
+    const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+    return m?`<h4>${inl(m[1])}</h4>`+(m[2]?`<p>${inl(m[2])}</p>`:''):`<p>${inl(b.replace(/^[-*]\s+/gm,'• '))}</p>`;}).join('');
+}
+function repKey(kind,d){const fc=fcCurve(d.sym).points.map(p=>p.h+':'+p.at).join(',');return [d.sym,kind,repL(),d.lastDate||d.last_date||'',kind==='analysis'?'':fc].join('|');}
+function showReport(kind,r){
+  const L=repL(),u=REP_UI[L],out=document.getElementById('repOut-'+kind);
+  out.dir=L==='ar'?'rtl':'ltr'; out.lang=L;
+  const cost=Number.isFinite(r.cost)?('$'+r.cost.toFixed(4)):'—';
+  out.innerHTML=repHtml(r.text)+`<div class="rep-meta"><span>${r.words} ${u.words}</span><span>${u.cost}: ${cost}</span><span>${esc(r.model||'')}</span>`+
+    `<span>${new Date(r.at).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'})}</span>`+
+    `<button onclick="navigator.clipboard?.writeText(${esc(JSON.stringify(r.text))});this.textContent='${u.copied}'">${u.copy}</button>`+
+    `<button onclick="makeReport('${kind}',true)">${u.again}</button></div>`;
+  out.hidden=false;
+}
+function refreshReports(){
+  for(const kind of ['analysis','forecast','trade']){
+    const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind);
+    if(!out)continue; st.textContent=''; st.classList.remove('err');
+    const d=currentData; const btn=document.getElementById('repBtn-'+kind);
+    if(!d){out.hidden=true;continue;}
+    btn.disabled=kind==='forecast'&&!fcCurve(d.sym).points.length;
+    if(btn.disabled)st.textContent=REP_UI[repL()].nofc;
+    const saved=LS.get('sepa_rep',{})[repKey(kind,d)];
+    if(saved)showReport(kind,saved); else {out.hidden=true;out.innerHTML='';}
+  }
+}
+async function makeReport(kind,force){
+  const d=currentData,u=REP_UI[repL()],st=document.getElementById('repSt-'+kind),btn=document.getElementById('repBtn-'+kind);
+  st.classList.remove('err');
+  if(!d){st.textContent=u.nostock;return;}
+  if(kind==='forecast'&&!fcCurve(d.sym).points.length){st.textContent=u.nofc;return;}
+  const key=repKey(kind,d), store=LS.get('sepa_rep',{});
+  if(!force&&store[key]){showReport(kind,store[key]);return;}
+  btn.disabled=true; st.textContent=u.busy;
+  try{
+    const res=await fetch('/api/ai-report',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({kind,lang:repL(),sym:d.sym,data:reportData(kind,d)})});
+    const j=await res.json().catch(()=>({}));
+    if(!res.ok){st.classList.add('err');st.textContent=(res.status===402||j.paused==='402')?u.paused:(u.fail+(j.error||res.status));return;}
+    const keys=Object.keys(store); if(keys.length>60)delete store[keys[0]];
+    store[key]=j; LS.set('sepa_rep',store);
+    st.textContent=''; showReport(kind,j);
+    window.refreshBalance?.();
+  }catch(e){st.classList.add('err');st.textContent=u.fail+e.message;}
+  finally{btn.disabled=false;}
+}
 </script>
 <script src="/i18n.js"></script>
 <script>
@@ -2341,6 +2464,7 @@ function renderGate(d){
   if(currentGate==='analysis')renderCurrentTab(d);
   if(currentGate==='forecast')renderForecastGate(d);
   if(currentGate==='trade')renderTrade(d);
+  refreshReports();
 }
 function openAITab(){setGate('forecast');}
 function openPlanTab(){setGate('trade');}
@@ -3142,6 +3266,7 @@ async function resumeForecast(){
   }
 
   refreshBalance();
+  window.refreshBalance=refreshBalance;
   window.setInterval(() => {
     if (!document.hidden) refreshBalance();
   }, 60000);
