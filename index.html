@@ -485,6 +485,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 html,body{overflow:hidden}
 .app{display:grid;grid-template-columns:1fr;
   grid-template-rows:auto auto auto minmax(0,1fr) var(--statusbar);height:100%}
+/* صفوف ثابتة حتى لو أُخفي رأس السهم قبل اختيار أي سهم */
+.top{grid-row:1}.gates{grid-row:2}.stock-hdr{grid-row:3}.main{grid-row:4}.sbar{grid-row:5}
 
 /* ── الرأس ── */
 .top{grid-column:auto;display:flex;align-items:center;gap:16px;padding:10px 20px;flex-wrap:wrap}
@@ -666,6 +668,14 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 .fc-tile:first-child{background:var(--green2);border-color:rgba(0,195,100,.3)}
 .fc-tile:first-child strong{color:#00954e}
 .fc-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.fc-start{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:4px 0 16px;margin-bottom:14px;border-bottom:1px solid var(--main-border)}
+.fc-start-btn{font-family:'Inter',sans-serif;font-size:20px;font-weight:800;color:#fff;background:var(--green);border:0;border-radius:12px;
+  padding:16px 34px;cursor:pointer;box-shadow:0 4px 16px rgba(0,195,100,.35);transition:.15s}
+.fc-start-btn:hover{background:#00a855;transform:translateY(-1px)}
+.fc-start-btn:disabled{background:#c8d5e0;box-shadow:none;cursor:wait;transform:none}
+.scan-big{width:100%;justify-content:center;font-size:18px!important;padding:14px 20px!important;border-radius:12px;
+  box-shadow:0 4px 16px rgba(0,195,100,.35)}
+.fc-two[hidden],.fc-two > div[hidden]{display:none}
 .fc-note{font-size:12px;color:var(--main-txt2);flex:1;min-width:200px;line-height:1.6}
 .ai-run-btn.big{font-size:var(--detail-heading);padding:12px 22px;background:var(--green)}
 .ai-run-btn.big:hover{background:#00a855}
@@ -870,12 +880,12 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
           <span class="sb-count" id="leftCount">لم يبدأ</span>
         </div>
         <div class="sb-run">
+          <button class="scan-btn scan-big" id="scanBtn" onclick="startScan()">▶ تشغيل الماسح</button>
           <div class="list-tabs" role="tablist" aria-label="قائمة الأسهم">
             <button class="lt on" onclick="setList('sp100',this)">S&P 100</button>
             <button class="lt" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
             <button class="lt" onclick="setList('leaders30',this)">Leaders 30</button>
           </div>
-          <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ تشغيل الماسح</button>
           <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
           <div class="prog" id="prog">
             <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
@@ -1205,6 +1215,10 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
         <div class="card fc-hero">
           <div class="card-hdr"><span class="card-title">📅 توقيت الاختراق المتوقع</span><span class="card-count" id="fcAsOf"></span></div>
           <div class="card-body">
+            <div class="fc-start">
+              <button class="fc-start-btn" id="fcStartBtn" onclick="startForecastFromGate()">🔮 بدء التنبؤ <span id="fcStartSym"></span></button>
+              <span class="fc-note">يعمل على السهم المختار بالأفق المحدد في الإعدادات أدناه (<b id="fcStartH">20</b> جلسة). كل تشغيل يضيف نقطة إلى المنحنى ويكلف رصيداً.</span>
+            </div>
             <div class="fc-best"><span class="fc-best-lbl">النافذة الزمنية الأكثر احتمالاً</span><span class="fc-best-val" id="fcBest">—</span></div>
             <div class="fc-two">
               <div>
@@ -1220,10 +1234,6 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
               <div class="fc-tile"><span id="fcProbLbl">احتمال الاختراق خلال الأفق</span><strong id="fcProb">—</strong><small id="fcProbSub"></small></div>
               <div class="fc-tile"><span>احتمال نجاح الاختراق إذا حدث</span><strong id="fcSuccess">غير متاح</strong><small>لا يحسبه المحرك الحالي بعد</small></div>
               <div class="fc-tile"><span>بلوغ الهدف قبل الوقف</span><strong id="fcTarget">غير متاح</strong><small>لا يحسبه المحرك الحالي بعد</small></div>
-            </div>
-            <div class="fc-actions">
-              <button class="ai-run-btn big" onclick="startForecastFromGate()">🔮 بدء التنبؤ</button>
-              <span class="fc-note">كل تشغيل يجيب عن أفق واحد ويكلف رصيداً. شغّله لأكثر من أفق (5، 10، 20، 40 جلسة) ليكتمل المنحنى.</span>
             </div>
           </div>
         </div>
@@ -2148,7 +2158,7 @@ function renderScanSummary(d){
       <div class="sum-actions"><button class="ai-run-btn big" onclick="setGate('forecast')">🔮 عرض التنبؤ</button></div>`;
   }else{
     fs.innerHTML=`<p style="font-size:var(--detail-text);color:var(--main-txt2);line-height:1.7">لم يُشغَّل التنبؤ لهذا السهم بعد. تقدير المحرك التقريبي: <b>${esc(d.timing)}</b>.</p>
-      <div class="sum-actions"><button class="ai-run-btn big" onclick="setGate('forecast')">🔮 بدء التنبؤ</button></div>`;
+      <div class="sum-actions"><button class="ai-run-btn big" onclick="setGate('forecast');startForecastFromGate()">🔮 بدء التنبؤ</button></div>`;
   }
   // خلاصة الخطة
   const dec=decisionFor(d);
@@ -2227,6 +2237,9 @@ function renderForecastGate(d){
     :'<p class="fine">يظهر التوزيع بعد تشغيل التنبؤ. كل أفق (5، 10، 20، 40 جلسة) يضيف نقطة فعلية إلى المنحنى.</p>';
   // المنحنى التراكمي
   if(fcCurveInst){fcCurveInst.destroy();fcCurveInst=null;}
+  document.querySelector('.fc-curve').parentElement.hidden=!fc.points.length;
+  document.getElementById('fcStartSym').textContent='· '+d.sym;
+  document.getElementById('fcStartH').textContent=H;
   if(typeof Chart!=='undefined'&&fc.points.length){
     fcCurveInst=new Chart(document.getElementById('fcCurve'),{type:'line',
       data:{labels:['الآن',...fc.points.map(p=>p.h+' جلسة')],datasets:[{data:[0,...fc.points.map(p=>p.p)],
@@ -2640,6 +2653,7 @@ async function runAIAnalysis(event){
   if (currentData) renderAgents(null, {nodes:{}});
   btn.disabled = true;
   btn.textContent = 'جارٍ التنبؤ…';
+  const gb = document.getElementById('fcStartBtn'); gb.disabled = true; gb.firstChild.textContent = '⏳ جارٍ التنبؤ… ';
   result.textContent = `جارٍ جمع تقديرات الوكلاء لسهم ${symbol}…`;
   try {
     const response = await fetch('/api/ai-forecast/' + encodeURIComponent(symbol), {
@@ -2727,7 +2741,8 @@ async function runAIAnalysis(event){
     if (form.dataset.symbol === symbol) result.textContent = `فشل التنبؤ: ${error.message}`;
   } finally {
     btn.disabled = false;
-    btn.textContent = 'ابدأ التنبؤ';
+    btn.textContent = '🔮 بدء التنبؤ';
+    const gb2 = document.getElementById('fcStartBtn'); gb2.disabled = false; gb2.firstChild.textContent = '🔮 بدء التنبؤ ';
   }
 }
 
