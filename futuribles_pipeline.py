@@ -447,6 +447,9 @@ def run_job(job, question, fname, review, dry, samples=1, reuse_facts=True, low_
             job["error"] = str(e) or e.__class__.__name__
             job["log"].append({"t": datetime.now().strftime("%H:%M:%S"), "msg": f"error:{job['error']}"})
     finally:
+        with LOCK:
+            if F.PAUSE.is_set():
+                job["paused"] = F.PAUSE_REASON["why"] or "user"
         F.DRY_RUN = False
         F.TEMPERATURE = None
 
@@ -460,6 +463,7 @@ def start_job(question, fname, review, dry, samples=1, reuse_facts=True, low_tem
                "nodes": {n: "pending" for n in ["interpret", "facts", "check", "A", "B", "C", "D", "review", "median", "synth"]},
                "node_errors": {}}
         JOBS[jid] = job
+        F.PAUSE.clear()
     threading.Thread(target=run_job, args=(job, question, fname, review, dry, samples, reuse_facts, low_temp), daemon=True).start()
     return jid, None
 
@@ -638,6 +642,9 @@ def run_resume(job, prev_run_id, failed_nodes):
             job["error"] = str(e) or e.__class__.__name__
             job["log"].append({"t": datetime.now().strftime("%H:%M:%S"), "msg": f"resume_error:{job['error']}"})
     finally:
+        with LOCK:
+            if F.PAUSE.is_set():
+                job["paused"] = F.PAUSE_REASON["why"] or "user"
         F.DRY_RUN = False
         F.TEMPERATURE = None
 
@@ -687,6 +694,7 @@ def start_resume(prev_job_id, failed_nodes=None):
                "nodes": node_init,
                "node_errors": {}, "resumed_from": prev_job_id}
         JOBS[jid] = job
+        F.PAUSE.clear()
     threading.Thread(target=run_resume, args=(job, prev_run_id, failed_nodes), daemon=True).start()
     return jid, None
 
@@ -717,5 +725,6 @@ def start_resume_by_run_id(prev_run_id, failed_nodes=None):
                "nodes": node_init,
                "node_errors": {}, "resumed_from": prev_run_id}
         JOBS[jid] = job
+        F.PAUSE.clear()
     threading.Thread(target=run_resume, args=(job, prev_run_id, failed_nodes), daemon=True).start()
     return jid, None
