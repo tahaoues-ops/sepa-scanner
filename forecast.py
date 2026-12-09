@@ -51,8 +51,6 @@ MODELS = {
     "checker":    {"id": "openai/gpt-5.6-sol"},
     # الخطوة ٥
     "supervisor": {"id": "anthropic/claude-opus-5.5", "reasoning": "high"},
-    # تقارير الشرح المبسّط في الواجهة (ليست جزءاً من التنبؤ)
-    "reporter":   {"id": "google/gemini-3.6-flash", "max_tokens": 4000},
 }
 
 PROB_MIN, PROB_MAX = 3, 97          # حصر الاحتمالات
@@ -362,11 +360,10 @@ def pause(why):
     PAUSE.set()
 
 
-def call(role, messages, ignore_pause=False, meta=None):
-    """استدعاء نموذج. messages قائمة رسائل بصيغة OpenAI. يعيد النص.
-    meta (اختياري): قاموس يُملأ بكلفة هذا الطلب وحده."""
+def call(role, messages):
+    """استدعاء نموذج. messages قائمة رسائل بصيغة OpenAI. يعيد النص."""
     cfg = MODELS[role]
-    if PAUSE.is_set() and not ignore_pause:
+    if PAUSE.is_set():
         raise RuntimeError(f"PAUSED ({PAUSE_REASON['why'] or 'user'}): أُوقف التنبؤ مؤقتاً قبل استدعاء {role}")
     if DRY_RUN:
         time.sleep(0.05)
@@ -390,9 +387,6 @@ def call(role, messages, ignore_pause=False, meta=None):
                 data = r.json()
                 usage = data.get("usage") or {}
                 COST["usd"] += float(usage.get("cost") or 0)
-                if meta is not None:
-                    meta["cost"] = float(usage.get("cost") or 0)
-                    meta["tokens"] = usage.get("total_tokens")
                 return data["choices"][0]["message"]["content"] or ""
             last_err = f"{r.status_code}: {r.text[:300]}"
             if r.status_code == 400 and "temperature" in body:

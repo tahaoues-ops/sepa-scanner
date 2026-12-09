@@ -1280,7 +1280,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
     <div class="rep card" id="rep-analysis">
       <div class="rep-head">
         <button class="rep-btn" id="repBtn-analysis" onclick="makeReport('analysis')">📝 تقرير مكتوب: لماذا اختير هذا السهم؟ (نحو 500 كلمة)</button>
-        <span class="rep-note">يكتبه الذكاء الاصطناعي من بيانات هذا السهم فقط، بلغة الواجهة المختارة. يستهلك جزءاً صغيراً من الرصيد، وتظهر كلفته الفعلية بعد الكتابة.</span>
+        <span class="rep-note">تكتبه المنصة مباشرة من أرقام هذا السهم، بلغة الواجهة المختارة، دون ذكاء اصطناعي ودون أي كلفة.</span>
       </div>
       <div class="rep-status" id="repSt-analysis" aria-live="polite"></div>
       <article class="rep-out" id="repOut-analysis" hidden data-no-i18n></article>
@@ -1378,7 +1378,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
     <div class="rep card" id="rep-forecast">
       <div class="rep-head">
         <button class="rep-btn" id="repBtn-forecast" onclick="makeReport('forecast')">📝 تقرير مكتوب: ماذا تعني نتيجة التنبؤ؟ (نحو 500 كلمة)</button>
-        <span class="rep-note">يكتبه الذكاء الاصطناعي من بيانات هذا السهم فقط، بلغة الواجهة المختارة. يستهلك جزءاً صغيراً من الرصيد، وتظهر كلفته الفعلية بعد الكتابة.</span>
+        <span class="rep-note">تكتبه المنصة مباشرة من أرقام هذا السهم، بلغة الواجهة المختارة، دون ذكاء اصطناعي ودون أي كلفة.</span>
       </div>
       <div class="rep-status" id="repSt-forecast" aria-live="polite"></div>
       <article class="rep-out" id="repOut-forecast" hidden data-no-i18n></article>
@@ -1419,7 +1419,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
     <div class="rep card" id="rep-trade">
       <div class="rep-head">
         <button class="rep-btn" id="repBtn-trade" onclick="makeReport('trade')">📝 تقرير مكتوب: لماذا هذه الخطة؟ (نحو 500 كلمة)</button>
-        <span class="rep-note">يكتبه الذكاء الاصطناعي من بيانات هذا السهم فقط، بلغة الواجهة المختارة. يستهلك جزءاً صغيراً من الرصيد، وتظهر كلفته الفعلية بعد الكتابة.</span>
+        <span class="rep-note">تكتبه المنصة مباشرة من أرقام هذا السهم، بلغة الواجهة المختارة، دون ذكاء اصطناعي ودون أي كلفة.</span>
       </div>
       <div class="rep-status" id="repSt-trade" aria-live="polite"></div>
       <article class="rep-out" id="repOut-trade" hidden data-no-i18n></article>
@@ -1628,87 +1628,242 @@ function closeGloss(){document.getElementById('glossPanel').hidden=true;document
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGloss();});
 </script>
 <script>
-// ═══ تقارير مكتوبة مبسّطة ═══
-const REP_UI={ar:{busy:'جارٍ كتابة التقرير… قد يستغرق نحو دقيقة.',cost:'الكلفة',words:'كلمة',saved:'محفوظ',again:'أعد الكتابة',copy:'نسخ',copied:'نُسخ',
-    nofc:'شغّل التنبؤ أولاً لهذا السهم، ثم اطلب التقرير.',nostock:'اختر سهماً أولاً.',paused:'الرصيد نفد. اشحن رصيد OpenRouter ثم أعد المحاولة.',fail:'تعذّرت كتابة التقرير: '},
-  en:{busy:'Writing the report… this can take about a minute.',cost:'Cost',words:'words',saved:'Saved',again:'Rewrite',copy:'Copy',copied:'Copied',
-    nofc:'Run the forecast for this stock first, then ask for the report.',nostock:'Pick a stock first.',paused:'Credits ran out. Top up OpenRouter, then try again.',fail:'Could not write the report: '},
-  fr:{busy:'Rédaction du rapport… cela peut prendre environ une minute.',cost:'Coût',words:'mots',saved:'Enregistré',again:'Réécrire',copy:'Copier',copied:'Copié',
-    nofc:'Lancez d’abord la prévision pour cette action, puis demandez le rapport.',nostock:'Choisissez d’abord une action.',paused:'Solde épuisé. Rechargez OpenRouter puis réessayez.',fail:'Impossible de rédiger le rapport : '}};
+// ═══ تقارير مكتوبة تبنيها المنصة من أرقام السهم (بلا ذكاء اصطناعي ولا كلفة) ═══
+const REP_UI={
+ ar:{words:'كلمة',copy:'نسخ',copied:'نُسخ',src:'كتبته المنصة من بيانات السهم مباشرة، بلا كلفة',nofc:'شغّل التنبؤ أولاً لهذا السهم، ثم اطلب التقرير.',nostock:'اختر سهماً أولاً.'},
+ en:{words:'words',copy:'Copy',copied:'Copied',src:'Written by the platform straight from the stock’s data, at no cost',nofc:'Run the forecast for this stock first, then ask for the report.',nostock:'Pick a stock first.'},
+ fr:{words:'mots',copy:'Copier',copied:'Copié',src:'Rédigé par la plateforme directement à partir des données, sans coût',nofc:'Lancez d’abord la prévision pour cette action, puis demandez le rapport.',nostock:'Choisissez d’abord une action.'}};
 function repL(){return (typeof I18N!=='undefined'&&REP_UI[I18N.lang])?I18N.lang:'ar';}
-function repSlim(o,depth=0){
-  if(depth>5||o==null)return o??null;
-  if(o instanceof Date)return o.toISOString().slice(0,10);
-  if(Array.isArray(o))return o.length>25?undefined:o.map(x=>repSlim(x,depth+1));
-  if(typeof o==='object'){const r={};for(const[k,v]of Object.entries(o)){const x=repSlim(v,depth+1);if(x!==undefined)r[k]=x;}return r;}
-  if(typeof o==='number')return Number.isFinite(o)?Math.round(o*100)/100:null;
-  return o;
+const AGENT_NAMES={A:'Claude',B:'GPT',C:'Gemini',D:'Grok'};
+// أدوات صياغة
+const rN=(v,k=1)=>Number.isFinite(v)?(+v).toFixed(k).replace(/\.0+$/,''):'—';
+const rM=v=>Number.isFinite(v)&&v>0?'$'+(+v).toFixed(2):'—';
+function rList(L,items){
+  items=items.filter(Boolean); if(!items.length)return '';
+  if(items.length===1)return items[0];
+  const and={ar:' و',en:' and ',fr:' et '}[L], sep=L==='ar'?'، ':', ';
+  return items.slice(0,-1).join(sep)+(L==='en'&&items.length>2?',':'')+and+items[items.length-1];
 }
-function repText(id){const el=document.getElementById(id);return el?el.innerText.replace(/\s+\n/g,'\n').trim().slice(0,3000):'';}
-function reportData(kind,d){
-  const base=repSlim(Object.fromEntries(Object.entries(d).filter(([k])=>!/^(bars|ma\d+|closes|vols|highs|lows)/i.test(k))));
-  const fc=fcCurve(d.sym);
-  const fcData=fc.points.map(p=>({trading_days:p.h,probability_pct:p.p,supervisor_pct:p.sup,partial:!!p.partial,rule:p.rule,pivot:p.pivot,
-    until_date:p.date,run_at:p.at,speeds_up:p.up,slows_down:p.down,forecasters:(p.agents||[]).map(a=>({id:a.k,role:a.role,estimate_pct:a.final}))}));
-  if(kind==='analysis')return {stock:base,page_text:repText('gate-analysis')};
-  if(kind==='forecast')return {stock:{sym:d.sym,price:base.cur,pivot:base.pivot,pivot_dist_pct:base.pivotDist??base.pivot_dist,market:base.market,rs:base.rsRating??base.rs_rating,
-      sepa_score:base.sepaScore??base.sepa_score},question:repText('forecastQuestion'),forecast_runs:fcData,
-      most_likely_window:fc.best?{label:fc.best.label,until:fc.best.date,pct:fc.best.p}:null,page_text:repText('gate-forecast')};
-  if(kind==='trade'){
-    const dec=decisionFor(d);
-    return {stock:base,decision:{title:dec.t,detail:dec.s},plan_text:repText('tdPlan'),conditions_text:repText('tdCond'),cancel_text:repText('tdCancel'),
-      position_calculator:{inputs:{capital:+calcCap.value,risk_pct:+calcRisk.value,entry:+calcEntry.value,stop:+calcStop.value,target:+calcTarget.value},results_text:repText('calcOut')},
-      forecast_runs:fcData.map(({trading_days,probability_pct})=>({trading_days,probability_pct}))};
+function rIn10(L,p){const n=Math.round(p/10); return {ar:`نحو ${n} من كل 10 حالات مشابهة`,en:`about ${n} out of 10 similar cases`,fr:`environ ${n} cas similaires sur 10`}[L];}
+function rT(L,o){return o[L];}
+function rD(L,n){return {ar:(n>=3&&n<=10)?`${n} أيام تداول`:`${n} يوم تداول`,en:`${n} trading day${n==1?'':'s'}`,fr:`${n} séance${n==1?'':'s'}`}[L];}
+function rShares(L,n){return {ar:n===1?'سهماً واحداً':n===2?'سهمين':(n>=3&&n<=10)?`${n} أسهم`:`${n} سهماً`,en:`${n} share${n==1?'':'s'}`,fr:`${n} action${n>1?'s':''}`}[L];}
+function rWin(L,fc){const i=fc.bins.indexOf(fc.best); const a=i>0?fc.bins[i-1].h+1:1, b=fc.best.h;
+  return {ar:`بين اليوم ${a} واليوم ${b} من أيام التداول`,en:`between trading day ${a} and day ${b}`,fr:`entre la ${a}e et la ${b}e séance`}[L];}
+function rTimes(L,n){return {ar:n===1?'مرة واحدة':n===2?'مرتين':(n<=10?`${n} مرات`:`${n} مرة`),en:n===1?'once':n===2?'twice':`${n} times`,fr:n===1?'une fois':`${n} fois`}[L];}
+const TT_PLAIN=[
+ {ar:'السعر فوق متوسطي 150 و200 يوم',en:'the price is above its 150-day and 200-day averages',fr:'le prix est au-dessus de ses moyennes sur 150 et 200 jours'},
+ {ar:'متوسط 150 يوماً فوق متوسط 200 يوم',en:'the 150-day average is above the 200-day average',fr:'la moyenne sur 150 jours est au-dessus de celle sur 200 jours'},
+ {ar:'متوسط 200 يوم يصعد منذ شهر على الأقل',en:'the 200-day average has been rising for at least a month',fr:'la moyenne sur 200 jours monte depuis au moins un mois'},
+ {ar:'متوسط 50 يوماً فوق متوسطي 150 و200',en:'the 50-day average is above the 150-day and 200-day averages',fr:'la moyenne sur 50 jours est au-dessus de celles sur 150 et 200 jours'},
+ {ar:'السعر فوق متوسط 50 يوماً',en:'the price is above its 50-day average',fr:'le prix est au-dessus de sa moyenne sur 50 jours'},
+ {ar:'السعر أعلى من أدنى سعر في السنة بـ30٪ على الأقل',en:'the price is at least 30% above its lowest price of the year',fr:'le prix dépasse d’au moins 30 % son plus bas de l’année'},
+ {ar:'السعر لا يبعد أكثر من 25٪ عن أعلى سعر في السنة',en:'the price is within 25% of its highest price of the year',fr:'le prix est à moins de 25 % de son plus haut de l’année'},
+ {ar:'القوة النسبية 70 أو أكثر',en:'its relative strength is 70 or more',fr:'sa force relative est d’au moins 70'}];
+const pct=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b?(a/b-1)*100:NaN;
+const DISC={ar:'هذا شرح تعليمي مبني على أرقام المنصة، وليس نصيحة استثمارية.',en:'This is an educational explanation built from the platform’s numbers, not investment advice.',fr:'Ceci est une explication pédagogique fondée sur les chiffres de la plateforme, pas un conseil en investissement.'};
+
+function reportAnalysis(d,L){
+  const S=[]; const tt=d.tt||[];
+  const passed=tt.map((t,i)=>t.pass?TT_PLAIN[i]?.[L]:null).filter(Boolean);
+  const failed=tt.map((t,i)=>!t.pass?TT_PLAIN[i]?.[L]:null).filter(Boolean);
+  const dist=d.pivotDist, mk=d.market||{}, fund=d.fund||{};
+  const action=String(d.action||'');
+  const verdict=action.startsWith('BUY')?{ar:'فرصة شراء محتملة إذا تحققت شروط الدخول',en:'a possible buy if the entry conditions are met',fr:'un achat possible si les conditions d’entrée sont remplies'}
+    :action.startsWith('تجنب')?{ar:'سهم يُفضَّل تجنبه حالياً',en:'a stock best avoided for now',fr:'une action à éviter pour l’instant'}
+    :action.startsWith('ممتد')?{ar:'سهم ارتفع أكثر من اللازم فوق نقطة انطلاقه، فالشراء الآن متأخر',en:'a stock that has already run too far above its breakout point, so buying now is late',fr:'une action déjà trop montée au-dessus de son point de cassure : acheter maintenant serait tardif'}
+    :{ar:'سهم يستحق المراقبة وليس الشراء الآن',en:'a stock worth watching, not buying yet',fr:'une action à surveiller, pas encore à acheter'};
+  S.push(rT(L,{ar:'## الخلاصة في سطور',en:'## The short version',fr:'## L’essentiel'}));
+  S.push(rT(L,{
+   ar:`سهم ${d.sym} يُتداول اليوم عند ${rM(d.cur)}، وقد ${d.change1y>=0?'ارتفع':'انخفض'} ${rN(Math.abs(d.change1y))}٪ خلال سنة. اختاره الماسح لأنه نجح في ${d.ttPass} من 8 فحوص أساسية لصحة الاتجاه، ونال درجة ${d.sepaScore} من 100. هذه الدرجة ترتيب يقارنه بباقي الأسهم، وليست احتمال ربح. حكم المنصة الآن: ${verdict.ar}.`,
+   en:`${d.sym} trades today at ${rM(d.cur)} and has ${d.change1y>=0?'risen':'fallen'} ${rN(Math.abs(d.change1y))}% over the past year. The scanner picked it because it passed ${d.ttPass} of 8 basic trend checks and scored ${d.sepaScore} out of 100. That score ranks it against other stocks; it is not a chance of profit. The platform’s current view: ${verdict.en}.`,
+   fr:`${d.sym} cote aujourd’hui ${rM(d.cur)} et a ${d.change1y>=0?'gagné':'perdu'} ${rN(Math.abs(d.change1y))} % en un an. Le scanner l’a retenue car elle réussit ${d.ttPass} des 8 vérifications de tendance et obtient ${d.sepaScore} sur 100. Ce score la classe par rapport aux autres actions ; ce n’est pas une chance de gain. L’avis actuel de la plateforme : ${verdict.fr}.`}));
+  S.push(rT(L,{ar:'## هل السهم في صعود سليم؟',en:'## Is the stock in a healthy uptrend?',fr:'## L’action est-elle dans une hausse saine ?'}));
+  S.push(rT(L,{
+   ar:`المتوسط المتحرك هو متوسط سعر الإغلاق في آخر عدد من الأيام، ويُستعمل لمعرفة الاتجاه العام بعيداً عن تقلبات اليوم الواحد. سعر ${d.sym} أعلى من متوسط 50 يوماً بـ${rN(pct(d.cur,d.m50))}٪، ومن متوسط 200 يوم بـ${rN(pct(d.cur,d.m200))}٪. وهو أعلى من أدنى سعر في السنة بـ${rN(pct(d.cur,d.lo52),0)}٪، و${d.cur>=d.hi52?'عند أعلى سعر في السنة تقريباً':'أقل من أعلى سعر في السنة بـ'+rN(-pct(d.cur,d.hi52))+'٪'}. السهم الذي يقترب من قمته السنوية ويبتعد عن قاعه هو في الغالب سهم يطلبه المشترون.`,
+   en:`A moving average is the average closing price over a number of recent days; it shows the general direction without the noise of single days. ${d.sym} is ${rN(pct(d.cur,d.m50))}% above its 50-day average and ${rN(pct(d.cur,d.m200))}% above its 200-day average. It is ${rN(pct(d.cur,d.lo52),0)}% above its lowest price of the year and ${d.cur>=d.hi52?'roughly at its highest price of the year':rN(-pct(d.cur,d.hi52))+'% below its highest price of the year'}. A stock that sits near its yearly high and far from its low is usually one that buyers want.`,
+   fr:`Une moyenne mobile est le prix de clôture moyen sur un certain nombre de jours ; elle montre la direction générale sans le bruit quotidien. ${d.sym} est ${rN(pct(d.cur,d.m50))} % au-dessus de sa moyenne sur 50 jours et ${rN(pct(d.cur,d.m200))} % au-dessus de celle sur 200 jours. Elle dépasse de ${rN(pct(d.cur,d.lo52),0)} % son plus bas de l’année et ${d.cur>=d.hi52?'se trouve à peu près à son plus haut annuel':'reste '+rN(-pct(d.cur,d.hi52))+' % sous son plus haut annuel'}. Une action proche de son sommet annuel et loin de son creux est en général recherchée par les acheteurs.`}));
+  S.push(failed.length
+    ?rT(L,{ar:`نجح السهم في ${passed.length} فحوص، منها أن ${rList(L,passed.slice(0,3))}. لكنه لم ينجح في ${failed.length}: ${rList(L,failed)}. لذلك لا يُعدّ مرشحاً كاملاً بعد.`,
+      en:`It passed ${passed.length} checks, including that ${rList(L,passed.slice(0,3))}. It failed ${failed.length}: ${rList(L,failed)}. So it is not a full candidate yet.`,
+      fr:`Elle réussit ${passed.length} vérifications, notamment : ${rList(L,passed.slice(0,3))}. Elle en échoue ${failed.length} : ${rList(L,failed)}. Elle n’est donc pas encore une candidate complète.`})
+    :rT(L,{ar:`نجح السهم في الفحوص الثمانية كلها، ومنها أن ${rList(L,passed.slice(0,3))}. هذا ما يجعله في قائمة المرشحين.`,
+      en:`It passed all eight checks, including that ${rList(L,passed.slice(0,3))}. That is what puts it on the candidate list.`,
+      fr:`Elle réussit les huit vérifications, dont : ${rList(L,passed.slice(0,3))}. C’est ce qui la place parmi les candidates.`}));
+  S.push(rT(L,{ar:'## هل هو أقوى من غيره؟',en:'## Is it stronger than other stocks?',fr:'## Est-elle plus forte que les autres ?'}));
+  const rs=d.rsRating, rsl=d.rsLine;
+  S.push(rT(L,{
+   ar:`القوة النسبية تقارن أداء السهم بأداء باقي الأسهم خلال سنة. درجة ${d.sym} هي ${rs} من 99، أي أنه تفوّق على نحو ${rs}٪ من الأسهم التي قارنّاه بها. ${rs>=80?'هذه قوة واضحة، وأفضل الصعودات تأتي عادة من أسهم كهذه.':rs>=70?'هذه قوة مقبولة، لكنها ليست من الأعلى.':'هذه قوة ضعيفة نسبياً، وهي من أسباب الحذر.'} ${rsl&&rsl.rs_line_new_high?'كما أن خط قوته مقارنة بالسوق بلغ قمة سنوية جديدة، وهي علامة جيدة.':'ولم يبلغ خط قوته مقارنة بالسوق قمة سنوية جديدة بعد.'}`,
+   en:`Relative strength compares the stock’s performance with other stocks over a year. ${d.sym} scores ${rs} out of 99, meaning it beat about ${rs}% of the stocks it was compared with. ${rs>=80?'That is clear strength, and the best advances usually come from stocks like this.':rs>=70?'That is acceptable strength, though not among the very top.':'That is fairly weak, which is a reason for caution.'} ${rsl&&rsl.rs_line_new_high?'Its strength line against the market has also reached a new yearly high, a good sign.':'Its strength line against the market has not reached a new yearly high yet.'}`,
+   fr:`La force relative compare la performance de l’action à celle des autres sur un an. ${d.sym} obtient ${rs} sur 99 : elle a fait mieux qu’environ ${rs} % des actions comparées. ${rs>=80?'C’est une force nette, et les meilleures hausses viennent souvent de telles actions.':rs>=70?'C’est une force correcte, sans être parmi les meilleures.':'C’est plutôt faible, ce qui invite à la prudence.'} ${rsl&&rsl.rs_line_new_high?'Sa ligne de force face au marché a aussi atteint un nouveau sommet annuel, bon signe.':'Sa ligne de force face au marché n’a pas encore atteint de nouveau sommet annuel.'}`}));
+  S.push(rT(L,{ar:'## هل يستريح قبل قفزة جديدة؟',en:'## Is it resting before a new jump?',fr:'## Se repose-t-elle avant un nouveau bond ?'}));
+  const nC=(d.contractions||[]).length;
+  S.push(rT(L,{
+   ar:`الأسهم القوية لا تصعد بخط مستقيم؛ تصعد ثم تهدأ فترة قبل أن تنطلق من جديد. فترة الهدوء الحالية لـ${d.sym} مدتها نحو ${rN(d.baseLenWeeks)} أسبوع، وأكبر هبوط فيها ${rN(d.baseDepth)}٪${nC?`، وفيها ${nC} موجات هبوط`:''}. ${d.vcpValid?'وكل هبوط فيها أصغر من الذي قبله، وهذا هو نمط الانضغاط (VCP) الذي يشبه نابضاً يُضغط قبل أن يقفز.':'ونمط الانضغاط (VCP) لم يكتمل بعد'+(d.vcpReasons?.length?': '+rList(L,d.vcpReasons.map(i18nT))+'.':'.')} التداول اليومي الآن عند ${d.volPct}٪ من معدله المعتاد، ${d.volDryup?'أي أنه هادئ، وهذا يعني أن البائعين قلّوا.':'أي أنه لم يهدأ بما يكفي بعد.'}`,
+   en:`Strong stocks do not rise in a straight line; they climb, rest for a while, then take off again. ${d.sym}’s current quiet period has lasted about ${rN(d.baseLenWeeks)} weeks, with a largest drop of ${rN(d.baseDepth)}%${nC?` across ${nC} pullbacks`:''}. ${d.vcpValid?'Each pullback is smaller than the one before: this is the squeeze pattern (VCP), like a spring being pressed before it jumps.':'The squeeze pattern (VCP) is not complete yet'+(d.vcpReasons?.length?': '+rList(L,d.vcpReasons.map(i18nT))+'.':'.')} Daily trading is now at ${d.volPct}% of its usual level, ${d.volDryup?'which is quiet and suggests sellers are drying up.':'which is not quiet enough yet.'}`,
+   fr:`Les actions fortes ne montent pas en ligne droite : elles grimpent, se reposent, puis repartent. La période calme actuelle de ${d.sym} dure environ ${rN(d.baseLenWeeks)} semaines, avec une baisse maximale de ${rN(d.baseDepth)} %${nC?` en ${nC} replis`:''}. ${d.vcpValid?'Chaque repli est plus petit que le précédent : c’est la figure de compression (VCP), comme un ressort qu’on comprime avant qu’il bondisse.':'La figure de compression (VCP) n’est pas encore complète'+(d.vcpReasons?.length?' : '+rList(L,d.vcpReasons.map(i18nT))+'.':'.')} Les échanges quotidiens sont à ${d.volPct} % de leur niveau habituel, ${d.volDryup?'donc calmes : les vendeurs se font rares.':'ce qui n’est pas encore assez calme.'}`}));
+  S.push(Number.isFinite(d.pivot)?rT(L,{
+   ar:`نقطة الانطلاق هي ${rM(d.pivot)}، وهي أعلى سعر في فترة الهدوء. ${dist>0?`السعر تحتها بـ${rN(dist)}٪ فقط`:`السعر فوقها بـ${rN(-dist)}٪`}، ${d.extended?'وقد ابتعد كثيراً، فالشراء الآن متأخر.':dist>0?'فالسهم لم ينطلق بعد، والمطلوب هو الانتظار حتى يغلق فوقها.':'والمهم أن يثبت فوقها بتداول قوي.'}`,
+   en:`The breakout point is ${rM(d.pivot)}, the highest price of the quiet period. ${dist>0?`The price is only ${rN(dist)}% below it`:`The price is ${rN(-dist)}% above it`}, ${d.extended?'and has run too far, so buying now would be late.':dist>0?'so the stock has not taken off yet; the task is to wait for a close above it.':'and what matters is that it holds above it on strong trading.'}`,
+   fr:`Le point de cassure est ${rM(d.pivot)}, le plus haut de la période calme. ${dist>0?`Le prix n’est qu’à ${rN(dist)} % en dessous`:`Le prix est ${rN(-dist)} % au-dessus`}, ${d.extended?'et s’en est trop éloigné : acheter maintenant serait tardif.':dist>0?'l’action n’a donc pas encore décollé ; il faut attendre une clôture au-dessus.':'et l’important est qu’elle s’y maintienne avec de forts échanges.'}`}):'');
+  S.push(rT(L,{ar:'## السوق وأرباح الشركة',en:'## The market and company earnings',fr:'## Le marché et les bénéfices'}));
+  S.push(rT(L,{
+   ar:`ثلاثة أسهم من كل أربعة تتبع اتجاه السوق العام، لذلك ننظر إلى صندوق SPY الذي يمثل أكبر 500 شركة أمريكية. ${mk.market_ok===true?`السوق الآن صاعد${Number.isFinite(mk.spy_vs_ma200)?'، وSPY أعلى من متوسطه لـ200 يوم بـ'+rN(mk.spy_vs_ma200)+'٪':''}، وهذا يساعد السهم.`:mk.market_ok===false?'السوق الآن ليس صاعداً، وهذا يضعف فرص أي اختراق.':'لم نتمكن من معرفة حالة السوق.'} ${fund.available?`أما الأرباح فقد نجحت الشركة في ${fund.passed??0} من ${(fund.checks||[]).length} فحوص لنمو الأرباح والمبيعات.`:'أما بيانات أرباح الشركة ومبيعاتها فغير متاحة لهذا السهم، فلا نستطيع الحكم عليها.'}`,
+   en:`Three in four stocks follow the general market, so we look at SPY, a fund that tracks the 500 largest US companies. ${mk.market_ok===true?`The market is rising${Number.isFinite(mk.spy_vs_ma200)?', with SPY '+rN(mk.spy_vs_ma200)+'% above its 200-day average':''}, which helps the stock.`:mk.market_ok===false?'The market is not rising now, which weakens any breakout.':'We could not determine the market’s direction.'} ${fund.available?`On earnings, the company passed ${fund.passed??0} of ${(fund.checks||[]).length} checks on profit and sales growth.`:'Earnings and sales data are not available for this stock, so we cannot judge them.'}`,
+   fr:`Trois actions sur quatre suivent le marché, d’où l’examen de SPY, un fonds qui suit les 500 plus grandes sociétés américaines. ${mk.market_ok===true?`Le marché monte${Number.isFinite(mk.spy_vs_ma200)?', SPY étant '+rN(mk.spy_vs_ma200)+' % au-dessus de sa moyenne sur 200 jours':''}, ce qui aide l’action.`:mk.market_ok===false?'Le marché ne monte pas, ce qui affaiblit toute cassure.':'La direction du marché n’a pas pu être déterminée.'} ${fund.available?`Côté bénéfices, la société réussit ${fund.passed??0} des ${(fund.checks||[]).length} vérifications de croissance des profits et des ventes.`:'Les données de bénéfices et de ventes ne sont pas disponibles pour cette action ; on ne peut donc pas les juger.'}`}));
+  const weak=(d.extraChecks||[]).filter(c=>!c.pass).map(c=>i18nT(c.name));
+  S.push(rT(L,{ar:'## نقاط القوة ونقاط الحذر',en:'## Strengths and points of caution',fr:'## Points forts et points de vigilance'}));
+  S.push(rT(L,{
+   ar:`لا يوجد سهم كامل. أهم ما يقوّي ${d.sym}: ${rList(L,[d.ttPass===8?'اتجاهه الصاعد السليم':'',rs>=70?'قوته مقارنة بغيره':'',d.pivotDist>0&&d.pivotDist<=5?'قربه من نقطة الانطلاق':'',mk.market_ok?'السوق الصاعد من حوله':'',d.volDryup?'هدوء التداول':''].filter(Boolean))||'لا شيء بارز'}. ${weak.length?'وأهم ما يدعو إلى الحذر: '+rList(L,weak)+'.':'ولا توجد نقطة ضعف كبيرة في الفحوص الإضافية.'} كلما زادت نقاط القوة وقلّت نقاط الحذر، زادت فرصة أن ينجح الانطلاق حين يحدث. لكن حتى أفضل الأسهم قد تفشل، ولهذا يرافق كل شراء وقفُ خسارة.`,
+   en:`No stock is perfect. What strengthens ${d.sym} most: ${rList(L,[d.ttPass===8?'its healthy uptrend':'',rs>=70?'its strength against other stocks':'',d.pivotDist>0&&d.pivotDist<=5?'how close it is to its breakout point':'',mk.market_ok?'the rising market around it':'',d.volDryup?'quiet trading':''].filter(Boolean))||'nothing stands out'}. ${weak.length?'The main reasons for caution: '+rList(L,weak)+'.':'The extra checks show no major weakness.'} The more strengths and the fewer warnings, the better the odds that a breakout works when it comes. Even the best stocks can fail, which is why every purchase comes with a stop loss.`,
+   fr:`Aucune action n’est parfaite. Ce qui renforce le plus ${d.sym} : ${rList(L,[d.ttPass===8?'sa hausse saine':'',rs>=70?'sa force face aux autres actions':'',d.pivotDist>0&&d.pivotDist<=5?'sa proximité du point de cassure':'',mk.market_ok?'le marché haussier qui l’entoure':'',d.volDryup?'des échanges calmes':''].filter(Boolean))||'rien de marquant'}. ${weak.length?'Les principaux motifs de prudence : '+rList(L,weak)+'.':'Les vérifications supplémentaires ne montrent pas de faiblesse majeure.'} Plus il y a de points forts et moins d’alertes, plus une cassure a de chances de réussir. Même les meilleures actions peuvent échouer : c’est pourquoi chaque achat s’accompagne d’un stop.`}));
+  S.push(rT(L,{ar:'## ماذا ننتظر؟',en:'## What are we waiting for?',fr:'## Qu’attend-on ?'}));
+  S.push(rT(L,{
+   ar:`باختصار، ${d.sym} ${d.ttPass===8?'سهم قوي في اتجاه صاعد سليم':'سهم فيه قوة لكنه لم يستوفِ كل الشروط'}. الخطوة التالية ليست الشراء فوراً، بل مراقبة لحظة إغلاقه فوق ${rM(d.pivot)} في يوم يكون فيه التداول أعلى بوضوح من المعتاد. إن حدث ذلك فهو دليل على دخول مشترين كبار. وإن هبط بدل ذلك أو انقلب السوق، فالأفضل الابتعاد.`,
+   en:`In short, ${d.sym} is ${d.ttPass===8?'a strong stock in a healthy uptrend':'a stock with some strength that has not met every condition'}. The next step is not to buy right away but to watch for a close above ${rM(d.pivot)} on a day with clearly higher trading than usual. That would show big buyers stepping in. If it falls instead, or the market turns, it is better to stay away.`,
+   fr:`En bref, ${d.sym} est ${d.ttPass===8?'une action forte dans une hausse saine':'une action qui a de la force mais ne remplit pas toutes les conditions'}. L’étape suivante n’est pas d’acheter tout de suite, mais de guetter une clôture au-dessus de ${rM(d.pivot)} lors d’une séance aux échanges nettement plus forts que d’habitude. Ce serait le signe de l’arrivée de gros acheteurs. Si elle baisse à la place, ou si le marché se retourne, mieux vaut s’abstenir.`}));
+  S.push(DISC[L]);
+  return S.filter(Boolean).join('\n\n');
+}
+
+function reportForecast(d,L){
+  const fc=fcCurve(d.sym), pts=fc.points; if(!pts.length)return '';
+  const S=[]; const last=pts[pts.length-1], first=pts[0];
+  const rule=r=>({close:{ar:'إغلاق يومي فوق نقطة الانطلاق',en:'a daily close above the breakout point',fr:'une clôture quotidienne au-dessus du point de cassure'},
+    close2:{ar:'إغلاق يومين متتاليين فوقها',en:'two closes in a row above it',fr:'deux clôtures de suite au-dessus'},
+    high:{ar:'أن يلمس أعلى سعر في اليوم نقطة الانطلاق',en:'the day’s high touching the breakout point',fr:'le plus haut du jour touchant le point de cassure'}}[r]||{ar:'شرط الاختراق المختار',en:'the chosen breakout rule',fr:'la règle de cassure choisie'})[L];
+  S.push(rT(L,{ar:'## ما السؤال الذي طرحناه؟',en:'## What question did we ask?',fr:'## Quelle question a-t-on posée ?'}));
+  S.push(rT(L,{
+   ar:`سألنا فريقاً من نماذج الذكاء الاصطناعي سؤالاً واحداً محدداً: هل سيتجاوز سهم ${d.sym} نقطة الانطلاق ${rM(last.pivot||d.pivot)} خلال عدد معين من أيام التداول؟ ويوم التداول هو يوم عمل البورصة، و20 يوماً تقارب شهراً. ونعدّ الاختراق قد حدث عند ${rule(last.rule)}. شغّلنا السؤال ${pts.length===1?'مرة واحدة لمدة '+rD(L,first.h):rTimes(L,pts.length)+' لمدد مختلفة: '+rList(L,pts.map(p=>p.h+''))+' يوم تداول'}.`,
+   en:`We asked a team of AI models one precise question: will ${d.sym} go above its breakout point of ${rM(last.pivot||d.pivot)} within a set number of trading days? A trading day is a day the stock market is open; 20 of them is about a month. A breakout counts when there is ${rule(last.rule)}. We ran the question ${pts.length===1?'once, for '+first.h+' trading days':rTimes(L,pts.length)+' for different periods: '+rList(L,pts.map(p=>p.h+''))+' trading days'}.`,
+   fr:`Nous avons posé à une équipe de modèles d’IA une question précise : ${d.sym} dépassera-t-elle son point de cassure de ${rM(last.pivot||d.pivot)} dans un nombre donné de séances ? Une séance est un jour d’ouverture de la bourse ; 20 séances font environ un mois. La cassure compte quand il y a ${rule(last.rule)}. La question a été lancée ${pts.length===1?'une fois, sur '+first.h+' séances':rTimes(L,pts.length)+' pour plusieurs durées : '+rList(L,pts.map(p=>p.h+''))+' séances'}.`}));
+  S.push(rT(L,{ar:'## ماذا كان الجواب؟',en:'## What was the answer?',fr:'## Quelle a été la réponse ?'}));
+  S.push(pts.map(p=>rT(L,{
+   ar:`خلال ${rD(L,p.h)}${p.date?' (حتى '+p.date+' تقريباً)':''}: الفرصة ${p.p}٪، أي أن الانطلاق يحدث في ${rIn10(L,p.p)}${Number.isFinite(p.sup)?'، وقدّرها المشرف بـ'+p.sup+'٪':''}${p.partial?'. هذا تقدير جزئي لأن بعض المتنبئين لم يكملوا عملهم':''}.`,
+   en:`Within ${p.h} trading days${p.date?' (until about '+p.date+')':''}: a ${p.p}% chance, meaning the breakout happens in ${rIn10(L,p.p)}${Number.isFinite(p.sup)?'; the supervisor put it at '+p.sup+'%':''}${p.partial?'. This is a partial estimate because some forecasters did not finish':''}.`,
+   fr:`Sur ${p.h} séances${p.date?' (jusqu’au '+p.date+' environ)':''} : ${p.p} % de chances, soit une cassure dans ${rIn10(L,p.p)}${Number.isFinite(p.sup)?' ; le superviseur l’estime à '+p.sup+' %':''}${p.partial?'. Estimation partielle, car certains prévisionnistes n’ont pas terminé':''}.`})).join(' '));
+  S.push(rT(L,{
+   ar:`الاحتمال ليس وعداً. ${last.p>=60?'الرقم مرتفع نسبياً، لكن الحالات التي لا يحدث فيها الانطلاق تبقى ممكنة.':last.p>=35?'الرقم متوسط: الانطلاق ممكن، لكن عدمه ممكن بالقدر نفسه تقريباً.':'الرقم منخفض: الأرجح أن السهم لن ينطلق خلال هذه المدة.'} لذلك لا نشتري لأن الرقم جيد، بل ننتظر أن يحدث الانطلاق فعلاً.`,
+   en:`A probability is not a promise. ${last.p>=60?'This figure is fairly high, but cases with no breakout remain possible.':last.p>=35?'This figure is middling: a breakout is possible, but no breakout is almost as likely.':'This figure is low: the stock will most likely not break out in this period.'} So we do not buy because the number looks good; we wait for the breakout to actually happen.`,
+   fr:`Une probabilité n’est pas une promesse. ${last.p>=60?'Ce chiffre est assez élevé, mais l’absence de cassure reste possible.':last.p>=35?'Ce chiffre est moyen : la cassure est possible, mais son absence presque autant.':'Ce chiffre est faible : l’action ne cassera probablement pas sur cette période.'} On n’achète donc pas parce que le chiffre est bon ; on attend que la cassure se produise vraiment.`}));
+  if(fc.best||pts.length>=2){
+    S.push(rT(L,{ar:'## متى قد يحدث؟',en:'## When might it happen?',fr:'## Quand cela pourrait-il arriver ?'}));
+    const none=fc.bins.find(b=>b.none);
+    S.push(rT(L,{
+     ar:`بمقارنة المدد المختلفة نرى كيف تتوزع الفرصة على الزمن. ${fc.best?`الفترة الأرجح هي ${rWin(L,fc)}${fc.best.date?' (حتى '+fc.best.date+')':''} بنصيب ${fc.best.p}٪.`:''} ${none?`وتبقى فرصة ${none.p}٪ ألا يحدث الانطلاق خلال ${rD(L,last.h)} أصلاً.`:''}`,
+     en:`Comparing the periods shows how the chance spreads over time. ${fc.best?`The most likely window is ${rWin(L,fc)}${fc.best.date?' (until '+fc.best.date+')':''}, with a ${fc.best.p}% share.`:''} ${none?`There remains a ${none.p}% chance of no breakout at all within ${last.h} trading days.`:''}`,
+     fr:`Comparer les durées montre comment la chance se répartit dans le temps. ${fc.best?`La fenêtre la plus probable est ${rWin(L,fc)}${fc.best.date?' (jusqu’au '+fc.best.date+')':''}, avec ${fc.best.p} %.`:''} ${none?`Il reste ${none.p} % de chances qu’aucune cassure n’ait lieu en ${last.h} séances.`:''}`}));
   }
+  const withAg=pts.slice().reverse().find(p=>(p.agents||[]).some(a=>Number.isFinite(a.final)))||last;
+  const ag=(withAg.agents||[]).filter(a=>Number.isFinite(a.final));
+  S.push(rT(L,{ar:'## كيف وصل الفريق إلى هذا الرقم؟',en:'## How did the team reach this number?',fr:'## Comment l’équipe est-elle arrivée à ce chiffre ?'}));
+  if(ag.length){
+    const lo=Math.min(...ag.map(a=>a.final)),hi=Math.max(...ag.map(a=>a.final)),spread=hi-lo;
+    const each=ag.map(a=>`${AGENT_NAMES[a.k]||a.k} ${a.final}${L==='en'?'%':' ٪'.trim()}`);
+    S.push(rT(L,{
+     ar:`${pts.length>1?'في تشغيل '+rD(L,withAg.h)+'، ':''}عمل على السؤال ${ag.length} متنبئين، ينظر كل منهم من زاوية مختلفة: واحد يبدأ من الحالات المشابهة في الماضي، وآخر يفكك المسألة إلى أجزاء، وثالث يتابع الأخبار، ورابع يشكك في كل شيء. كانت تقديراتهم: ${rList(L,each)}. ${spread<=10?'التقديرات متقاربة، وهذا يزيد الثقة في النتيجة.':spread<=25?'هناك اختلاف معتدل بينهم.':'الاختلاف بينهم كبير، فالنتيجة أقل يقيناً.'} ثم أخذنا الرقم الأوسط بينهم، وراجع مشرفٌ الحججَ كلها.`,
+     en:`${pts.length>1?'In the '+withAg.h+'-day run, ':''}${ag.length} forecasters worked on the question, each from a different angle: one starts from similar past cases, one breaks the problem into parts, one follows the news, and one questions everything. Their estimates were: ${rList(L,ag.map(a=>`${AGENT_NAMES[a.k]||a.k} ${a.final}%`))}. ${spread<=10?'The estimates are close, which adds confidence.':spread<=25?'They disagree moderately.':'They disagree a lot, so the result is less certain.'} We then took the middle value, and a supervisor reviewed all the arguments.`,
+     fr:`${pts.length>1?'Pour la durée de '+withAg.h+' séances, ':''}${ag.length} prévisionnistes ont travaillé sur la question, chacun sous un angle différent : l’un part des cas passés similaires, un autre découpe le problème, un troisième suit l’actualité, un dernier doute de tout. Leurs estimations : ${rList(L,ag.map(a=>`${AGENT_NAMES[a.k]||a.k} ${a.final} %`))}. ${spread<=10?'Les estimations sont proches, ce qui renforce la confiance.':spread<=25?'Elles divergent modérément.':'Elles divergent fortement : le résultat est donc moins sûr.'} On a ensuite retenu la valeur du milieu, et un superviseur a relu tous les arguments.`}));
+  } else S.push(rT(L,{ar:'أربعة نماذج مختلفة (Claude وGPT وGemini وGrok) قدّر كل منها الفرصة بطريقته، ثم أخذنا الرقم الأوسط، وراجع المشرف الحجج. تفاصيل كل متنبئ غير محفوظة لهذا التشغيل.',
+     en:'Four different models (Claude, GPT, Gemini and Grok) each estimated the chance in their own way; we took the middle value and a supervisor reviewed the arguments. Per-forecaster details were not saved for this run.',
+     fr:'Quatre modèles (Claude, GPT, Gemini et Grok) ont chacun estimé la chance à leur façon ; on a retenu la valeur du milieu et un superviseur a relu les arguments. Le détail par prévisionniste n’a pas été conservé pour ce lancement.'}));
+  const wf=pts.slice().reverse().find(p=>(p.up||[]).length||(p.down||[]).length)||last;
+  let up=(wf.up||[]).map(i18nT), down=(wf.down||[]).map(i18nT);
+  // نصوص المشرف بالعربية: في الإنجليزية والفرنسية نستعمل عوامل المحرك المترجمة بدلها
+  if(L!=='ar'&&[...up,...down].some(t=>AR_RE.test(t))){const e=engineFactors(d);up=e.up.map(i18nT);down=e.down.map(i18nT);}
+  if(!up.length&&!down.length){const e=engineFactors(d);up=e.up.map(i18nT);down=e.down.map(i18nT);}
+  S.push(rT(L,{ar:'## ما الذي قد يغيّر النتيجة؟',en:'## What could change the outcome?',fr:'## Qu’est-ce qui pourrait changer le résultat ?'}));
+  S.push(rT(L,{
+   ar:`${up.length?'من العوامل التي قد تعجّل الانطلاق: '+rList(L,up)+'.':'لم يذكر التقرير عوامل محددة تعجّل الانطلاق.'} ${down.length?'ومن العوامل التي قد تؤخره: '+rList(L,down)+'.':''} السهم الآن ${d.pivotDist>0?'تحت نقطة الانطلاق بـ'+rN(d.pivotDist)+'٪':'فوق نقطة الانطلاق'}، والسوق العام ${d.market?.market_ok?'صاعد':'ليس صاعداً'}. أي تغير كبير في السوق أو خبر مفاجئ عن الشركة قد يغير الصورة، ولذلك يُعاد التنبؤ عند تغير الظروف.`,
+   en:`${up.length?'Factors that could speed up the breakout: '+rList(L,up)+'.':'The report named no specific factors that would speed up the breakout.'} ${down.length?'Factors that could delay it: '+rList(L,down)+'.':''} The stock is now ${d.pivotDist>0?rN(d.pivotDist)+'% below its breakout point':'above its breakout point'}, and the overall market is ${d.market?.market_ok?'rising':'not rising'}. A big market move or surprise company news could change the picture, which is why the forecast should be rerun when conditions change.`,
+   fr:`${up.length?'Facteurs qui pourraient accélérer la cassure : '+rList(L,up)+'.':'Le rapport ne cite pas de facteur précis qui accélérerait la cassure.'} ${down.length?'Facteurs qui pourraient la retarder : '+rList(L,down)+'.':''} L’action est maintenant ${d.pivotDist>0?rN(d.pivotDist)+' % sous son point de cassure':'au-dessus de son point de cassure'}, et le marché ${d.market?.market_ok?'monte':'ne monte pas'}. Un fort mouvement du marché ou une nouvelle inattendue sur la société pourrait changer la donne ; il faut donc relancer la prévision quand la situation évolue.`}));
+  S.push(rT(L,{ar:'## كيف تستعمل هذه النتيجة؟',en:'## How to use this result',fr:'## Comment utiliser ce résultat ?'}));
+  S.push(rT(L,{
+   ar:`التنبؤ يجيب عن سؤال «متى؟ وبأي فرصة؟»، لكنه لا يحل محل الخطة. استعمله لترتيب أولوياتك: سهم بفرصة أعلى خلال مدة قصيرة يستحق متابعة يومية، وسهم بفرصة منخفضة يكفي أن تضع عليه تنبيهاً عند ${rM(d.pivot)} وتنساه حتى يقترب. وتذكّر أن تقدير المنصة الآلي لتوقيت الانطلاق هو «${i18nT(d.timing)}»، وهو تقدير تقريبي مبني على شكل الرسم وحده، بينما تقدير الفريق يأخذ في الحساب الأخبار والحالات المشابهة. حين يتفق الاثنان تزيد الثقة، وحين يختلفان فالأحوط الانتظار. وفي كل الأحوال، الشراء لا يكون إلا بعد أن يغلق السعر فعلاً فوق نقطة الانطلاق، ومع وقف خسارة محدد مسبقاً كما في خطة التداول.`,
+   en:`The forecast answers “when, and how likely?”, but it does not replace the plan. Use it to set priorities: a stock with a higher chance over a short period deserves daily attention, while one with a low chance only needs an alert at ${rM(d.pivot)} until it gets close. Also note that the platform’s automatic timing estimate is “${i18nT(d.timing)}”. That rough estimate comes from the chart’s shape alone, while the team’s estimate also weighs news and similar past cases. When the two agree, confidence rises; when they differ, waiting is the careful choice. In every case, buying only makes sense after the price has actually closed above the breakout point, with a stop loss set in advance as in the trade plan.`,
+   fr:`La prévision répond à « quand, et avec quelle chance ? », mais elle ne remplace pas le plan. Servez-vous-en pour fixer vos priorités : une action avec une chance élevée sur une courte durée mérite un suivi quotidien ; une action avec une faible chance n’a besoin que d’une alerte à ${rM(d.pivot)} jusqu’à ce qu’elle s’en approche. Notez aussi que l’estimation automatique du délai par la plateforme est « ${i18nT(d.timing)} ». Cette estimation approximative vient de la seule forme du graphique, alors que celle de l’équipe tient compte de l’actualité et des cas passés similaires. Quand les deux concordent, la confiance augmente ; quand elles divergent, mieux vaut attendre. Dans tous les cas, on n’achète qu’après une vraie clôture au-dessus du point de cassure, avec un stop fixé d’avance comme dans le plan de trading.`}));
+  S.push(DISC[L]);
+  return S.filter(Boolean).join('\n\n');
 }
+
+function reportTrade(d,L){
+  const S=[]; const dec=decisionFor(d);
+  const v=id=>parseFloat(document.getElementById(id)?.value);
+  const cap=v('calcCap'),risk=v('calcRisk'),entry=v('calcEntry'),stop=v('calcStop'),target=v('calcTarget');
+  const r=positionSize(cap,risk,entry,stop);
+  const maxEntry=d.pivot*1.05, perShare=entry-stop;
+  S.push(rT(L,{ar:'## القرار الآن ولماذا',en:'## The decision now, and why',fr:'## La décision actuelle, et pourquoi'}));
+  S.push(rT(L,{
+   ar:`حكم الخطة اليوم: «${dec.t}». والسبب: ${dec.s} الخطة لا تطلب الشراء بالسعر الحالي ${rM(d.cur)}، بل تضع شروطاً واضحة مسبقاً: متى نشتري، ومتى نخرج بخسارة صغيرة، ومتى نجني الربح. الفكرة أن تُتخذ القرارات قبل أن تتحرك الأسعار، لا تحت ضغطها.`,
+   en:`Today’s verdict: “${i18nT(dec.t)}”. The reason: ${i18nT(dec.s)} The plan does not ask you to buy at today’s price of ${rM(d.cur)}. Instead it sets clear rules in advance: when to buy, when to exit with a small loss, and when to take profit. The idea is to make decisions before prices move, not under their pressure.`,
+   fr:`Verdict du jour : « ${i18nT(dec.t)} ». La raison : ${i18nT(dec.s)} Le plan ne demande pas d’acheter au prix actuel de ${rM(d.cur)}. Il fixe à l’avance des règles claires : quand acheter, quand sortir avec une petite perte, quand prendre le gain. L’idée est de décider avant que les prix bougent, pas sous leur pression.`}));
+  S.push(rT(L,{ar:'## لماذا سعر الشراء هذا؟',en:'## Why this buy price?',fr:'## Pourquoi ce prix d’achat ?'}));
+  S.push(rT(L,{
+   ar:`سعر الشراء المقترح ${rM(d.pivot)}، وهو نقطة الانطلاق: أعلى سعر بلغه السهم في فترة هدوئه الأخيرة. حين يغلق السهم فوقه في يوم يكون فيه التداول أعلى بوضوح من المعتاد، فذلك يعني أن المشترين تغلبوا على البائعين. الشراء قبل ذلك تخمين، والشراء بعد أن يبتعد السعر كثيراً مطاردة. لذلك حددنا أعلى سعر مقبول للشراء عند ${rM(maxEntry)}، أي 5٪ فوق نقطة الانطلاق؛ إذا تجاوزه السعر قبل أن تشتري، فاتت الفرصة.`,
+   en:`The suggested buy price is ${rM(d.pivot)}, the breakout point: the highest price the stock reached during its last quiet period. When the stock closes above it on a day with clearly higher trading than usual, buyers have overpowered sellers. Buying before that is guessing; buying after the price has run far is chasing. So the highest acceptable buy price is ${rM(maxEntry)}, 5% above the breakout point. If the price passes it before you buy, the chance has gone.`,
+   fr:`Le prix d’achat proposé est ${rM(d.pivot)}, le point de cassure : le plus haut atteint pendant la dernière période calme. Quand l’action clôture au-dessus lors d’une séance aux échanges nettement plus forts que d’habitude, les acheteurs l’ont emporté sur les vendeurs. Acheter avant, c’est deviner ; acheter après une forte hausse, c’est courir après le prix. Le prix maximal acceptable est donc ${rM(maxEntry)}, soit 5 % au-dessus du point de cassure. S’il est dépassé avant l’achat, l’occasion est passée.`}));
+  S.push(rT(L,{ar:'## لماذا وقف الخسارة هنا؟',en:'## Why is the stop loss here?',fr:'## Pourquoi le stop est-il ici ?'}));
+  S.push(rT(L,{
+   ar:`وقف الخسارة عند ${rM(d.stop)}، أي أقل من سعر الشراء بـ${rN(d.riskPct)}٪. إذا هبط السهم إلى هذا المستوى فهذا يعني أن فكرة الانطلاق فشلت، فنبيع فوراً دون انتظار أو أمل. بهذه الطريقة تكون الخسارة صغيرة ومعروفة قبل الشراء: ${Number.isFinite(perShare)&&perShare>0?rM(perShare)+' لكل سهم':'تُحسب من الفرق بين الدخول والوقف'}. المتداولون الناجحون يخسرون كثيراً، لكن خسائرهم صغيرة وأرباحهم أكبر.`,
+   en:`The stop loss is at ${rM(d.stop)}, ${rN(d.riskPct)}% below the buy price. If the stock falls to that level, the breakout idea has failed, so you sell at once, without waiting or hoping. That way the loss is small and known before you buy: ${Number.isFinite(perShare)&&perShare>0?rM(perShare)+' per share':'the gap between entry and stop'}. Successful traders lose often, but their losses are small and their gains larger.`,
+   fr:`Le stop est à ${rM(d.stop)}, soit ${rN(d.riskPct)} % sous le prix d’achat. Si l’action descend jusque-là, l’idée de cassure a échoué : on vend aussitôt, sans attendre ni espérer. Ainsi la perte est petite et connue avant l’achat : ${Number.isFinite(perShare)&&perShare>0?rM(perShare)+' par action':'l’écart entre entrée et stop'}. Les traders qui réussissent perdent souvent, mais leurs pertes sont petites et leurs gains plus grands.`}));
+  S.push(rT(L,{ar:'## الأهداف والربح مقابل الخسارة',en:'## Targets, and reward versus risk',fr:'## Objectifs, et gain contre perte'}));
+  S.push(rT(L,{
+   ar:`الهدف الأول ${rM(d.t1)} (أعلى من سعر الشراء بـ${rN(pct(d.t1,d.pivot))}٪)، والهدف الثاني ${rM(d.t2)} (بـ${rN(pct(d.t2,d.pivot))}٪). ${d.rr?`نسبة الربح إلى الخسارة حتى الهدف الأول هي ${d.rr} إلى 1: مقابل كل دولار قد تخسره عند الوقف، قد تربح نحو ${d.rr} دولار إن بلغ السهم الهدف. ${d.rr>=3?'هذه نسبة جيدة.':d.rr>=2?'هذه نسبة مقبولة.':'هذه نسبة ضعيفة، والأفضل عادة ألا تقل عن 2 إلى 1.'}`:''} بيع جزء من الأسهم عند الهدف الأول يثبّت ربحاً، ويترك الباقي ليستفيد إن استمر الصعود.`,
+   en:`The first target is ${rM(d.t1)} (${rN(pct(d.t1,d.pivot))}% above the buy price) and the second is ${rM(d.t2)} (${rN(pct(d.t2,d.pivot))}%). ${d.rr?`Reward to risk up to the first target is ${d.rr} to 1: for each dollar you could lose at the stop, you could gain about $${d.rr} if the stock reaches the target. ${d.rr>=3?'That is a good ratio.':d.rr>=2?'That is an acceptable ratio.':'That is a weak ratio; it is usually better not to go below 2 to 1.'}`:''} Selling part of the shares at the first target locks in a gain and leaves the rest to benefit if the rise continues.`,
+   fr:`Le premier objectif est ${rM(d.t1)} (${rN(pct(d.t1,d.pivot))} % au-dessus du prix d’achat), le second ${rM(d.t2)} (${rN(pct(d.t2,d.pivot))} %). ${d.rr?`Le rapport gain/perte jusqu’au premier objectif est de ${d.rr} pour 1 : pour chaque dollar risqué au stop, environ ${d.rr} $ de gain si l’objectif est atteint. ${d.rr>=3?'C’est un bon rapport.':d.rr>=2?'C’est un rapport acceptable.':'C’est un rapport faible ; mieux vaut en général ne pas descendre sous 2 pour 1.'}`:''} Vendre une partie au premier objectif sécurise un gain et laisse le reste profiter d’une hausse prolongée.`}));
+  S.push(rT(L,{ar:'## كم سهماً تشتري؟',en:'## How many shares?',fr:'## Combien d’actions ?'}));
+  S.push(!r.error&&r.shares>0?rT(L,{
+   ar:`حسب الأرقام التي في الحاسبة، رأس مالك ${rM(cap)} وتقبل أن تخسر ${rN(risk)}٪ منه كحد أقصى في هذه الصفقة، أي ${rM(cap*risk/100)}. بالشراء عند ${rM(entry)} والوقف عند ${rM(stop)}، يكون العدد المناسب ${rShares(L,r.shares)}، بكلفة ${rM(r.invested)} (${rN(r.invested/cap*100,0)}٪ من رأس المال). إن ضُرب الوقف تخسر نحو ${rM(r.loss)} فقط${target>entry?`، وإن بلغ السهم ${rM(target)} تربح نحو ${rM(r.shares*(target-entry))}`:''}. هكذا لا تقضي صفقة واحدة فاشلة على جزء كبير من مالك.`,
+   en:`Using the calculator’s numbers, your capital is ${rM(cap)} and you accept to lose at most ${rN(risk)}% of it on this trade, that is ${rM(cap*risk/100)}. Buying at ${rM(entry)} with a stop at ${rM(stop)}, the right size is ${rShares(L,r.shares)}, costing ${rM(r.invested)} (${rN(r.invested/cap*100,0)}% of capital). If the stop is hit you lose only about ${rM(r.loss)}${target>entry?`, and if the stock reaches ${rM(target)} you gain about ${rM(r.shares*(target-entry))}`:''}. This way one failed trade cannot wipe out a large part of your money.`,
+   fr:`Selon les chiffres de la calculatrice, votre capital est de ${rM(cap)} et vous acceptez de perdre au plus ${rN(risk)} % sur cette opération, soit ${rM(cap*risk/100)}. En achetant à ${rM(entry)} avec un stop à ${rM(stop)}, la bonne taille est de ${rShares(L,r.shares)}, pour ${rM(r.invested)} (${rN(r.invested/cap*100,0)} % du capital). Si le stop est touché, la perte est d’environ ${rM(r.loss)} seulement${target>entry?` ; si l’action atteint ${rM(target)}, le gain est d’environ ${rM(r.shares*(target-entry))}`:''}. Ainsi, une opération ratée ne peut pas emporter une grosse part de votre argent.`})
+   :rT(L,{ar:'أدخل رأس مالك والنسبة التي تقبل خسارتها في الحاسبة، وستحسب المنصة العدد المناسب من الأسهم بحيث لا تتجاوز خسارتك عند الوقف تلك النسبة.',
+     en:'Enter your capital and the share you accept to lose in the calculator, and the platform will size the position so a stop-out never costs more than that.',
+     fr:'Saisissez votre capital et la part que vous acceptez de perdre dans la calculatrice : la plateforme calculera la taille pour qu’un stop ne coûte jamais davantage.'}));
+  S.push(rT(L,{
+   ar:`${d.pivotDist>0?`السعر الآن تحت نقطة الانطلاق بـ${rN(d.pivotDist)}٪، فالشراء الآن يعني المراهنة على صعود لم يبدأ بعد. الصبر هنا جزء من الخطة.`:d.extended?'السعر الآن ابتعد كثيراً عن نقطة الانطلاق، فالشراء الآن يجعل الوقف بعيداً والخسارة المحتملة أكبر.':'السعر الآن فوق نقطة الانطلاق ضمن الحد المقبول، والمهم أن يكون الإغلاق فوقها بتداول قوي.'} أصعب ما في التداول ليس الحساب بل الالتزام: ألا تشتري قبل الإشارة، وألا تؤجل البيع عند الوقف على أمل أن يرتد السعر.`,
+   en:`${d.pivotDist>0?`The price is now ${rN(d.pivotDist)}% below the breakout point, so buying now means betting on a rise that has not started. Patience is part of the plan here.`:d.extended?'The price has run far from the breakout point, so buying now would put the stop far away and make the possible loss larger.':'The price is above the breakout point within the acceptable range; what matters is a close above it on strong trading.'} The hardest part of trading is not the maths but the discipline: not buying before the signal, and not delaying the sale at the stop in the hope of a bounce.`,
+   fr:`${d.pivotDist>0?`Le prix est ${rN(d.pivotDist)} % sous le point de cassure : acheter maintenant, c’est parier sur une hausse qui n’a pas commencé. La patience fait partie du plan.`:d.extended?'Le prix s’est trop éloigné du point de cassure : acheter maintenant éloignerait le stop et agrandirait la perte possible.':'Le prix est au-dessus du point de cassure, dans la zone acceptable ; l’important est une clôture au-dessus avec de forts échanges.'} Le plus difficile n’est pas le calcul mais la discipline : ne pas acheter avant le signal, et ne pas retarder la vente au stop en espérant un rebond.`}));
+  S.push(rT(L,{ar:'## متى تُلغى الخطة؟',en:'## When is the plan cancelled?',fr:'## Quand le plan est-il annulé ?'}));
+  const fc=fcCurve(d.sym).points, lp=fc[fc.length-1];
+  S.push(rT(L,{
+   ar:`تُلغى الخطة إذا أغلق السعر تحت ${rM(d.stop)}، أو تجاوز ${rM(maxEntry)} قبل الشراء، أو سقط أحد الشروط الثمانية، أو انقلب السوق إلى الهبوط، أو تجاوز السعر نقطة الانطلاق بتداول ضعيف ثم عاد تحتها. ${d.market?.market_ok===false?'والسوق الآن ليس صاعداً، فالأحوط تقليل الكمية أو الانتظار. ':''}${lp?`وللمقارنة، قدّر فريق التنبؤ فرصة الانطلاق خلال ${rD(L,lp.h)} بـ${lp.p}٪، أي ${rIn10(L,lp.p)}.`:'ولم يُشغَّل التنبؤ لهذا السهم بعد، فلا نعرف تقدير الفريق لفرصة الانطلاق.'}`,
+   en:`The plan is cancelled if the price closes below ${rM(d.stop)}, goes above ${rM(maxEntry)} before you buy, fails one of the eight checks, if the market turns down, or if the price crosses the breakout point on weak trading and then falls back below it. ${d.market?.market_ok===false?'The market is not rising now, so the careful choice is a smaller size or waiting. ':''}${lp?`For comparison, the forecast team put the chance of a breakout within ${lp.h} trading days at ${lp.p}%, ${rIn10(L,lp.p)}.`:'The forecast has not been run for this stock yet, so the team’s estimate is unknown.'}`,
+   fr:`Le plan est annulé si le prix clôture sous ${rM(d.stop)}, dépasse ${rM(maxEntry)} avant l’achat, échoue à l’un des huit critères, si le marché se retourne, ou si le prix franchit le point de cassure avec peu d’échanges puis repasse dessous. ${d.market?.market_ok===false?'Le marché ne monte pas : la prudence conseille une taille réduite ou l’attente. ':''}${lp?`Pour comparaison, l’équipe de prévision estime la chance de cassure en ${lp.h} séances à ${lp.p} %, soit ${rIn10(L,lp.p)}.`:'La prévision n’a pas encore été lancée pour cette action ; l’estimation de l’équipe est donc inconnue.'}`}));
+  S.push(DISC[L]);
+  return S.filter(Boolean).join('\n\n');
+}
+
 function repHtml(t){
-  return t.split(/\n{2,}|\n(?=#)/).map(b=>{b=b.trim(); if(!b)return '';
-    const m=b.match(/^#{1,4}\s*(.+?)\s*(?:\n([\s\S]*))?$/);
-    const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
-    return m?`<h4>${inl(m[1])}</h4>`+(m[2]?`<p>${inl(m[2])}</p>`:''):`<p>${inl(b.replace(/^[-*]\s+/gm,'• '))}</p>`;}).join('');
+  return t.split(/\n{2,}/).map(b=>{b=b.trim(); if(!b)return '';
+    return b.startsWith('## ')?`<h4>${esc(b.slice(3))}</h4>`:`<p>${esc(b)}</p>`;}).join('');
 }
-function repKey(kind,d){const fc=fcCurve(d.sym).points.map(p=>p.h+':'+p.at).join(',');return [d.sym,kind,repL(),d.lastDate||d.last_date||'',kind==='analysis'?'':fc].join('|');}
-function showReport(kind,r){
+function showReport(kind,text){
   const L=repL(),u=REP_UI[L],out=document.getElementById('repOut-'+kind);
   out.dir=L==='ar'?'rtl':'ltr'; out.lang=L;
-  const cost=Number.isFinite(r.cost)?('$'+r.cost.toFixed(4)):'—';
-  out.innerHTML=repHtml(r.text)+`<div class="rep-meta"><span>${r.words} ${u.words}</span><span>${u.cost}: ${cost}</span><span>${esc(r.model||'')}</span>`+
-    `<span>${new Date(r.at).toLocaleString(LOC(),{dateStyle:'short',timeStyle:'short'})}</span>`+
-    `<button onclick="navigator.clipboard?.writeText(${esc(JSON.stringify(r.text))});this.textContent='${u.copied}'">${u.copy}</button>`+
-    `<button onclick="makeReport('${kind}',true)">${u.again}</button></div>`;
-  out.hidden=false;
+  const words=text.replace(/^## .*$/gm,'').split(/\s+/).filter(w=>/[\p{L}\p{N}]/u.test(w)).length;
+  out.innerHTML=repHtml(text)+`<div class="rep-meta"><span>${words} ${u.words}</span><span>${u.src}</span>`+
+    `<button onclick="navigator.clipboard?.writeText(document.getElementById('repOut-${kind}').dataset.text);this.textContent='${u.copied}'">${u.copy}</button></div>`;
+  out.dataset.text=text.replace(/^## /gm,''); out.hidden=false;
 }
 function refreshReports(){
   for(const kind of ['analysis','forecast','trade']){
-    const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind);
-    if(!out)continue; st.textContent=''; st.classList.remove('err');
-    const d=currentData; const btn=document.getElementById('repBtn-'+kind);
-    if(!d){out.hidden=true;continue;}
-    btn.disabled=kind==='forecast'&&!fcCurve(d.sym).points.length;
-    if(btn.disabled)st.textContent=REP_UI[repL()].nofc;
-    const saved=LS.get('sepa_rep',{})[repKey(kind,d)];
-    if(saved)showReport(kind,saved); else {out.hidden=true;out.innerHTML='';}
+    const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind), btn=document.getElementById('repBtn-'+kind);
+    if(!out)continue;
+    const d=currentData;
+    btn.disabled=!d||(kind==='forecast'&&!fcCurve(d.sym).points.length);
+    st.textContent=d&&kind==='forecast'&&btn.disabled?REP_UI[repL()].nofc:'';
+    // تقرير مفتوح يُعاد بناؤه بلغة الواجهة وبالأرقام الحالية
+    if(!out.hidden&&d&&!btn.disabled&&out.dataset.sym===d.sym)makeReport(kind); else {out.hidden=true;out.innerHTML='';}
   }
 }
-async function makeReport(kind,force){
-  const d=currentData,u=REP_UI[repL()],st=document.getElementById('repSt-'+kind),btn=document.getElementById('repBtn-'+kind);
-  st.classList.remove('err');
-  if(!d){st.textContent=u.nostock;return;}
-  if(kind==='forecast'&&!fcCurve(d.sym).points.length){st.textContent=u.nofc;return;}
-  const key=repKey(kind,d), store=LS.get('sepa_rep',{});
-  if(!force&&store[key]){showReport(kind,store[key]);return;}
-  btn.disabled=true; st.textContent=u.busy;
-  try{
-    const res=await fetch('/api/ai-report',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({kind,lang:repL(),sym:d.sym,data:reportData(kind,d)})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok){st.classList.add('err');st.textContent=(res.status===402||j.paused==='402')?u.paused:(u.fail+(j.error||res.status));return;}
-    const keys=Object.keys(store); if(keys.length>60)delete store[keys[0]];
-    store[key]=j; LS.set('sepa_rep',store);
-    st.textContent=''; showReport(kind,j);
-    window.refreshBalance?.();
-  }catch(e){st.classList.add('err');st.textContent=u.fail+e.message;}
-  finally{btn.disabled=false;}
+function makeReport(kind){
+  const d=currentData,L=repL(),st=document.getElementById('repSt-'+kind);
+  if(!d){st.textContent=REP_UI[L].nostock;return;}
+  const text=kind==='analysis'?reportAnalysis(d,L):kind==='forecast'?reportForecast(d,L):reportTrade(d,L);
+  if(!text){st.textContent=REP_UI[L].nofc;return;}
+  st.textContent=''; showReport(kind,text);
+  document.getElementById('repOut-'+kind).dataset.sym=d.sym;
 }
 </script>
 <script src="/i18n.js"></script>
@@ -2608,24 +2763,27 @@ function renderForecastGate(d){
   renderFactors(d,sel);
   if(!agentsLive)renderAgents(sel);
 }
+function engineFactors(d){
+  const up=[],down=[];
+  if(d.volDryup)up.push(`التداول هادئ: ${d.volPct}% من المعتاد`);
+  if(d.rsRating>=80)up.push(`قوة نسبية مرتفعة: RS ${d.rsRating}`);
+  if(d.vcpValid)up.push(`نموذج VCP صالح: ${d.contractions.length} انكماشات`);
+  if(d.isNR7)up.push('NR7: أضيق نطاق في 7 جلسات');
+  if(d.market?.market_ok)up.push('السوق العام صاعد (SPY)');
+  if(Number.isFinite(d.pivotDist)&&d.pivotDist>0&&d.pivotDist<=3)up.push(`قرب Pivot: ${d.pivotDist.toFixed(1)}%`);
+  (d.fund?.checks||[]).forEach(c=>(c.pass?up:down).push(`${c.name}: ${c.val}`));
+  if(d.market&&d.market.market_ok===false)down.push('السوق العام ليس في اتجاه صاعد');
+  if(!d.volDryup)down.push(`التداول لم يهدأ بعد: ${d.volPct}% من المعتاد`);
+  if(d.rsRating<70)down.push(`قوة نسبية ضعيفة: RS ${d.rsRating}`);
+  if(!d.vcpValid)down.push('نموذج VCP غير مكتمل'+((d.vcpReasons||[]).length?': '+d.vcpReasons[0]:''));
+  if(d.extended)down.push('السهم ممتد فوق Pivot');
+  if(!d.fund||d.fund.available===false)down.push('بيانات الأرباح غير متاحة');
+  return {up,down};
+}
 function renderFactors(d,sel){
   let up=[],down=[],src='من بيانات المحرك';
   if(sel&&(sel.up?.length||sel.down?.length)){up=sel.up;down=sel.down;src='من تقرير المشرف';}
-  else{
-    if(d.volDryup)up.push(`التداول هادئ: ${d.volPct}% من المعتاد`);
-    if(d.rsRating>=80)up.push(`قوة نسبية مرتفعة: RS ${d.rsRating}`);
-    if(d.vcpValid)up.push(`نموذج VCP صالح: ${d.contractions.length} انكماشات`);
-    if(d.isNR7)up.push('NR7: أضيق نطاق في 7 جلسات');
-    if(d.market?.market_ok)up.push('السوق العام صاعد (SPY)');
-    if(Number.isFinite(d.pivotDist)&&d.pivotDist>0&&d.pivotDist<=3)up.push(`قرب Pivot: ${d.pivotDist.toFixed(1)}%`);
-    (d.fund?.checks||[]).forEach(c=>(c.pass?up:down).push(`${c.name}: ${c.val}`));
-    if(d.market&&d.market.market_ok===false)down.push('السوق العام ليس في اتجاه صاعد');
-    if(!d.volDryup)down.push(`التداول لم يهدأ بعد: ${d.volPct}% من المعتاد`);
-    if(d.rsRating<70)down.push(`قوة نسبية ضعيفة: RS ${d.rsRating}`);
-    if(!d.vcpValid)down.push('نموذج VCP غير مكتمل'+((d.vcpReasons||[]).length?': '+d.vcpReasons[0]:''));
-    if(d.extended)down.push('السهم ممتد فوق Pivot');
-    if(!d.fund||d.fund.available===false)down.push('بيانات الأرباح غير متاحة');
-  }
+  else ({up,down}=engineFactors(d));
   document.getElementById('factorSrc').textContent=src;
   const li=a=>a.length?a.map(t=>`<li>${esc(t)}</li>`).join(''):'<li class="empty">لا شيء مسجل</li>';
   document.getElementById('factorsUp').innerHTML=li(up);
@@ -3266,8 +3424,7 @@ async function resumeForecast(){
   }
 
   refreshBalance();
-  window.refreshBalance=refreshBalance;
-  window.setInterval(() => {
+    window.setInterval(() => {
     if (!document.hidden) refreshBalance();
   }, 60000);
   document.addEventListener('visibilitychange', () => {

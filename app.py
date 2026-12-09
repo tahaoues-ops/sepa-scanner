@@ -18,7 +18,6 @@ import json
 import os
 import re
 import hmac
-import hashlib
 
 app = Flask(__name__)
 
@@ -937,96 +936,6 @@ def _read_balance_badge():
         return {'available': round(spendable, 2), 'scope': 'available'}
     return {'available': round(remaining, 2) if remaining is not None else None,
             'scope': 'key_limit' if remaining is not None else None}
-
-
-# ═══ تقارير مكتوبة مبسّطة لغير المختصين ═══
-# طلب منفصل إلى OpenRouter (دور reporter). لا يمس المحرك ولا أسئلة التنبؤ.
-REPORT_LANG = {'ar': 'العربية الفصحى المبسّطة', 'en': 'plain English', 'fr': 'un français simple'}
-REPORT_TOPIC = {
-    'analysis': 'لماذا اختار الماسح هذا السهم: الشروط التي نجح فيها، وما ينقصه، ونقاط قوته وضعفه.',
-    'forecast': 'نتيجة التنبؤ بانطلاق السهم: ما معنى الاحتمال الناتج، وكيف وصل إليه المتنبئون والمشرف، وما الذي قد يعجّل الانطلاق أو يؤخّره.',
-    'trade': 'خطة التداول المقترحة: لماذا هذا سعر الشراء، ولماذا هذا الوقف والأهداف، وكيف حُسب عدد الأسهم، ومتى تُلغى الخطة.',
-}
-REPORT_PROMPT = """أنت كاتب يشرح الأسهم لعامة الناس الذين لا يعرفون البورصة.
-اكتب تقريراً من نحو 500 كلمة (بين 420 و580) عن السهم {sym}.
-لغة التقرير كله، بما فيها العناوين والسطر الأخير: {lang}.
-موضوع التقرير: {topic}
-
-قواعد صارمة:
-- استعمل فقط الأرقام والوقائع الموجودة في البيانات أدناه. لا تخترع رقماً ولا خبراً ولا اسم شركة أو قطاع غير مذكور.
-- إذا كانت معلومة غير متاحة في البيانات فقل ذلك صراحة ولا تخمّنها.
-- جمل قصيرة وكلمات يومية. اشرح كل مصطلح عند أول ذكر له بعبارة بسيطة بين قوسين أو بجملة (مثل نقطة الانطلاق، وقف الخسارة، القوة النسبية، المتوسط المتحرك، الحجم).
-- قسّم التقرير إلى 4 أو 5 فقرات، لكل فقرة عنوان قصير يبدأ بـ ## .
-- الاحتمال ليس وعداً: اشرح ما يعنيه بمثال بسيط (مثل 3 من كل 10 حالات) إن وُجد احتمال.
-- لا تقل اشترِ أو بِع بصيغة أمر شخصي؛ اشرح ما تقوله الخطة وأسبابها.
-- اختم بسطر واحد يقول بلغة التقرير: هذا شرح تعليمي وليس نصيحة استثمارية.
-- لا تكتب أي مقدمة عن نفسك ولا عن هذه التعليمات.
-
-البيانات (JSON من المنصة):
-{data}
-"""
-_report_cache = {}
-_report_lock = threading.Lock()
-
-
-def _trim_report_data(obj, depth=0):
-    """يحذف السلاسل الرقمية الطويلة (الأسعار اليومية) ويقصّر النصوص الطويلة."""
-    if depth > 6:
-        return None
-    if isinstance(obj, dict):
-        return {str(k)[:60]: _trim_report_data(v, depth + 1) for k, v in list(obj.items())[:80]
-                if not (isinstance(v, list) and len(v) > 25)}
-    if isinstance(obj, list):
-        return [_trim_report_data(v, depth + 1) for v in obj[:25]]
-    if isinstance(obj, str):
-        return obj[:1500]
-    return obj
-
-
-@app.post('/api/ai-report')
-def ai_report():
-    F = pipeline.F
-    body = request.get_json(silent=True) or {}
-    kind = body.get('kind')
-    lang = body.get('lang') if body.get('lang') in REPORT_LANG else 'ar'
-    sym = re.sub(r'[^A-Z0-9.\-]', '', str(body.get('sym') or '').upper())[:10]
-    if kind not in REPORT_TOPIC or not sym:
-        return jsonify(error='طلب غير صالح.'), 400
-    data = _trim_report_data(body.get('data') or {})
-    blob = json.dumps(data, ensure_ascii=False, sort_keys=True, default=str)
-    if len(blob) > 30000:
-        return jsonify(error='البيانات أكبر من المسموح.'), 413
-    key = hashlib.sha256(f'{kind}|{lang}|{sym}|{blob}'.encode()).hexdigest()
-    with _report_lock:
-        if key in _report_cache:
-            return jsonify(_report_cache[key] | {'cached': True})
-    # احترام الإيقاف عند نفاد الرصيد: لا نرسل طلباً إن كان الرصيد ما زال فارغاً
-    if F.PAUSE.is_set() and F.PAUSE_REASON.get('why') == '402':
-        bal = None
-        try:
-            bal = F.balance()
-        except Exception:
-            pass
-        if not bal or (bal.get('available') or 0) < 0.02:
-            return jsonify(error='الرصيد نفد في OpenRouter. اشحن الرصيد ثم أعد المحاولة.', paused='402'), 402
-    prompt = REPORT_PROMPT.format(lang=REPORT_LANG[lang], sym=sym, topic=REPORT_TOPIC[kind],
-                                  data=json.dumps(data, ensure_ascii=False, indent=1, default=str))
-    meta = {}
-    try:
-        text = F.call('reporter', [{'role': 'user', 'content': prompt}], ignore_pause=True, meta=meta)
-    except Exception as e:
-        msg = str(e)
-        return jsonify(error=msg[:400], paused='402' if '402' in msg else None), (402 if '402' in msg else 502)
-    text = (text or '').strip()
-    if not text:
-        return jsonify(error='لم يُرجع النموذج نصاً.'), 502
-    out = {'text': text, 'words': len(text.split()), 'cost': meta.get('cost'),
-           'model': F.MODELS['reporter']['id'], 'at': datetime.utcnow().isoformat(timespec='seconds') + 'Z'}
-    with _report_lock:
-        if len(_report_cache) > 300:
-            _report_cache.clear()
-        _report_cache[key] = out
-    return jsonify(out)
 
 
 @app.get('/api/ai-forecast/latest-run')
