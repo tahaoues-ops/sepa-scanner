@@ -512,7 +512,7 @@ html,body{overflow:hidden}
 .tile-val{font-size:var(--detail-heading);font-weight:800;color:var(--main-txt);display:flex;align-items:center;gap:6px;
   font-variant-numeric:tabular-nums}
 .tile-bal{background:var(--main-bg)}
-.tile-bal .bal-badge{padding:2px 10px;font-size:var(--detail-text);align-self:flex-start}
+.tile-bal .bal-badge{max-width:100%;white-space:normal;padding:2px 10px;font-size:var(--detail-text);align-self:flex-start}
 .mkt-chip .dot{width:8px;height:8px;border-radius:50%;background:var(--main-txt3)}
 .mkt-chip[data-ok="true"]{background:var(--green2);border-color:rgba(0,195,100,.3)}
 .mkt-chip[data-ok="true"] .tile-val{color:#00954e}
@@ -526,9 +526,34 @@ html,body{overflow:hidden}
 .analyze-btn{border-radius:0;padding:11px 16px;font-size:var(--t-sm)}
 .icon-btn{position:relative;border:1px solid var(--main-border);background:var(--main-bg2);border-radius:10px;
   width:42px;height:42px;font-size:var(--fs-base);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:var(--main-txt)}
-.lang-sw{display:flex;border:1px solid var(--main-border);border-radius:10px;overflow:hidden;background:var(--main-bg2)}
-.lang-btn{border:0;background:none;padding:0 12px;height:40px;font-family:var(--font-num);font-size:var(--fs-sm);font-weight:700;color:var(--main-txt2);cursor:pointer}
-.lang-btn.on{background:var(--main-txt);color:#fff}
+.lang-pick{order:99;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 10px;border:1px solid var(--main-border);
+  border-radius:10px;background:var(--main-bg2);cursor:pointer}
+html[dir=ltr] .lang-pick{order:-1}
+@media(max-width:760px){.top{position:relative}.lang-pick{position:absolute;top:10px;left:12px;height:36px}html[dir=ltr] .logo{margin-left:150px}}
+.lang-ico{font-size:var(--fs-sm)}
+.lang-pick select{border:0;background:none;font-family:var(--font);font-size:var(--fs-sm);font-weight:700;color:var(--main-txt);cursor:pointer;outline:none}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-inline:4px;border-radius:50%;
+  border:1px solid var(--main-border);background:var(--main-bg2);color:var(--main-txt2);font:700 12px/1 var(--font-num);cursor:pointer;
+  vertical-align:middle;padding:0;flex:none;text-transform:none;letter-spacing:0}
+label:has(> .tip){position:relative;padding-inline-end:22px}
+label>.tip{position:absolute;inset-inline-end:0;top:2px;margin:0}
+.tip:hover,.tip:focus-visible{background:var(--blue);border-color:var(--blue);color:#fff}
+html[dir=ltr] .tip{font-size:0}html[dir=ltr] .tip::after{content:'?';font-size:12px}
+.gl-ov{position:fixed;inset:0;background:rgba(10,20,40,.35);z-index:90}
+.gloss-panel{position:fixed;z-index:91;top:50%;left:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));
+  max-height:calc(100vh - 60px);display:flex;flex-direction:column;background:var(--main-bg);border:1px solid var(--main-border);
+  border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);font-family:var(--font)}
+.gl-ov[hidden],.gloss-panel[hidden]{display:none}
+.gl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 20px;border-bottom:1px solid var(--main-border)}
+.gl-h{font-size:var(--fs-h3);font-weight:800;color:var(--main-txt)}
+.gl-sub{font-size:var(--fs-sm);color:var(--main-txt2);margin-top:4px}
+.gl-x{border:1px solid var(--main-border);background:var(--main-bg2);border-radius:8px;padding:6px 12px;font:600 var(--fs-sm) var(--font);cursor:pointer;color:var(--main-txt)}
+.gl-list{overflow-y:auto;padding:8px 20px 18px}
+.gl-item{padding:12px 0;border-bottom:1px solid var(--main-border)}
+.gl-item:last-child{border-bottom:0}
+.gl-item b{font-size:var(--fs-base);color:var(--main-txt)}
+.gl-item p{margin:4px 0 0;font-size:var(--fs-sm);line-height:1.8;color:var(--main-txt2)}
+.gl-item.on{background:var(--green2);margin:0 -12px;padding:12px;border-radius:10px}
 .icon-badge[hidden]{display:none!important}
 .icon-badge{position:absolute;top:-5px;left:-5px;min-width:18px;height:18px;border-radius:9px;background:var(--red);
   color:#fff;font-size:var(--fs-xs);font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -852,13 +877,17 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
         onkeydown="if(event.key==='Enter')quickAnalyze()">
       <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
     </div>
-    <div class="lang-sw" role="group" aria-label="اللغة" data-no-i18n>
-      <button class="lang-btn on" data-lang="ar" onclick="setLang('ar')">ع</button>
-      <button class="lang-btn" data-lang="en" onclick="setLang('en')">EN</button>
-      <button class="lang-btn" data-lang="fr" onclick="setLang('fr')">FR</button>
-    </div>
+    <button class="icon-btn gloss-btn" id="glossBtn" onclick="openGloss()" aria-label="ما معنى هذه الكلمات؟" title="ما معنى هذه الكلمات؟">📖</button>
     <button class="icon-btn" id="alertBtn" onclick="toggleAlerts()" aria-label="التنبيهات وقائمة المراقبة">🔔<span class="icon-badge" id="alertCount" hidden>0</span></button>
   </div>
+  <label class="lang-pick" data-no-i18n title="Language · Langue · اللغة">
+    <span class="lang-ico" aria-hidden="true">🌐</span>
+    <select id="langSel" aria-label="Language · Langue · اللغة" onchange="setLang(this.value)">
+      <option value="ar">العربية</option>
+      <option value="fr">Français</option>
+      <option value="en">English</option>
+    </select>
+  </label>
 </header>
 
 <!-- ═══ GATES ═══ -->
@@ -885,9 +914,9 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
   <div class="kpi-strip" id="kpiStrip">
     <div class="kpi"><span class="kpi-lbl">السعر الحالي</span><span class="kpi-val" id="shPrice">—</span><span class="kpi-sub" id="shChg">—</span></div>
     <div class="kpi"><span class="kpi-lbl">نقطة الاختراق</span><span class="kpi-val" id="kpiPivot" style="color:var(--amber)">—</span></div>
-    <div class="kpi"><span class="kpi-lbl">المسافة المتبقية</span><span class="kpi-val" id="kpiDist">—</span></div>
+    <div class="kpi"><span class="kpi-lbl">المسافة حتى الانطلاق</span><span class="kpi-val" id="kpiDist">—</span></div>
     <div class="kpi"><span class="kpi-lbl">وقف الخسارة</span><span class="kpi-val" id="kpiStop" style="color:var(--red)">—</span></div>
-    <div class="kpi"><span class="kpi-lbl">العائد : المخاطرة</span><span class="kpi-val" id="kpiRR">—</span></div>
+    <div class="kpi"><span class="kpi-lbl">الربح مقابل الخسارة</span><span class="kpi-val" id="kpiRR">—</span></div>
     <div class="kpi"><span class="kpi-lbl">القوة النسبية</span><span class="kpi-val" id="kpiRS">—</span></div>
     <div class="kpi"><span class="kpi-lbl">الدرجة الكلية</span><span class="kpi-val" id="kpiScore">—</span></div>
   </div>
@@ -903,7 +932,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
         <div class="sb-hdr">
           <div>
             <div class="sb-title">أفضل الفرص حسب معايير مينرفيني</div>
-            <div class="sb-sub">مرتبة حسب قرب الاختراق وجودة التفوق</div>
+            <div class="sb-sub">الأقرب إلى الانطلاق والأقوى أداءً أولاً</div>
           </div>
           <span class="sb-count" id="leftCount">لم يبدأ</span>
         </div>
@@ -956,7 +985,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
         <div id="emptyState" class="empty-hero">
           <div style="font-size:44px">📊</div>
           <h2>ماسح SEPA — مينرفيني</h2>
-          <p>شغّل الماسح لاكتشاف الأسهم المتفوقة القريبة من الاختراق، ثم اختر سهماً لترى أسباب ترشيحه وتوقع توقيت اختراقه وخطة التداول.</p>
+          <p>اضغط «تشغيل الماسح» ليبحث عن الأسهم القوية التي تقترب من الانطلاق. ثم اختر سهماً لترى لماذا اختير، ومتى قد ينطلق، وكيف تشتريه بخسارة محدودة.</p>
           <ol class="steps">
             <li class="step"><div class="step-n">1</div><div class="step-t">الماسح</div><div class="step-s">اكتشاف أفضل الأسهم وترتيبها</div></li>
             <li class="step"><div class="step-n">2</div><div class="step-t">التحليل</div><div class="step-s">أسباب الترشيح ونقاط الضعف</div></li>
@@ -1052,7 +1081,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 
           <!-- IBD Ratings -->
           <div class="card">
-            <div class="card-hdr"><span class="card-title">⭐ التقييمات <small style="text-transform:none;font-weight:500;letter-spacing:0">— حساب بديل، ليس تصنيف IBD الرسمي</small></span></div>
+            <div class="card-hdr"><span class="card-title">⭐ التقييمات <small style="text-transform:none;font-weight:500;letter-spacing:0">— حسبناه بأنفسنا، وليس تصنيف IBD الرسمي</small></span></div>
             <div class="card-body" id="ratList"></div>
           </div>
 
@@ -1114,7 +1143,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
               </div>
               <div class="metric">
                 <div class="metric-val" id="vcp-weeks">—</div>
-                <div class="metric-lbl">طول القاعدة (أسابيع)</div>
+                <div class="metric-lbl">مدة فترة الهدوء (أسابيع)</div>
               </div>
               <div class="metric">
                 <div class="metric-val" id="vcp-vol">—%</div>
@@ -1247,13 +1276,13 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
               <button class="fc-start-btn" id="fcStartBtn" onclick="startForecastFromGate()">🔮 بدء التنبؤ <span id="fcStartSym"></span></button>
               <button class="fc-pause-btn" id="fcPauseBtn" onclick="pauseForecast()" hidden>⏸ إيقاف مؤقت</button>
               <button class="fc-resume-btn" id="fcResumeBtn" onclick="resumeForecast()" hidden>↺ استئناف من حيث توقف</button>
-              <span class="fc-note">يعمل على السهم المختار بالأفق المحدد في الإعدادات أدناه (<b id="fcStartH">20</b> جلسة). كل تشغيل يضيف نقطة إلى المنحنى ويكلف رصيداً.</span>
+              <span class="fc-note">يسأل نماذج الذكاء الاصطناعي عن السهم المختار خلال المدة المحددة في الإعدادات أدناه (<b id="fcStartH">20</b> يوم تداول). كل تشغيل يضيف نقطة إلى الرسم ويستهلك جزءاً من الرصيد.</span>
             </div>
             <div class="fc-paused" id="fcPausedNote" hidden></div>
-            <div class="fc-best"><span class="fc-best-lbl">النافذة الزمنية الأكثر احتمالاً</span><span class="fc-best-val" id="fcBest">—</span></div>
+            <div class="fc-best"><span class="fc-best-lbl">الفترة الأرجح للانطلاق</span><span class="fc-best-val" id="fcBest">—</span></div>
             <div class="fc-two">
               <div>
-                <div class="sub-h">التوزيع الزمني لاحتمال الاختراق الأول</div>
+                <div class="sub-h">متى قد ينطلق السهم؟ الفرصة حسب المدة</div>
                 <div id="fcDist" class="fc-dist"></div>
               </div>
               <div>
@@ -1262,9 +1291,9 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
               </div>
             </div>
             <div class="fc-tiles">
-              <div class="fc-tile"><span id="fcProbLbl">احتمال الاختراق خلال الأفق</span><strong id="fcProb">—</strong><small id="fcProbSub"></small></div>
-              <div class="fc-tile"><span>احتمال نجاح الاختراق إذا حدث</span><strong id="fcSuccess">غير متاح</strong><small>لا يحسبه المحرك الحالي بعد</small></div>
-              <div class="fc-tile"><span>بلوغ الهدف قبل الوقف</span><strong id="fcTarget">غير متاح</strong><small>لا يحسبه المحرك الحالي بعد</small></div>
+              <div class="fc-tile"><span id="fcProbLbl">فرصة الانطلاق خلال المدة المختارة</span><strong id="fcProb">—</strong><small id="fcProbSub"></small></div>
+              <div class="fc-tile"><span>فرصة استمرار الصعود بعد الانطلاق</span><strong id="fcSuccess">غير متاح</strong><small>لا تحسبه المنصة بعد</small></div>
+              <div class="fc-tile"><span>بلوغ الهدف قبل وقف الخسارة</span><strong id="fcTarget">غير متاح</strong><small>لا تحسبه المنصة بعد</small></div>
             </div>
           </div>
         </div>
@@ -1277,17 +1306,17 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
             <form id="forecastForm" onsubmit="runAIAnalysis(event)" class="forecast-form">
               <div class="forecast-fields">
                 <label>مستوى Pivot<input name="pivot" type="number" min="0.01" step="0.01" required></label>
-                <label>تعريف الاختراق<select name="rule">
+                <label>متى نعدّه انطلاقاً؟<select name="rule">
                   <option value="close">إغلاق يومي فوق Pivot</option>
                   <option value="touch">ملامسة Pivot أثناء الجلسة</option>
                   <option value="two_closes">إغلاق جلستين متتاليتين فوق Pivot</option>
                 </select></label>
-                <label>أفق التنبؤ<select name="horizon">
+                <label>مدة التنبؤ (أيام تداول)<select name="horizon">
                   <option value="5">5 جلسات</option><option value="10">10 جلسات</option>
                   <option value="20" selected>20 جلسة</option><option value="40">40 جلسة</option>
                 </select></label>
-                <label>تأكيد الحجم فوق متوسط 50 جلسة (%)<input name="volume" type="number" min="0" max="500" step="1" value="0" required></label>
-                <label>تشغيلات لكل وكيل<select name="runs">
+                <label>تداول أعلى من المعتاد بنسبة (%) — 0 بلا شرط<input name="volume" type="number" min="0" max="500" step="1" value="0" required></label>
+                <label>عدد المحاولات لكل نموذج<select name="runs">
                   <option value="1">1</option><option value="2" selected>2</option><option value="3">3</option>
                 </select></label>
               </div>
@@ -1341,13 +1370,13 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
         <div class="card-body">
           <form class="calc" oninput="renderCalc()" onsubmit="return false">
             <label>رأس مال المحفظة ($)<input id="calcCap" type="number" min="0" step="100" value="5000"></label>
-            <label>المخاطرة المقبولة (%)<input id="calcRisk" type="number" min="0.1" max="5" step="0.1" value="1"></label>
+            <label>أقصى خسارة تقبلها من رأس المال (%)<input id="calcRisk" type="number" min="0.1" max="5" step="0.1" value="1"></label>
             <label>سعر الدخول ($)<input id="calcEntry" type="number" min="0" step="0.01"></label>
             <label>وقف الخسارة ($)<input id="calcStop" type="number" min="0" step="0.01"></label>
             <label>الهدف ($)<input id="calcTarget" type="number" min="0" step="0.01"></label>
           </form>
           <div class="plan-grid" id="calcOut"></div>
-          <p class="fine">عدد الأسهم = الجزء الصحيح من أصغر القيمتين: (رأس المال × المخاطرة ÷ فرق الدخول والوقف) و(رأس المال ÷ سعر الدخول). الحساب لا يشمل الرسوم والانزلاق والفجوات، وقد تزيد الفجوات الخسارة.</p>
+          <p class="fine">كيف نحسب عدد الأسهم؟ نختار الأقل بين عددين: عدد يجعل خسارتك عند وقف الخسارة لا تتجاوز النسبة التي حددتها، وعدد يسمح به رأس مالك. الحساب لا يشمل العمولات ولا القفزات المفاجئة في السعر، وهذه القفزات قد تجعل الخسارة أكبر.</p>
         </div>
       </div>
       <div class="card span-2">
@@ -1361,6 +1390,11 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 </main>
 
 <!-- ═══ ALERTS & WATCHLIST PANEL ═══ -->
+<div class="gl-ov" id="glossOv" hidden onclick="closeGloss()"></div>
+<aside class="gloss-panel" id="glossPanel" hidden data-no-i18n role="dialog" aria-modal="true">
+  <div class="gl-top"><div><div class="gl-h"></div><div class="gl-sub"></div></div><button class="gl-x" onclick="closeGloss()"></button></div>
+  <div class="gl-list"></div>
+</aside>
 <aside class="alert-panel" id="alertPanel" hidden>
   <div class="ap-hdr"><strong>التنبيهات وقائمة المراقبة</strong><button class="icon-btn" onclick="toggleAlerts(false)" aria-label="إغلاق">✕</button></div>
   <div class="ap-sec">قائمة المراقبة</div>
@@ -1444,7 +1478,8 @@ const i18nObs=new MutationObserver(muts=>{
 function setLang(l){
   I18N.lang=l; localStorage.setItem('sepa_lang',l);
   document.documentElement.lang=l; document.documentElement.dir=l==='ar'?'rtl':'ltr';
-  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('on',b.dataset.lang===l));
+  const ls=document.getElementById('langSel'); if(ls)ls.value=l;
+  if(typeof refreshTips==='function'){refreshTips(); const gp=document.getElementById('glossPanel'); if(gp&&!gp.hidden)openGloss(gp.querySelector('.gl-item.on')?.id.slice(3));}
   i18nBusy=true; try{i18nNode(document.body);}finally{i18nBusy=false;}
   document.title='SEPA Scanner';
   try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
@@ -1456,6 +1491,102 @@ function i18nStart(){
 }
 // نصوص النوافذ المنبثقة
 const _alert=window.alert.bind(window); window.alert=m=>_alert(i18nT(String(m)));
+</script>
+<script>
+// ═══ قاموس مبسّط للمصطلحات (ثلاث لغات) ═══
+const GLOSS={
+ pivot:{ar:['نقطة الانطلاق (Pivot)','السعر الذي إذا أغلق السهم فوقه قلنا إنه انطلق. هو أعلى سعر في فترة الهدوء الأخيرة.'],
+  en:['Breakout point (Pivot)','The price that, once the stock closes above it, means it has taken off. It is the highest price of the last quiet period.'],
+  fr:['Point de cassure (Pivot)','Le prix au-dessus duquel une clôture signifie que l’action décolle. C’est le plus haut de la dernière période calme.']},
+ breakout:{ar:['الاختراق أو الانطلاق','أن يغلق السعر فوق نقطة الانطلاق في يوم تداوله نشِط. علامة على بداية صعود جديد، لكنه ليس مضموناً.'],
+  en:['Breakout','The price closes above the breakout point on a busy trading day. A sign a new rise may be starting, not a guarantee.'],
+  fr:['Cassure','Le prix clôture au-dessus du point de cassure lors d’une séance très active. Signe possible d’une nouvelle hausse, sans garantie.']},
+ stop:{ar:['وقف الخسارة','السعر الذي تبيع عنده فوراً إذا هبط السهم، فتبقى خسارتك صغيرة ومعروفة قبل أن تشتري.'],
+  en:['Stop loss','The price at which you sell at once if the stock falls, so your loss stays small and known before you buy.'],
+  fr:['Stop de protection','Le prix auquel vous vendez aussitôt si l’action baisse, pour que la perte reste petite et connue d’avance.']},
+ rr:{ar:['الربح مقابل الخسارة','كم قد تربح مقابل كل دولار قد تخسره. «1 : 3» تعني ربحاً محتملاً بثلاثة دولارات مقابل خسارة دولار واحد.'],
+  en:['Reward vs. risk','How much you could gain for each dollar you could lose. “1 : 3” means a possible $3 gain for a $1 loss.'],
+  fr:['Gain contre perte','Combien vous pouvez gagner pour chaque dollar risqué. « 1 : 3 » veut dire 3 $ de gain possible pour 1 $ de perte.']},
+ rs:{ar:['القوة النسبية (RS)','مقارنة أداء السهم بباقي الأسهم خلال سنة. 80 تعني أنه صعد أكثر من 80٪ منها.'],
+  en:['Relative strength (RS)','How the stock did over a year compared with other stocks. 80 means it beat 80% of them.'],
+  fr:['Force relative (RS)','La performance de l’action sur un an comparée aux autres. 80 veut dire qu’elle a fait mieux que 80 % d’entre elles.']},
+ sepa:{ar:['الدرجة الكلية (SEPA)','علامة من 100 ترتّب الأسهم من الأقوى إلى الأضعف حسب طريقة مارك مينرفيني. هي ترتيب وليست احتمال ربح.'],
+  en:['Overall score (SEPA)','A mark out of 100 that ranks stocks from strongest to weakest using Mark Minervini’s method. It is a ranking, not a chance of profit.'],
+  fr:['Score global (SEPA)','Une note sur 100 qui classe les actions de la plus forte à la plus faible selon la méthode de Mark Minervini. C’est un classement, pas une chance de gain.']},
+ tt:{ar:['الشروط الثمانية (Trend Template)','ثمانية فحوص بسيطة تتأكد أن السهم في صعود سليم، مثل أن يكون سعره فوق متوسطاته وقريباً من أعلى سعر في السنة.'],
+  en:['The eight checks (Trend Template)','Eight simple checks that the stock is in a healthy uptrend, such as trading above its averages and near its yearly high.'],
+  fr:['Les huit critères (Trend Template)','Huit vérifications simples d’une tendance haussière saine, par exemple un prix au-dessus de ses moyennes et proche de son plus haut annuel.']},
+ ma:{ar:['المتوسط المتحرك (MA50، MA150، MA200)','متوسط سعر الإغلاق في آخر 50 أو 150 أو 200 يوم تداول. إذا كان السعر فوقه فالاتجاه صاعد غالباً.'],
+  en:['Moving average (MA50, MA150, MA200)','The average closing price over the last 50, 150 or 200 trading days. A price above it usually means an uptrend.'],
+  fr:['Moyenne mobile (MA50, MA150, MA200)','Le prix de clôture moyen des 50, 150 ou 200 dernières séances. Un prix au-dessus indique en général une tendance haussière.']},
+ vcp:{ar:['نمط VCP (الانضغاط)','يهبط السهم ويرتد عدة مرات، وكل هبوط أصغر من الذي قبله، ويقل التداول. كأن نابضاً ينضغط قبل أن ينطلق.'],
+  en:['VCP pattern (squeeze)','The stock dips and recovers several times, each dip smaller than the last, while trading gets quieter. Like a spring being compressed before it jumps.'],
+  fr:['Figure VCP (compression)','L’action baisse puis remonte plusieurs fois, chaque baisse plus petite que la précédente, avec moins d’échanges. Comme un ressort qui se comprime avant de bondir.']},
+ volume:{ar:['حجم التداول','عدد الأسهم التي بيعت واشتريت في اليوم. هدوء التداول قبل الانطلاق علامة جيدة، وارتفاعه يوم الانطلاق يعني أن مشترين كباراً دخلوا.'],
+  en:['Trading volume','How many shares changed hands in a day. Quiet trading before a breakout is a good sign; heavy trading on breakout day means big buyers came in.'],
+  fr:['Volume d’échanges','Le nombre d’actions échangées dans la journée. Des échanges calmes avant la cassure sont bon signe ; un fort volume le jour de la cassure montre l’arrivée de gros acheteurs.']},
+ spy:{ar:['اتجاه السوق (SPY)','SPY صندوق يتبع أكبر 500 شركة أمريكية. نستعمله لنعرف هل السوق كله صاعد أم هابط، لأن معظم الأسهم تتبع السوق.'],
+  en:['Market direction (SPY)','SPY is a fund that tracks the 500 largest US companies. We use it to see whether the whole market is rising or falling, since most stocks follow it.'],
+  fr:['Tendance du marché (SPY)','SPY est un fonds qui suit les 500 plus grandes sociétés américaines. Il indique si le marché entier monte ou baisse, car la plupart des actions le suivent.']},
+ horizon:{ar:['مدة التنبؤ (أيام التداول)','عدد أيام عمل البورصة التي نسأل خلالها: هل سينطلق السهم؟ 20 يوم تداول تقارب شهراً.'],
+  en:['Forecast period (trading days)','The number of market days in which we ask: will the stock break out? 20 trading days is about a month.'],
+  fr:['Durée de prévision (séances)','Le nombre de jours de bourse pendant lesquels on se demande : l’action va-t-elle casser ? 20 séances font environ un mois.']},
+ prob:{ar:['الفرصة أو الاحتمال','30٪ تعني أن الانطلاق يحدث تقريباً في 3 حالات من كل 10 حالات مشابهة. هي تقدير وليست وعداً.'],
+  en:['Chance (probability)','30% means the breakout happens in about 3 out of 10 similar cases. It is an estimate, not a promise.'],
+  fr:['Chance (probabilité)','30 % veut dire que la cassure se produit dans environ 3 cas similaires sur 10. C’est une estimation, pas une promesse.']},
+ agents:{ar:['المتنبئون والمشرف','أربعة نماذج ذكاء اصطناعي (Claude وGPT وGemini وGrok) يقدّر كل منها الفرصة بطريقته، ثم يراجع المشرف تقديراتهم ويجمعها في رقم واحد.'],
+  en:['Forecasters and supervisor','Four AI models (Claude, GPT, Gemini, Grok) each estimate the chance in their own way, then a supervisor reviews and combines them into one number.'],
+  fr:['Prévisionnistes et superviseur','Quatre modèles d’IA (Claude, GPT, Gemini, Grok) estiment chacun la chance à leur façon, puis un superviseur les relit et les combine en un seul chiffre.']},
+ risk:{ar:['الخسارة المقبولة','النسبة من رأس مالك التي تقبل خسارتها إذا ضُرب وقف الخسارة. 1٪ من 10000 دولار تعني 100 دولار كحد أقصى.'],
+  en:['Accepted loss','The share of your capital you accept to lose if the stop loss is hit. 1% of $10,000 means $100 at most.'],
+  fr:['Perte acceptée','La part de votre capital que vous acceptez de perdre si le stop est touché. 1 % de 10 000 $ veut dire 100 $ au maximum.']},
+ extended:{ar:['لا تلحق بالسهم','إذا ابتعد السعر كثيراً فوق نقطة الانطلاق صار الشراء متأخراً، وصارت المسافة إلى وقف الخسارة أكبر.'],
+  en:['Don’t chase','If the price runs far above the breakout point, buying is late and the distance to your stop loss gets bigger.'],
+  fr:['Ne pas courir après','Si le prix s’éloigne trop au-dessus du point de cassure, l’achat est tardif et la distance jusqu’au stop devient plus grande.']},
+ balance:{ar:['رصيد API','المال المتبقي في حساب OpenRouter الذي يدفع ثمن أسئلة الذكاء الاصطناعي. إذا نفد يتوقف التنبؤ مؤقتاً.'],
+  en:['API balance','Money left in the OpenRouter account that pays for the AI questions. If it runs out, the forecast pauses.'],
+  fr:['Solde API','L’argent restant sur le compte OpenRouter qui paie les questions à l’IA. S’il est épuisé, la prévision se met en pause.']},
+};
+const GLOSS_UI={ar:['ما معنى هذه الكلمات؟','شرح مبسّط للمصطلحات المستعملة في المنصة.','إغلاق','اضغط لمعرفة المعنى'],
+ en:['What do these words mean?','Plain explanations of the terms used on the platform.','Close','Tap to see the meaning'],
+ fr:['Que veulent dire ces mots ?','Explications simples des termes utilisés sur la plateforme.','Fermer','Touchez pour voir le sens']};
+// كلمة عربية في عنوان العنصر ← المصطلح
+const TIP_RULES=[['نقطة الاختراق','pivot'],['نقطة الانطلاق','pivot'],['مستوى Pivot','pivot'],['المسافة حتى الانطلاق','pivot'],['وقف الخسارة','stop'],
+ ['الربح مقابل الخسارة','rr'],['القوة النسبية','rs'],['RS Rating','rs'],['الدرجة الكلية','sepa'],['Trend Template','tt'],['شروط مينرفيني الثمانية','tt'],['VCP','vcp'],
+ ['حالة السوق','spy'],['اتجاه السوق','spy'],['مدة التنبؤ','horizon'],['متى نعدّه انطلاقاً','breakout'],['تداول أعلى من المعتاد','volume'],['جفاف الحجم','volume'],
+ ['فرصة الانطلاق','prob'],['جاهزية الاختراق','prob'],['حالة الوكلاء','agents'],['أقصى خسارة تقبلها','risk'],['أعلى سعر مقبول','extended'],['رصيد API','balance'],
+ ['السعر > MA','ma'],['MA150 > MA200','ma']];
+const TIP_SEL='.kpi-lbl,.card-title,.sub-h,label,.fc-tile>span,.tile-lbl,.metric-lbl,.fc-best-lbl,.score-prob-lbl,.prob-lbl,.sec-title,h2,h3';
+function glossLang(){return (typeof I18N!=='undefined'&&GLOSS_UI[I18N.lang])?I18N.lang:'ar';}
+function tipNode(term){
+  const b=document.createElement('button'); b.type='button'; b.className='tip'; b.dataset.term=term; b.setAttribute('data-no-i18n','');
+  b.textContent='؟'; b.onclick=e=>{e.preventDefault();e.stopPropagation();openGloss(term);}; return b;
+}
+function addTips(root){
+  (root||document).querySelectorAll(TIP_SEL).forEach(el=>{
+    if(el.querySelector(':scope > .tip'))return;
+    const tn=[...el.childNodes].filter(n=>n.nodeType===3);
+    let hit=null,term=null;
+    for(const n of tn){const t=n.__ar??n.nodeValue; const r=TIP_RULES.find(([w])=>t.includes(w)); if(r){hit=n;term=r[1];break;}}
+    if(!hit)return;
+    el.insertBefore(tipNode(term), hit.nextSibling);
+  });
+  refreshTips();
+}
+function refreshTips(){
+  const L=glossLang();
+  document.querySelectorAll('.tip').forEach(b=>{const g=GLOSS[b.dataset.term]?.[L]; if(g){b.title=g[0]+': '+g[1]; b.setAttribute('aria-label',g[0]);}});
+}
+function openGloss(term){
+  const L=glossLang(), u=GLOSS_UI[L], p=document.getElementById('glossPanel');
+  p.querySelector('.gl-h').textContent=u[0]; p.querySelector('.gl-sub').textContent=u[1]; p.querySelector('.gl-x').textContent='✕ '+u[2];
+  p.querySelector('.gl-list').innerHTML=Object.entries(GLOSS).map(([k,v])=>
+    `<div class="gl-item${k===term?' on':''}" id="gl-${k}"><b>${v[L][0]}</b><p>${v[L][1]}</p></div>`).join('');
+  p.dir=L==='ar'?'rtl':'ltr'; p.hidden=false; document.getElementById('glossOv').hidden=false;
+  if(term)document.getElementById('gl-'+term)?.scrollIntoView({block:'center'});
+}
+function closeGloss(){document.getElementById('glossPanel').hidden=true;document.getElementById('glossOv').hidden=true;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGloss();});
 </script>
 <script src="/i18n.js"></script>
 <script>
@@ -1728,7 +1859,7 @@ function renderList(){
           ${d.isNR7?'<span style="color:#58e5a3;font-weight:800">NR7</span>':''}
           ${d.volDryup?'<span style="color:#67d9ec;font-weight:800">جفاف</span>':''}
         </div>
-        <div class="srow-score" title="درجة SEPA — ترتيب وليست احتمال نجاح">
+        <div class="srow-score" title="درجة SEPA ترتّب الأسهم من الأقوى إلى الأضعف، ولا تعني احتمال الربح">
           <div class="srow-score-track"><div class="srow-score-fill" style="width:${sc}%;background:${scoreColor}"></div></div>
           <span class="srow-score-num" style="color:${scoreColor}">${sc}/100</span>
         </div>
@@ -2176,7 +2307,7 @@ function buildAnalysis(d){
     </div>`).join('');
   const reasons=(d.vcpReasons||[]).map(esc).join(' · ');
   document.getElementById('vcpNote').innerHTML=
-    `<b>${esc(d.baseStatus||'')}</b> — طول القاعدة ${d.baseLenWeeks} أسبوع، عمقها ${d.baseDepth}%`+
+    `<b>${esc(d.baseStatus||'')}</b> — مدة فترة الهدوء ${d.baseLenWeeks} أسبوع، وأكبر هبوط فيها ${d.baseDepth}%`+
     (reasons?`<br><span style="color:var(--red)">${reasons}</span>`:'');
 }
 
@@ -2264,10 +2395,10 @@ function renderScanSummary(d){
   const dec=decisionFor(d);
   document.getElementById('planSummary').innerHTML=`
     <div class="decision" data-kind="${dec.kind}" style="padding:10px 12px"><span class="d-ico">${dec.ico}</span><div><div class="d-t" style="font-size:var(--detail-heading)">${dec.t}</div></div></div>
-    <div class="sum-row"><span>الدخول المشروط</span><b>${money(d.pivot)}</b></div>
+    <div class="sum-row"><span>سعر الشراء (بشرط)</span><b>${money(d.pivot)}</b></div>
     <div class="sum-row"><span>وقف الخسارة</span><b style="color:var(--red)">${money(d.stop)}</b></div>
     <div class="sum-row"><span>الهدفان</span><b>${money(d.t1)} · ${money(d.t2)}</b></div>
-    <div class="sum-row"><span>العائد : المخاطرة</span><b>${d.rr?'1 : '+d.rr:'غير متاح'}</b></div>
+    <div class="sum-row"><span>الربح مقابل الخسارة</span><b>${d.rr?'1 : '+d.rr:'غير متاح'}</b></div>
     <div class="sum-actions"><button class="trade-btn" onclick="setGate('trade')">🎯 خطة التداول</button></div>`;
 }
 
@@ -2334,7 +2465,7 @@ function renderForecastGate(d){
     `<div class="fd-row${b===fc.best?' best':''}${b.none?' none':''}"><span>${esc(b.label)}${b.date?' <small style="color:var(--main-txt3)">(حتى '+esc(b.date)+')</small>':''}</span>
       <div class="fd-track"><div class="fd-fill" style="width:${b.p/max*100}%"></div></div><b>${b.p}%</b></div>`).join('')
     +(fc.nonMono?'<p class="fine">تنبيه: أحد الآفاق الأطول أعطى احتمالاً أقل من أفق أقصر (تشغيلات مستقلة)، فعُدّت الزيادة صفراً.</p>':'')
-    :'<p class="fine">يظهر التوزيع بعد تشغيل التنبؤ. كل أفق (5، 10، 20، 40 جلسة) يضيف نقطة فعلية إلى المنحنى.</p>';
+    :'<p class="fine">يظهر الرسم بعد تشغيل التنبؤ. كل مدة تجرّبها (5 أو 10 أو 20 أو 40 يوم تداول) تضيف إليه نقطة حقيقية.</p>';
   // المنحنى التراكمي
   if(fcCurveInst){fcCurveInst.destroy();fcCurveInst=null;}
   document.querySelector('.fc-curve').parentElement.hidden=!fc.points.length;
@@ -2347,7 +2478,7 @@ function renderForecastGate(d){
       options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},
         scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',font:{family:'Inter'}}},x:{ticks:{font:{family:'Inter'}}}}}});
   }
-  document.getElementById('fcProbLbl').textContent=sel?`احتمال الاختراق خلال ${sel.h} جلسة`:'احتمال الاختراق خلال الأفق';
+  document.getElementById('fcProbLbl').textContent=sel?`فرصة الانطلاق خلال ${sel.h} يوم تداول`:'فرصة الانطلاق خلال المدة المختارة';
   document.getElementById('fcProb').textContent=sel?sel.p+'%':'—';
   document.getElementById('fcProbSub').textContent=sel?((sel.partial?'تقدير جزئي · ':'وسيط المتنبئين · ')+(Number.isFinite(sel.sup)?'المشرف '+sel.sup+'%':'')):'شغّل التنبؤ';
   renderFactors(d,sel);
@@ -2357,7 +2488,7 @@ function renderFactors(d,sel){
   let up=[],down=[],src='من بيانات المحرك';
   if(sel&&(sel.up?.length||sel.down?.length)){up=sel.up;down=sel.down;src='من تقرير المشرف';}
   else{
-    if(d.volDryup)up.push(`جفاف الحجم: ${d.volPct}% من المتوسط`);
+    if(d.volDryup)up.push(`التداول هادئ: ${d.volPct}% من المعتاد`);
     if(d.rsRating>=80)up.push(`قوة نسبية مرتفعة: RS ${d.rsRating}`);
     if(d.vcpValid)up.push(`نموذج VCP صالح: ${d.contractions.length} انكماشات`);
     if(d.isNR7)up.push('NR7: أضيق نطاق في 7 جلسات');
@@ -2365,7 +2496,7 @@ function renderFactors(d,sel){
     if(Number.isFinite(d.pivotDist)&&d.pivotDist>0&&d.pivotDist<=3)up.push(`قرب Pivot: ${d.pivotDist.toFixed(1)}%`);
     (d.fund?.checks||[]).forEach(c=>(c.pass?up:down).push(`${c.name}: ${c.val}`));
     if(d.market&&d.market.market_ok===false)down.push('السوق العام ليس في اتجاه صاعد');
-    if(!d.volDryup)down.push(`الحجم لم يجف بعد: ${d.volPct}% من المتوسط`);
+    if(!d.volDryup)down.push(`التداول لم يهدأ بعد: ${d.volPct}% من المعتاد`);
     if(d.rsRating<70)down.push(`قوة نسبية ضعيفة: RS ${d.rsRating}`);
     if(!d.vcpValid)down.push('نموذج VCP غير مكتمل'+((d.vcpReasons||[]).length?': '+d.vcpReasons[0]:''));
     if(d.extended)down.push('السهم ممتد فوق Pivot');
@@ -2436,7 +2567,7 @@ function decisionFor(d){
   if(a.startsWith('تجنب'))return {kind:'no',ico:'⛔',t:'استبعاد',s:'لا يستوفي السهم شروط الشراء ('+d.ttPass+'/8). '+(d.vcpReasons?.[0]||'')};
   if(d.extended||a.startsWith('ممتد'))return {kind:'no',ico:'⛔',t:'استبعاد مؤقت — لا تطارد',s:'تجاوز السعر نقطة الاختراق بأكثر من 5%. انتظر قاعدة جديدة.'};
   if(d.cur>=d.pivot&&a.startsWith('BUY'))return {kind:'go',ico:'✅',t:'دخول بعد التأكيد',s:'السعر فوق Pivot ضمن منطقة الشراء. ادخل فقط إذا كان الإغلاق فوق Pivot بحجم مرتفع.'};
-  return {kind:'wait',ico:'⏳',t:'الانتظار والمراقبة',s:'السهم قريب من الاختراق لكن الاختراق لم يتأكد بعد.'};
+  return {kind:'wait',ico:'⏳',t:'الانتظار والمراقبة',s:'السهم قريب من نقطة الانطلاق، لكنه لم يتجاوزها بعد.'};
 }
 function renderTrade(d){
   const dec=decisionFor(d);
@@ -2447,23 +2578,23 @@ function renderTrade(d){
   const pv=(l,v,s,hl)=>`<div class="pv${hl?' hl':''}"><span>${l}</span><strong>${v}</strong>${s?`<small>${s}</small>`:''}</div>`;
   const pct=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b?((a/b-1)*100).toFixed(1)+'%':'';
   document.getElementById('tdPlan').innerHTML=
-    pv('الدخول المشروط',money(d.pivot),'عند إغلاق فوق Pivot',true)+
-    pv('الحد الأعلى للدخول',money(maxEntry),'+5% فوق Pivot')+
+    pv('سعر الشراء (بشرط)',money(d.pivot),'عندما يغلق السعر فوقه',true)+
+    pv('أعلى سعر مقبول للشراء',money(maxEntry),'5% فوق نقطة الانطلاق')+
     pv('وقف الخسارة','<span style="color:var(--red)">'+money(d.stop)+'</span>','-'+d.riskPct+'%')+
     pv('الهدف الأول',money(d.t1),pct(d.t1,d.pivot))+
     pv('الهدف الثاني',money(d.t2),pct(d.t2,d.pivot))+
-    pv('العائد : المخاطرة',d.rr?'1 : '+d.rr:'غير متاح','حتى الهدف الأول');
+    pv('الربح مقابل الخسارة',d.rr?'1 : '+d.rr:'غير متاح','حتى الهدف الأول');
   const fc=fcCurve(d.sym).points;
   document.getElementById('tdCond').innerHTML=[
-    `<li class="w"><span>شرط الدخول: إغلاق يومي فوق ${money(d.pivot)} مع حجم أعلى بوضوح من متوسط 50 جلسة</span></li>`,
+    `<li class="w"><span>متى تشتري: عندما يغلق السعر فوق ${money(d.pivot)} في يوم تداوله أعلى بوضوح من المعتاد</span></li>`,
     d.market?.market_ok===false?'<li class="f"><span>السوق العام ليس صاعداً — قلّص الحجم أو انتظر</span></li>':'<li><span>السوق العام صاعد</span></li>',
     fc.length?`<li class="n"><span>التنبؤ: ${fc.map(p=>p.p+'% خلال '+p.h+' جلسة').join(' · ')}</span></li>`:'<li class="n"><span>لم يُشغَّل التنبؤ بعد لهذا السهم</span></li>',
   ].join('');
   document.getElementById('tdCancel').innerHTML=[
-    `إغلاق تحت وقف الخسارة ${money(d.stop)} (قاع آخر انكماش) يلغي النموذج.`,
-    `تجاوز السعر ${money(maxEntry)} قبل الدخول يجعل السهم ممتداً — لا تطارد.`,
-    'فقدان أحد شروط Trend Template الثمانية أو تحوّل السوق إلى هابط.',
-    'اختراق بحجم ضعيف ثم عودة تحت Pivot خلال الجلسات التالية.',
+    `إذا أغلق السعر تحت وقف الخسارة ${money(d.stop)} فبِع والخطة ملغاة.`,
+    `إذا تجاوز السعر ${money(maxEntry)} قبل أن تشتري فقد فاتت الفرصة، فلا تلحق به.`,
+    'إذا سقط أحد الشروط الثمانية أو انقلب السوق كله إلى الهبوط.',
+    'إذا تجاوز السعر نقطة الانطلاق بتداول ضعيف ثم عاد تحتها في الأيام التالية.',
   ].map(t=>`<li class="f"><span>${t}</span></li>`).join('');
   // الحاسبة
   const set=LS.get('sepa_calc',{cap:5000,risk:1});
@@ -2498,7 +2629,7 @@ function renderCalc(){
   out.innerHTML=pv('عدد الأسهم',r.shares,r.shares===0?'المخاطرة أصغر من سهم واحد':'')+
     pv('المبلغ المستثمر',usd(r.invested),cap?((r.invested/cap*100).toFixed(0)+'% من المحفظة'):'')+
     pv('الخسارة المخططة','<span style="color:var(--red)">'+usd(r.loss)+'</span>',(r.loss/cap*100).toFixed(2)+'% من رأس المال')+
-    pv('الربح عند الهدف','<span style="color:var(--green)">'+usd(gain)+'</span>',Number.isFinite(gain)&&r.loss?('العائد : المخاطرة '+(gain/r.loss).toFixed(1)+' : 1'):'');
+    pv('الربح عند الهدف','<span style="color:var(--green)">'+usd(gain)+'</span>',Number.isFinite(gain)&&r.loss?('الربح مقابل الخسارة '+(gain/r.loss).toFixed(1)+' : 1'):'');
 }
 
 // ─── قائمة المراقبة والتنبيهات (في هذا المتصفح) ───
@@ -3036,6 +3167,7 @@ async function resumeForecast(){
   } catch(e){}
 })()
 
+addTips(); setInterval(()=>addTips(),1500);
 i18nStart();
 </script>
 </html>
