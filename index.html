@@ -475,44 +475,211 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 .tp-sub{color:var(--main-txt2);line-height:1.5}
 .trade-plan{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
 .period-row,.card-hdr{flex-wrap:wrap;gap:8px}
+
+/* ══════════════════════════════════════════════════════════
+   LAYOUT v2 — إعادة تنظيم الواجهة
+   الألوان والخط كما هي: كل القيم مأخوذة من المتغيرات أعلاه.
+══════════════════════════════════════════════════════════ */
+:root{--topbar:64px;--statusbar:30px}
+.app{grid-template-columns:340px 1fr}
+
+/* ── الشريط العلوي: ثلاث مجموعات واضحة ── */
+.top{gap:14px;padding:0 20px}
+.top-group{display:flex;align-items:center;gap:8px}
+.top-search{margin-right:auto}
+.list-tabs{background:var(--main-bg);border:1px solid var(--main-border);border-radius:10px;padding:3px;gap:2px}
+.lt{border:0;border-radius:8px;padding:6px 14px;font-size:12px}
+.lt.on{box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.scan-btn{padding:9px 20px;font-size:13px}
+.ticker-box{border-radius:10px;background:var(--main-bg2)}
+.ticker-box input{width:120px;padding:8px 12px;font-size:13px}
+.analyze-btn{border-radius:0;padding:10px 16px;font-size:12px}
+.mkt-chip{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;
+  font-size:12px;font-weight:700;white-space:nowrap;background:var(--main-bg);color:var(--main-txt2);
+  border:1px solid var(--main-border)}
+.mkt-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--main-txt3)}
+.mkt-chip[data-ok="true"]{background:var(--green2);color:#00954e;border-color:rgba(0,195,100,.3)}
+.mkt-chip[data-ok="true"] .dot{background:var(--green)}
+.mkt-chip[data-ok="false"]{background:var(--red2);color:var(--red);border-color:rgba(230,55,87,.3)}
+.mkt-chip[data-ok="false"] .dot{background:var(--red)}
+.prog{min-width:180px}
+.prog-txt{font-size:11px}
+
+/* ── الشريط الجانبي: أدوات النتائج داخله ── */
+.sb-hdr{padding:14px 16px 10px}
+.sb-title{font-size:13px}
+.sb-tools{display:flex;flex-direction:column;gap:8px;padding:0 14px 12px;border-bottom:1px solid var(--sidebar-border)}
+.sb-tools .filter-row{margin:0;flex-wrap:wrap}
+.sb-tools .fc{border-color:var(--sidebar-border);color:var(--sidebar-txt2);font-size:11px;padding:5px 12px}
+.sb-tools .fc:hover:not(.on){background:var(--sidebar-hover)}
+.sb-tools .fc.on{background:var(--sidebar-sel);border-color:var(--green);color:var(--green)}
+.sort-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sidebar-txt2)}
+.sort-row select{flex:1;font:inherit;font-size:12px;font-weight:600;color:var(--sidebar-txt);
+  background:rgba(0,0,0,.2);border:1px solid var(--sidebar-border);border-radius:8px;padding:6px 8px}
+.sb-cols{grid-template-columns:24px minmax(0,1fr) auto}
+
+.srow{grid-template-columns:24px minmax(0,1fr);align-items:start;gap:10px;padding:12px 14px}
+.srow:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+.srow-rank{padding-top:3px}
+.srow-top{display:flex;align-items:center;gap:8px;min-width:0}
+.srow-sym{font-size:16px}
+.srow-price{font-size:15px;margin-right:auto;font-variant-numeric:tabular-nums}
+.srow-status{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.srow-meta{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:12px;color:var(--sidebar-txt2);flex-wrap:wrap}
+.srow-meta b{color:var(--sidebar-txt);font-weight:700;font-variant-numeric:tabular-nums}
+.srow-meta .tt-pass{font-size:12px}
+.srow-score{display:flex;align-items:center;gap:8px;margin-top:7px}
+.srow-score-track{flex:1;height:4px;border-radius:2px;background:var(--sidebar-border);overflow:hidden}
+.srow-score-fill{height:100%;border-radius:2px}
+.srow-score-num{font-size:12px;font-weight:800;min-width:42px;text-align:left;font-variant-numeric:tabular-nums}
+
+/* ── اللوحة الرئيسية ── */
+.stock-hdr{position:sticky;top:0;z-index:5;padding:12px 24px;gap:16px;flex-wrap:wrap}
+.sh-id{display:flex;align-items:center;gap:12px;min-width:0}
+.sh-quote{display:flex;align-items:baseline;gap:10px}
+.sh-actions{display:flex;gap:8px;margin-right:auto}
+.sh-badges{margin-right:0}
+.back-btn{display:none;border:1px solid var(--main-border);background:var(--main-bg2);color:var(--main-txt);
+  border-radius:8px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+
+.kpi-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--main-bg2);
+  border-bottom:1px solid var(--main-border)}
+.kpi{padding:12px 20px;border-left:1px solid var(--main-border);display:flex;flex-direction:column;gap:4px;min-width:0}
+.kpi:last-child{border-left:0}
+.kpi-lbl{font-size:12px;font-weight:600;color:var(--main-txt2)}
+.kpi-val{font-size:22px;font-weight:800;color:var(--main-txt);font-variant-numeric:tabular-nums;
+  direction:ltr;text-align:right;unicode-bidi:isolate;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub{font-size:11px;color:var(--main-txt3)}
+
+.tabs{position:sticky;top:var(--stickyTop,0px);z-index:4;flex-wrap:nowrap;padding:0 20px}
+.tab{padding:14px 18px}
+.tab .tab-n{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;
+  margin-left:6px;font-size:11px;font-weight:800;background:var(--main-bg);color:var(--main-txt2)}
+.tab.on .tab-n{background:var(--blue2);color:var(--blue)}
+
+.chart-wrap{padding:16px;gap:12px}
+.chart-wrap > .card{flex-shrink:0}
+.chart-wrap .overview-stats,.chart-wrap .period-row,.chart-wrap .chart-leg{border-bottom:0}
+.chart-wrap .chart-area{border-bottom:0;border-top:1px solid var(--main-border)}
+.overview-stats{padding:0 16px}
+.ostat-val{font-size:22px}
+.ostat-lbl{font-size:12px}
+#overviewStats .ostat:last-child{display:none} /* الدرجة معروضة في شريط الأرقام */
+.explain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.explain-grid > .span-2{grid-column:1/-1}
+.score-hero{box-shadow:none}
+.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{padding:16px}
+
+/* الحالة الفارغة: الخطوات الثلاث */
+.empty-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center}
+.empty-hero h2{font-size:22px;font-weight:800;color:var(--main-txt)}
+.empty-hero p{font-size:14px;color:var(--main-txt2);line-height:1.8;max-width:520px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,200px));gap:12px;margin-top:6px}
+.step{background:var(--main-bg2);border:1px solid var(--main-border);border-radius:12px;padding:16px;text-align:right}
+.step-n{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  background:var(--blue2);color:var(--blue);font-weight:800;font-size:13px;margin-bottom:10px}
+.step-t{font-size:14px;font-weight:700;color:var(--main-txt);margin-bottom:4px}
+.step-s{font-size:12px;color:var(--main-txt2);line-height:1.6}
+
+.sbar{font-size:11px}
+
+/* شريط تمرير واضح في اللوحة الرئيسية */
+.main{scrollbar-gutter:stable}
+.main::-webkit-scrollbar{width:12px;background:var(--main-bg)}
+.main::-webkit-scrollbar-thumb{background:var(--main-txt3);border:3px solid var(--main-bg);border-radius:8px}
+
+@media(max-width:1280px){
+  .kpi-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpi:nth-child(3n){border-left:0}
+  .kpi:nth-child(-n+3){border-bottom:1px solid var(--main-border)}
+}
+@media(max-width:1100px){
+  .app{grid-template-columns:300px 1fr}
+  .top-search{margin-right:0}
+  .explain-grid{grid-template-columns:1fr}
+}
+
+/* ── الهاتف: عمود واحد، القائمة ثم التفاصيل مع زر رجوع ── */
+@media(max-width:860px){
+  html,body{overflow:auto}
+  .app{display:flex;flex-direction:column;height:auto;min-height:100%}
+  .top{padding:10px 12px;gap:8px}
+  .lt{white-space:nowrap;padding:6px 10px}
+  .top .vdiv{display:none}
+  .logo-sub{display:none}
+  .top-group{width:100%}
+  .top-group.g-brand{width:auto}
+  .top-group.g-scan{order:3}
+  .top-group.g-scan .list-tabs{flex:1;overflow-x:auto}
+  .top-search{order:4;margin:0}
+  .top-search .ticker-box{flex:1}
+  .top-search .ticker-box input{width:100%}
+  .top-group.g-brand + .mkt-chip{margin-right:auto}
+  .bal-badge{font-size:11px;padding:5px 10px}
+  .prog{order:5;width:100%}
+  .sidebar{box-shadow:none;min-height:calc(100vh - 180px)}
+  .slist{overflow:visible}
+  .main{overflow:visible;display:none}
+  body.show-detail .sidebar{display:none}
+  body.show-detail .main{display:flex}
+  .back-btn{display:inline-flex}
+  .stock-hdr{position:static;padding:10px 12px;gap:10px}
+  .tabs{top:0}
+  .sh-logo{display:none}
+  .sh-sym{font-size:20px}
+  .sh-price{font-size:22px}
+  .sh-actions{width:100%;margin:0}
+  .sh-actions button{flex:1;padding:9px 10px;font-size:13px}
+  .kpi-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpi{padding:10px 12px}
+  .kpi-val{font-size:17px}
+  .tabs{overflow-x:auto;padding:0 8px}
+  .tab{padding:12px 12px}
+  .chart-wrap,.vcp-wrap,.pivot-wrap,.anal-wrap,.rules-wrap{padding:10px}
+  .chart-area{height:260px}
+  .pivot-wrap > div[style*="grid-template-columns"]{grid-template-columns:1fr!important}
+  .tt-grid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
+  .sbar{position:sticky;bottom:0;flex-wrap:wrap;gap:8px;padding:4px 12px}
+  .sbar #sb3{display:none}
+}
 </style>
 
 <div class="app">
 
 <!-- TOPBAR -->
 <header class="top">
-  <div class="logo">
-    <div class="logo-mark">S</div>
-    <div>
-      <div class="logo-txt">SEPA Scanner</div>
-      <div class="logo-sub">Minervini</div>
+  <div class="top-group g-brand">
+    <div class="logo">
+      <div class="logo-mark">S</div>
+      <div>
+        <div class="logo-txt">SEPA Scanner</div>
+        <div class="logo-sub">Minervini</div>
+      </div>
     </div>
   </div>
   <div class="vdiv"></div>
-  <div class="list-tabs">
-    <button class="lt on" onclick="setList('sp100',this)">S&P 100</button>
-    <button class="lt" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
-    <button class="lt" onclick="setList('leaders30',this)">Leaders 30</button>
+  <div class="top-group g-scan">
+    <div class="list-tabs" role="tablist" aria-label="قائمة الأسهم">
+      <button class="lt on" onclick="setList('sp100',this)">S&P 100</button>
+      <button class="lt" onclick="setList('nasdaq50',this)">Nasdaq 50</button>
+      <button class="lt" onclick="setList('leaders30',this)">Leaders 30</button>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ ابدأ المسح</button>
+    <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
   </div>
-  <div class="vdiv"></div>
-  <button class="scan-btn" id="scanBtn" onclick="startScan()">▶ ابدأ المسح</button>
-  <button class="stop-btn" id="stopBtn" onclick="stopScan()">⏹ إيقاف</button>
   <div class="prog" id="prog">
     <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
     <div class="prog-txt" id="progTxt">جاري…</div>
   </div>
-  <div class="filter-row">
-    <button class="fc on" onclick="setFilter('all',this)">الكل</button>
-    <button class="fc" onclick="setFilter('buy',this)">BUY Zone</button>
-    <button class="fc" onclick="setFilter('near',this)">قرب Pivot</button>
-    <button class="fc" onclick="setFilter('vcp',this)">VCP</button>
+  <div class="top-group top-search">
+    <div class="ticker-box">
+      <input id="tickerIn" placeholder="ابحث عن رمز… مثل NVDA" maxlength="8" aria-label="رمز السهم"
+        onkeydown="if(event.key==='Enter')quickAnalyze()">
+      <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
+    </div>
   </div>
-  <div class="ticker-box">
-    <input id="tickerIn" placeholder="رمز…" maxlength="8"
-      onkeydown="if(event.key==='Enter')quickAnalyze()">
-    <button class="analyze-btn" onclick="quickAnalyze()">تحليل</button>
-  </div>
-  <div class="vdiv"></div>
+  <span class="mkt-chip" id="mktChip" title="حالة السوق من SPY"><span class="dot"></span><span id="mktTxt">السوق: —</span></span>
   <!-- شارة رصيد OpenRouter -->
   <span class="bal-badge" id="balBadge" data-funding="unknown">
     <span id="balAmt" aria-live="polite">جارٍ جلب الرصيد…</span>
@@ -522,19 +689,30 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 <!-- SIDEBAR -->
 <aside class="sidebar">
   <div class="sb-hdr">
-    <span class="sb-title">النتائج</span>
+    <span class="sb-title">نتائج المسح</span>
     <span class="sb-count" id="leftCount">لم يبدأ</span>
   </div>
-  <div class="sb-cols">
-    <span class="sb-col">#</span>
-    <span class="sb-col">الرمز · TT</span>
-    <span class="sb-col">سعر · تغيّر</span>
+  <div class="sb-tools">
+    <div class="filter-row" role="group" aria-label="تصفية">
+      <button class="fc on" onclick="setFilter('all',this)">الكل</button>
+      <button class="fc" onclick="setFilter('buy',this)">BUY Zone</button>
+      <button class="fc" onclick="setFilter('near',this)">قرب Pivot</button>
+      <button class="fc" onclick="setFilter('vcp',this)">VCP</button>
+    </div>
+    <label class="sort-row">ترتيب
+      <select id="sortSel" onchange="setSort(this.value)">
+        <option value="score">الأفضل أولاً (8/8 ثم الدرجة)</option>
+        <option value="dist">الأقرب إلى Pivot</option>
+        <option value="rs">أعلى قوة نسبية RS</option>
+        <option value="chg">أعلى أداء سنوي</option>
+      </select>
+    </label>
   </div>
   <div class="slist" id="slist">
     <div class="idle">
       <div class="idle-icon">📡</div>
       <div class="idle-t">ماسح SEPA</div>
-      <div class="idle-s">اضغط <strong style="color:var(--green)">ابدأ المسح</strong><br>لفحص الأسهم وترتيبها حسب<br>شروط مينرفيني الثمانية</div>
+      <div class="idle-s">اختر القائمة ثم اضغط <strong style="color:var(--green)">ابدأ المسح</strong><br>لفحص الأسهم وترتيبها حسب<br>شروط مينرفيني الثمانية</div>
     </div>
   </div>
 </aside>
@@ -544,36 +722,56 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
   <!-- Stock header -->
   <div class="stock-hdr" id="stockHdr" style="display:none">
-    <div class="sh-logo" id="shLogo">S</div>
-    <div>
-      <div class="sh-sym" id="shSym">—</div>
-      <div class="sh-name" id="shName">اختر سهماً</div>
+    <button class="back-btn" onclick="backToList()" aria-label="العودة إلى النتائج">→ النتائج</button>
+    <div class="sh-id">
+      <div class="sh-logo" id="shLogo">S</div>
+      <div>
+        <div class="sh-sym" id="shSym">—</div>
+        <div class="sh-name" id="shName">اختر سهماً</div>
+      </div>
     </div>
-    <div class="sh-price" id="shPrice">—</div>
-    <div class="sh-chg" id="shChg">—</div>
+    <div class="sh-quote">
+      <div class="sh-price" id="shPrice">—</div>
+      <div class="sh-chg" id="shChg">—</div>
+    </div>
     <div class="sh-badges" id="shBadges"></div>
-    <button class="ai-btn-hdr" onclick="openAITab()">🤖 تحليل AI</button>
-    <button class="trade-btn" onclick="quickAnalyze()">تحليل مباشر</button>
+    <div class="sh-actions">
+      <button class="ai-btn-hdr" onclick="openAITab()">🤖 تحليل AI</button>
+      <button class="trade-btn" onclick="openPlanTab()">📋 خطة التداول</button>
+    </div>
   </div>
 
   <!-- Empty state -->
-  <div id="emptyState" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--main-txt2)">
-    <div style="font-size:48px">📊</div>
-    <div style="font-size:16px;font-weight:800;color:var(--main-txt)">ماسح SEPA — مينرفيني</div>
-    <div style="font-size:12px;color:var(--main-txt2);text-align:center;line-height:1.8;max-width:360px">
-      ابدأ المسح لاكتشاف أفضل الأسهم<br>وفق شروط Trend Template الثمانية
+  <div id="emptyState" class="empty-hero">
+    <div style="font-size:44px">📊</div>
+    <h2>ماسح SEPA — مينرفيني</h2>
+    <p>ابدأ المسح لاكتشاف الأسهم المتفوقة القريبة من الاختراق، أو اكتب رمزاً في خانة البحث لتحليله مباشرة.</p>
+    <div class="steps">
+      <div class="step"><div class="step-n">1</div><div class="step-t">الماسح</div><div class="step-s">ترتيب الأسهم حسب شروط Trend Template والقرب من Pivot.</div></div>
+      <div class="step"><div class="step-n">2</div><div class="step-t">بطاقة التفسير</div><div class="step-s">الرسم، الشروط الثمانية، فحوص السوق والأرباح وVCP.</div></div>
+      <div class="step"><div class="step-n">3</div><div class="step-t">خطة التداول</div><div class="step-s">الدخول والوقف والأهداف ونسبة العائد إلى المخاطرة.</div></div>
     </div>
   </div>
 
   <!-- Detail view -->
   <div id="detailView" style="display:none;flex-direction:column">
 
+    <!-- Key numbers -->
+    <div class="kpi-strip" id="kpiStrip">
+      <div class="kpi"><span class="kpi-lbl">نقطة الاختراق Pivot</span><span class="kpi-val" id="kpiPivot">—</span></div>
+      <div class="kpi"><span class="kpi-lbl">المسافة إلى Pivot</span><span class="kpi-val" id="kpiDist">—</span></div>
+      <div class="kpi"><span class="kpi-lbl">وقف الخسارة</span><span class="kpi-val" id="kpiStop" style="color:var(--red)">—</span></div>
+      <div class="kpi"><span class="kpi-lbl">العائد : المخاطرة</span><span class="kpi-val" id="kpiRR">—</span></div>
+      <div class="kpi"><span class="kpi-lbl">القوة النسبية RS</span><span class="kpi-val" id="kpiRS">—</span></div>
+      <div class="kpi"><span class="kpi-lbl">درجة SEPA</span><span class="kpi-val" id="kpiScore">—</span></div>
+    </div>
+
     <!-- Tabs -->
-    <div class="tabs">
-      <button class="tab on"  onclick="setTab('chart',this)">نظرة عامة</button>
-      <button class="tab"     onclick="setTab('vcp',this)">VCP قاعدة</button>
-      <button class="tab"     onclick="setTab('pivot',this)">Pivot اختراق</button>
-      <button class="tab"     onclick="setTab('analysis',this)">🤖 تحليل AI</button>
+    <div class="tabs" role="tablist">
+      <button class="tab on"  onclick="setTab('chart',this)"><span class="tab-n">1</span>التفسير</button>
+      <button class="tab"     onclick="setTab('vcp',this)">قاعدة VCP</button>
+      <button class="tab"     onclick="setTab('pivot',this)"><span class="tab-n">2</span>خطة التداول</button>
+      <button class="tab"     onclick="setTab('analysis',this)">🤖 وكلاء AI</button>
       <button class="tab"     onclick="setTab('rules',this)">قواعد مينرفيني</button>
     </div>
 
@@ -581,33 +779,77 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
       <!-- ═══ TAB: CHART ═══ -->
       <div id="tab-chart" class="chart-wrap">
-        <div class="overview-stats" id="overviewStats">
-          <div class="ostat"><div class="ostat-lbl">السعر الحالي</div><div class="ostat-val" id="os-price">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">تغيّر سنوي</div><div class="ostat-val" id="os-chg">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">MA 50</div><div class="ostat-val" id="os-ma50">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">MA 150</div><div class="ostat-val" id="os-ma150">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">MA 200</div><div class="ostat-val" id="os-ma200">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">قمة 52 أسبوع</div><div class="ostat-val" id="os-hi">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">قاع 52 أسبوع</div><div class="ostat-val" id="os-lo">—</div></div>
-          <div class="ostat"><div class="ostat-lbl">SEPA Score</div><div class="ostat-val" id="os-sepa" style="color:var(--green)">—</div></div>
+        <div class="card" id="chartCard">
+          <div class="overview-stats" id="overviewStats">
+            <div class="ostat"><div class="ostat-lbl">السعر الحالي</div><div class="ostat-val" id="os-price">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">تغيّر سنوي</div><div class="ostat-val" id="os-chg">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">MA 50</div><div class="ostat-val" id="os-ma50">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">MA 150</div><div class="ostat-val" id="os-ma150">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">MA 200</div><div class="ostat-val" id="os-ma200">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">قمة 52 أسبوع</div><div class="ostat-val" id="os-hi">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">قاع 52 أسبوع</div><div class="ostat-val" id="os-lo">—</div></div>
+            <div class="ostat"><div class="ostat-lbl">SEPA Score</div><div class="ostat-val" id="os-sepa" style="color:var(--green)">—</div></div>
+          </div>
+          <div class="period-row">
+            <span style="font-size:var(--detail-text);font-weight:600;color:var(--main-txt2);margin-left:8px">الفترة:</span>
+            <button class="per-btn" onclick="setPeriod(20,this)">1M</button>
+            <button class="per-btn on" onclick="setPeriod(60,this)">3M</button>
+            <button class="per-btn" onclick="setPeriod(120,this)">6M</button>
+            <button class="per-btn" onclick="setPeriod(252,this)">1Y</button>
+          </div>
+          <div class="chart-area" id="chartMain">
+            <canvas id="mainChart"></canvas>
+          </div>
+          <div class="chart-leg">
+            <div class="leg-item"><div class="leg-line" style="background:#1a2035;height:2px"></div>السعر</div>
+            <div class="leg-item"><div class="leg-line" style="background:#2c7be5"></div>MA50</div>
+            <div class="leg-item"><div class="leg-line" style="background:#f6a609"></div>MA150</div>
+            <div class="leg-item"><div class="leg-line" style="background:#7c5cfc"></div>MA200</div>
+            <div class="leg-item"><div class="leg-line" style="background:#00c364;border-top:1.5px dashed #00c364;height:0"></div>Pivot</div>
+            <div class="leg-item"><div class="leg-line" style="background:#e63757;border-top:1px dashed #e63757;height:0"></div>Stop</div>
+          </div>
         </div>
-        <div class="period-row">
-          <span style="font-size:var(--detail-text);font-weight:600;color:var(--main-txt2);margin-left:8px">الفترة:</span>
-          <button class="per-btn" onclick="setPeriod(20,this)">1M</button>
-          <button class="per-btn on" onclick="setPeriod(60,this)">3M</button>
-          <button class="per-btn" onclick="setPeriod(120,this)">6M</button>
-          <button class="per-btn" onclick="setPeriod(252,this)">1Y</button>
-        </div>
-        <div class="chart-area" id="chartMain">
-          <canvas id="mainChart"></canvas>
-        </div>
-        <div class="chart-leg">
-          <div class="leg-item"><div class="leg-line" style="background:#1a2035;height:2px"></div>السعر</div>
-          <div class="leg-item"><div class="leg-line" style="background:#2c7be5"></div>MA50</div>
-          <div class="leg-item"><div class="leg-line" style="background:#f6a609"></div>MA150</div>
-          <div class="leg-item"><div class="leg-line" style="background:#7c5cfc"></div>MA200</div>
-          <div class="leg-item"><div class="leg-line" style="background:#00c364;border-top:1.5px dashed #00c364;height:0"></div>Pivot</div>
-          <div class="leg-item"><div class="leg-line" style="background:#e63757;border-top:1px dashed #e63757;height:0"></div>Stop</div>
+        <div class="explain-grid">
+          <!-- Score hero -->
+          <div class="score-hero">
+            <div class="score-ring">
+              <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#e2e6ed" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" id="scoreArc" stroke="#00c364" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
+              <div class="sc-num" id="scNum">—</div>
+              <div class="sc-lbl">SEPA</div>
+            </div>
+            <div class="score-info">
+              <div class="score-action" id="scAction">—</div>
+              <div class="score-prob" id="scProb">—%</div>
+              <div class="score-prob-lbl">جاهزية الاختراق</div>
+            </div>
+          </div>
+
+          <!-- IBD Ratings -->
+          <div class="card">
+            <div class="card-hdr"><span class="card-title">⭐ التقييمات <small style="text-transform:none;font-weight:500;letter-spacing:0">— حساب بديل، ليس تصنيف IBD الرسمي</small></span></div>
+            <div class="card-body" id="ratList"></div>
+          </div>
+
+          <!-- TT -->
+          <div class="card span-2">
+            <div class="card-hdr">
+              <span class="card-title">📐 Trend Template — الشروط الثمانية</span>
+              <span id="ttCount" style="font-size:13px;font-weight:900;color:var(--green)">—/8</span>
+            </div>
+            <div class="card-body"><div class="tt-grid" id="ttList"></div></div>
+          </div>
+
+          <!-- SEPA extra checks -->
+          <div class="card span-2">
+            <div class="card-hdr">
+              <span class="card-title">🔬 فحوص SEPA — السوق، VCP، الأرباح</span>
+              <span id="sepaCount" style="font-size:13px;font-weight:900;color:var(--green)">—</span>
+            </div>
+            <div class="card-body">
+              <div class="tt-grid" id="sepaList"></div>
+              <div id="vcpNote" style="margin-top:10px;font-size:var(--detail-text);color:var(--main-txt2);line-height:1.7"></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -800,48 +1042,6 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
           </div>
         </div>
 
-        <!-- Score hero -->
-        <div class="score-hero">
-          <div class="score-ring">
-            <svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#e2e6ed" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" id="scoreArc" stroke="#00c364" stroke-width="8" stroke-linecap="round" stroke-dasharray="226.2" stroke-dashoffset="226.2"/></svg>
-            <div class="sc-num" id="scNum">—</div>
-            <div class="sc-lbl">SEPA</div>
-          </div>
-          <div class="score-info">
-            <div class="score-action" id="scAction">—</div>
-            <div class="score-prob" id="scProb">—%</div>
-            <div class="score-prob-lbl">جاهزية الاختراق</div>
-          </div>
-        </div>
-
-        <!-- TT -->
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">📐 Trend Template — الشروط الثمانية</span>
-            <span id="ttCount" style="font-size:13px;font-weight:900;color:var(--green)">—/8</span>
-          </div>
-          <div class="card-body"><div class="tt-grid" id="ttList"></div></div>
-        </div>
-
-        <!-- IBD Ratings -->
-        <div class="card">
-          <div class="card-hdr"><span class="card-title">⭐ IBD Ratings</span></div>
-          <div class="card-body" id="ratList"></div>
-        </div>
-
-        <!-- SEPA extra checks -->
-        <div class="card">
-          <div class="card-hdr">
-            <span class="card-title">🔬 فحوص SEPA — السوق، VCP، الأرباح</span>
-            <span id="sepaCount" style="font-size:13px;font-weight:900;color:var(--green)">—</span>
-          </div>
-          <div class="card-body">
-            <div class="tt-grid" id="sepaList"></div>
-            <div id="vcpNote" style="margin-top:10px;font-size:var(--detail-text);color:var(--main-txt2);line-height:1.7"></div>
-          </div>
-        </div>
-
-
       </div>
 
       <!-- ═══ TAB: RULES ═══ -->
@@ -854,10 +1054,11 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
 
 <!-- STATUS BAR -->
 <div class="sbar">
-  <div style="display:flex;align-items:center"><div class="sbar-dot" style="background:var(--green)"></div>السوق: Confirmed Uptrend</div>
+  <div style="display:flex;align-items:center"><div class="sbar-dot" id="sbMktDot" style="background:var(--main-txt3)"></div><span id="sbMkt">السوق: —</span></div>
   <div id="sb1">مسح: —</div>
   <div id="sb2">مؤهل: —</div>
   <div style="margin-right:auto" id="sb3">📡 yfinance — بيانات حية</div>
+  <div id="sbDate">بيانات حتى: —</div>
   <div id="sb4">—</div>
 </div>
 
@@ -907,6 +1108,7 @@ const LISTS={
     'NOW','VEEV','ISRG','AMGN','LRCX','KLAC','SNPS','MU','MRVL','FTNT','BKNG'],
 };
 
+let activeSort='score';
 let activeList='sp100', activeFilter='all', currentTab='chart', chartPeriod=60;
 let scanResults=[], scanAbort=false, scanRunning=false;
 let currentData=null, chartInst=null, selectedSym=null;
@@ -974,6 +1176,7 @@ async function startScan(){
       document.getElementById('sb2').textContent='مؤهل 8/8: '+scanResults.filter(d=>d.qualified).length;
       document.getElementById('sb4').textContent=new Date().toLocaleTimeString('ar');
       renderList();
+      if(scanResults[0])setMarket(scanResults[0].market,scanResults[0].lastDate);
       done(); return;
     }catch(e){
       clearInterval(timer);
@@ -1063,6 +1266,9 @@ function apiToUI(d){
     sepaScore:d.sepa_score||0,prob:d.prob||50,timing:d.timing||'—',
     action:d.action||'راقب',rr:d.rr||2,change1y:d.change_1y||0,
     ma200Rising:!!d.ma200_rising,
+    // المسافة = (Pivot - السعر)/Pivot × 100 — من الخادم إن توفرت
+    pivotDist:Number.isFinite(d.pivot_dist)?d.pivot_dist:(d.pivot?(d.pivot-cur)/d.pivot*100:null),
+    rsMethod:d.rs_method||'',lastDate:d.last_date||'',
   };
 }
 
@@ -1070,10 +1276,33 @@ function apiToUI(d){
 // RENDER LIST
 // ═══════════════════════════════════
 function filterR(r){
-  if(activeFilter==='buy')return r.filter(d=>String(d.action).startsWith('BUY'));
-  if(activeFilter==='near')return r.filter(d=>d.nearPivot);
-  if(activeFilter==='vcp')return r.filter(d=>d.vcpValid);
+  if(activeFilter==='buy')r=r.filter(d=>String(d.action).startsWith('BUY'));
+  if(activeFilter==='near')r=r.filter(d=>d.nearPivot);
+  if(activeFilter==='vcp')r=r.filter(d=>d.vcpValid);
+  return sortR(r);
+}
+// الترتيب الافتراضي يبقى ترتيب الخادم (8/8 أولاً ثم الدرجة)
+function sortR(r){
+  r=r.slice();
+  const num=v=>Number.isFinite(v)?v:Infinity;
+  if(activeSort==='dist')r.sort((a,b)=>num(Math.abs(a.pivotDist))-num(Math.abs(b.pivotDist)));
+  if(activeSort==='rs')r.sort((a,b)=>(b.rsRating||0)-(a.rsRating||0));
+  if(activeSort==='chg')r.sort((a,b)=>(b.change1y||0)-(a.change1y||0));
   return r;
+}
+function setSort(v){activeSort=v;renderList();}
+
+// لون حالة القرار — من ألوان المنصة نفسها
+function statusStyle(action){
+  const a=String(action||'');
+  if(a.startsWith('BUY'))return {c:'#63e4a6',bg:'rgba(0,195,100,.15)',main:'var(--green)'};
+  if(a.startsWith('ممتد'))return {c:'#f6a609',bg:'rgba(246,166,9,.15)',main:'var(--amber)'};
+  if(a.startsWith('تجنب'))return {c:'#ff93a7',bg:'rgba(230,55,87,.12)',main:'var(--red)'};
+  return {c:'#8899bb',bg:'rgba(44,123,229,.15)',main:'var(--blue)'};
+}
+function distText(v){
+  if(!Number.isFinite(v))return 'غير متاح';
+  return v<=0?'فوق بـ '+Math.abs(v).toFixed(1)+'%':v.toFixed(1)+'%';
 }
 
 function renderList(){
@@ -1086,30 +1315,43 @@ function renderList(){
   el.innerHTML=list.map((d,i)=>{
     const sc=d.sepaScore;
     const scoreColor=sc>=80?'#00c364':sc>=65?'#2c7be5':'#f6a609';
-    const scoreBg=sc>=80?'rgba(0,195,100,.15)':sc>=65?'rgba(44,123,229,.15)':'rgba(246,166,9,.15)';
     const dots=Array.from({length:8},(_,j)=>`<div class="tt-dot${j<d.ttPass?' on':''}"></div>`).join('');
-    const chgPos=d.change1y>=0;
-    const chgTxt=(chgPos?'▲ +':'▼ ')+d.change1y.toFixed(1)+'%';
-    const chgColor=chgPos?'#63e4a6':'#ff93a7';
-    const chgBg=chgPos?'rgba(0,195,100,.12)':'rgba(230,55,87,.1)';
+    const st=statusStyle(d.action);
+    const dist=d.pivotDist;
+    const distColor=!Number.isFinite(dist)?'var(--sidebar-txt2)':dist<=0?'#f6a609':dist<=3?'#63e4a6':'var(--sidebar-txt)';
     const sel=selectedSym===d.sym?' sel':'';
-    return `<div class="srow${sel}" onclick="selectStock('${d.sym}')">
+    return `<div class="srow${sel}" role="button" tabindex="0" data-sym="${d.sym}"
+        onclick="selectStock('${d.sym}')" onkeydown="rowKey(event,'${d.sym}')">
       <span class="srow-rank">${i+1}</span>
       <div class="srow-info">
-        <div class="srow-sym">${d.sym}</div>
-        <div class="srow-dots">
-          <div style="display:flex;gap:2px">${dots}</div>
-          <span class="tt-pass">${d.ttPass}/8</span>
-          ${d.isNR7?'<span style="color:#58e5a3;font-size:12px;font-weight:800">NR7</span>':''}
-          ${d.volDryup?'<span style="color:#67d9ec;font-size:12px;font-weight:800">جفاف</span>':''}
+        <div class="srow-top">
+          <span class="srow-sym">${d.sym}</span>
+          <span class="srow-status" style="color:${st.c};background:${st.bg}">${d.action}</span>
+          <span class="srow-price">$${d.cur.toFixed(2)}</span>
         </div>
-      </div>
-      <div class="srow-right">
-        <div class="srow-price">$${d.cur.toFixed(1)}</div>
-        <div class="srow-chg" style="background:${chgBg};color:${chgColor}">${chgTxt}</div>
+        <div class="srow-meta">
+          <span>Pivot <b style="color:${distColor}">${distText(dist)}</b></span>
+          <span>RS <b>${d.rsRating}</b></span>
+          <span class="srow-dots" style="margin:0"><span style="display:flex;gap:2px">${dots}</span><span class="tt-pass">${d.ttPass}/8</span></span>
+          ${d.isNR7?'<span style="color:#58e5a3;font-weight:800">NR7</span>':''}
+          ${d.volDryup?'<span style="color:#67d9ec;font-weight:800">جفاف</span>':''}
+        </div>
+        <div class="srow-score" title="درجة SEPA — ترتيب وليست احتمال نجاح">
+          <div class="srow-score-track"><div class="srow-score-fill" style="width:${sc}%;background:${scoreColor}"></div></div>
+          <span class="srow-score-num" style="color:${scoreColor}">${sc}/100</span>
+        </div>
       </div>
     </div>`;
   }).join('');
+}
+function rowKey(e,sym){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();selectStock(sym);return;}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();
+    const row=e.currentTarget;
+    const next=e.key==='ArrowDown'?row.nextElementSibling:row.previousElementSibling;
+    if(next&&next.dataset.sym){next.focus();selectStock(next.dataset.sym);}
+  }
 }
 
 // ═══════════════════════════════════
@@ -1117,10 +1359,7 @@ function renderList(){
 // ═══════════════════════════════════
 async function selectStock(sym){
   selectedSym=sym;
-  document.querySelectorAll('.srow').forEach(r=>{
-    const s=r.querySelector('.srow-sym');
-    r.classList.toggle('sel',s&&s.textContent===sym);
-  });
+  document.querySelectorAll('.srow').forEach(r=>r.classList.toggle('sel',r.dataset.sym===sym));
   let d=scanResults.find(r=>r.sym===sym);
   if(!d){
     document.getElementById('prog').style.display='flex';
@@ -1190,16 +1429,48 @@ function showDetail(d){
     updateForecastQuestion();
   }
 
+  // الأرقام الأساسية
+  const money=v=>Number.isFinite(v)&&v>0?'$'+v.toFixed(2):'غير متاح';
+  document.getElementById('kpiPivot').textContent=money(d.pivot);
+  const kd=document.getElementById('kpiDist');
+  kd.textContent=distText(d.pivotDist);
+  kd.style.color=!Number.isFinite(d.pivotDist)?'var(--main-txt3)':d.pivotDist<=0?'var(--amber)':d.pivotDist<=3?'var(--green)':'var(--main-txt)';
+  document.getElementById('kpiStop').textContent=money(d.stop);
+  document.getElementById('kpiRR').textContent=d.rr?'1 : '+d.rr:'غير متاح';
+  const rsEl=document.getElementById('kpiRS');
+  rsEl.textContent=d.rsRating??'—';
+  rsEl.style.color=d.rsRating>=90?'var(--green)':d.rsRating>=70?'var(--blue)':'var(--red)';
+  const scEl=document.getElementById('kpiScore');
+  scEl.textContent=sc+'/100'; scEl.style.color=scoreColor;
+
+  if(d.lastDate)document.getElementById('sbDate').textContent='بيانات حتى: '+d.lastDate;
+  document.body.classList.add('show-detail');
+  syncSticky();
   // Render current tab
   renderCurrentTab(d);
   dv.closest('.main').scrollTop=0;
+  if(window.matchMedia('(max-width:860px)').matches)window.scrollTo(0,0);
+}
+
+// ارتفاعات الأشرطة الثابتة (رأس السهم ثم التبويبات)
+function syncSticky(){
+  // على الهاتف رأس السهم غير ثابت، فتلتصق التبويبات بأعلى الشاشة
+  const mobile=window.matchMedia('(max-width:860px)').matches;
+  const hdr=document.getElementById('stockHdr');
+  document.querySelector('.main').style.setProperty('--stickyTop',(mobile?0:(hdr.offsetHeight||0))+'px');
+}
+window.addEventListener('resize',()=>{if(currentData)syncSticky();});
+
+function backToList(){
+  document.body.classList.remove('show-detail');
+  const row=document.querySelector('.srow.sel');
+  if(row)row.scrollIntoView({block:'center'});
 }
 
 function renderCurrentTab(d){
-  if(currentTab==='chart')   buildChart(d);
+  if(currentTab==='chart')  {buildChart(d);buildAnalysis(d);}
   if(currentTab==='vcp')     buildVCP(d);
   if(currentTab==='pivot')   buildPivot(d);
-  if(currentTab==='analysis')buildAnalysis(d);
 }
 
 // ═══════════════════════════════════
@@ -1374,7 +1645,7 @@ function buildPivot(d){
   const stop=d.stop||(pivot*.92); // 8% تحت Pivot (سعر الدخول)
   const t1=d.t1||pivot*1.2;
   const t2=d.t2||pivot*1.25;
-  const dist=((pivot-d.cur)/d.cur*100);
+  const dist=Number.isFinite(d.pivotDist)?d.pivotDist:((pivot-d.cur)/pivot*100);
   const distTxt=dist<=0?'✅ فوق Pivot!':('+'+dist.toFixed(1)+'% للاختراق');
   document.getElementById('pvt-dist').textContent=distTxt;
   document.getElementById('pvt-dist').style.color=dist<=0?'var(--green)':'var(--blue)';
@@ -1586,7 +1857,28 @@ function setTab(id,btn){
     else{el.style.display='none';}
   });
   if(currentData) renderCurrentTab(currentData);
-  document.querySelector('.main').scrollTop=0;
+  const main=document.querySelector('.main');
+  // ارجع إلى أعلى المحتوى دون إخفاء الرأس
+  if(window.matchMedia('(max-width:860px)').matches){
+    const y=document.getElementById('detailView').getBoundingClientRect().top+window.scrollY;
+    if(window.scrollY>y)window.scrollTo(0,y);
+  } else main.scrollTop=0;
+}
+// حالة السوق الحقيقية (SPY) بدل نص ثابت
+function setMarket(m,lastDate){
+  const chip=document.getElementById('mktChip');
+  const ok=m&&typeof m.market_ok==='boolean'?m.market_ok:null;
+  const label=(m&&m.market_label)||'غير معروف';
+  chip.dataset.ok=ok===null?'':String(ok);
+  document.getElementById('mktTxt').textContent='السوق: '+label;
+  document.getElementById('sbMkt').textContent='السوق: '+label;
+  document.getElementById('sbMktDot').style.background=ok===null?'var(--main-txt3)':ok?'var(--green)':'var(--red)';
+  if(lastDate)document.getElementById('sbDate').textContent='بيانات حتى: '+lastDate;
+}
+fetch('/api/market').then(r=>r.ok?r.json():null).then(m=>{if(m)setMarket(m);}).catch(()=>{});
+
+function openPlanTab(){
+  setTab('pivot',document.querySelector('.tab[onclick*="pivot"]'));
 }
 function showD(title,body){
   document.getElementById('fdT').textContent=title;
