@@ -736,7 +736,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
     </div>
     <div class="sh-badges" id="shBadges"></div>
     <div class="sh-actions">
-      <button class="ai-btn-hdr" onclick="openAITab()">🤖 تحليل AI</button>
+      <button class="ai-btn-hdr" onclick="openAITab()">🔮 توقع الاختراق</button>
       <button class="trade-btn" onclick="openPlanTab()">📋 خطة التداول</button>
     </div>
   </div>
@@ -771,7 +771,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
       <button class="tab on"  onclick="setTab('chart',this)"><span class="tab-n">1</span>التفسير</button>
       <button class="tab"     onclick="setTab('vcp',this)">قاعدة VCP</button>
       <button class="tab"     onclick="setTab('pivot',this)"><span class="tab-n">2</span>خطة التداول</button>
-      <button class="tab"     onclick="setTab('analysis',this)">🤖 وكلاء AI</button>
+      <button class="tab"     onclick="setTab('analysis',this)">🔮 توقع توقيت الاختراق</button>
       <button class="tab"     onclick="setTab('rules',this)">قواعد مينرفيني</button>
     </div>
 
@@ -969,6 +969,8 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
             <div class="card-body">
               <div style="font-size:var(--detail-value);font-weight:800;color:var(--blue);margin-bottom:8px" id="pivTiming">—</div>
               <div class="pill-row" id="pivTimingPills"></div>
+              <div style="margin-top:10px;font-size:12px;color:var(--main-txt2);line-height:1.6">تقدير تقريبي من المحرك. للتوقع الاحتمالي بالوكلاء:</div>
+              <button type="button" class="ai-run-btn" style="margin-top:6px" onclick="openAITab()">🔮 افتح نافذة التنبؤ</button>
             </div>
           </div>
         </div>
@@ -1006,7 +1008,7 @@ html,body{height:100%;background:var(--main-bg);color:var(--main-txt);
         <!-- AI Multi-Agent Analysis -->
         <div class="card" id="aiCard">
           <div class="card-hdr">
-            <span class="card-title">🤖 تحليل الذكاء الاصطناعي</span>
+            <span class="card-title">🔮 نافذة التنبؤ — متى يحدث الاختراق؟</span>
           </div>
           <div class="card-body">
             <form id="forecastForm" onsubmit="runAIAnalysis(event)" class="forecast-form">
