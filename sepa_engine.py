@@ -546,3 +546,226 @@ def analyze(sym, bars, *, bench_closes=None, rs_universe=None, fundamentals=None
         'change_1y': round(pct(cur, closes[max(0, n - 252)]), 1),
         'ma200_rising': ma200_rising,
     }
+
+
+# ═══════════════════════════════════════════════════════════
+# بيئة السوق والتعرّض التدريجي (البوابة الخامسة)
+# ═══════════════════════════════════════════════════════════
+# فكرة مينيرفيني: «لا تتجرأ وأنت تخسر». السوق يُقاس بما يحدث للصفقات نفسها:
+#   هل تواصل الاختراقات الصعود؟ هل يكثر البيع المؤسسي (أيام التوزيع)؟
+#   هل تتسع القيادة (أسهم كثيرة في المرحلة الثانية قرب قممها)؟
+# والنتيجة نسبة تعرّض مقترحة 0/25/50/100%، ترتفع درجة واحدة كل أسبوع على الأكثر،
+# وتنخفض فوراً حين تسوء الظروف.
+
+EXPOSURE_STEPS = (0, 25, 50, 100)
+ENV_WINDOW = 25           # نافذة أيام التوزيع وفحص الاختراقات (نحو 5 أسابيع)
+STEP_UP_GAP = 5           # أقل عدد جلسات بين رفعين متتاليين للتعرّض
+
+
+def distribution_days(bars, end=None, window=ENV_WINDOW, drop=0.2, expire_gain=5.0):
+    """
+    يوم توزيع = هبوط الإغلاق ≥ 0.2% بحجم أعلى من اليوم السابق.
+    يسقط اليوم من العدّ إذا صعد المؤشر بعده 5% فوق إغلاقه (قاعدة IBD المعروفة).
+    end: فهرس آخر جلسة تُحتسب (افتراضياً آخر جلسة).
+    """
+    n = len(bars) if end is None else end + 1
+    if n < window + 2:
+        return {'count': None, 'days': []}
+    days = []
+    for t in range(n - window, n):
+        c, pc = bars[t]['c'], bars[t - 1]['c']
+        if pc and (c / pc - 1) * 100 <= -drop and bars[t]['v'] > bars[t - 1]['v'] > 0:
+            later = max((bars[k]['c'] for k in range(t + 1, n)), default=c)
+            if (later / c - 1) * 100 < expire_gain:
+                days.append(bars[t]['t'])
+    return {'count': len(days), 'days': days}
+
+
+def _prep_stock(bars, need):
+    """مصفوفات جاهزة لسهم واحد. قمم وقيعان 52 أسبوعاً السابقة تُحسب لآخر need+5 جلسة فقط."""
+    c = [b['c'] for b in bars]
+    h = [b['h'] for b in bars]
+    l = [b['l'] for b in bars]
+    v = [b['v'] for b in bars]
+    n = len(c)
+    hi_prev, lo_prev = {}, {}
+    for k in range(max(252, n - need - 5), n):
+        hi_prev[k] = max(h[k - 251:k])
+        lo_prev[k] = min(l[k - 251:k])
+    return {'c': c, 'h': h, 'l': l, 'v': v, 'hi_prev': hi_prev, 'lo_prev': lo_prev,
+            'm50': sma(c, 50), 'm150': sma(c, 150), 'm200': sma(c, 200), 'n': n}
+
+
+def _stage2_at(s, t):
+    """قالب الاتجاه المختصر عند الجلسة t: السعر > MA50 > MA150 > MA200، وMA200 صاعد، وضمن 25% من القمة."""
+    m50, m150, m200 = s['m50'][t], s['m150'][t], s['m200'][t]
+    if None in (m50, m150, m200) or t < 21 or s['m200'][t - 21] is None:
+        return None
+    hi = max(s['hi_prev'][t], s['h'][t]) if t in s['hi_prev'] else max(s['h'][max(0, t - 251):t + 1])
+    c = s['c'][t]
+    return c > m50 > m150 > m200 and m200 > s['m200'][t - 21] and c >= hi * 0.75
+
+
+def _breakouts_at(s, end, window=ENV_WINDOW, min_follow=5, base_len=50, vol_mult=1.4):
+    """
+    اختراقات السهم خلال النافذة التي سبقت end بخمس جلسات على الأقل (حتى نرى ما بعدها).
+    اختراق = إغلاق فوق أعلى قمة لـ 50 جلسة سابقة، بحجم ≥ 1.4 × متوسط 50 جلسة،
+    والسهم في اتجاه صاعد (السعر > MA50 > MA200).
+    النتيجة: worked (صعد 5% فوق إغلاق الاختراق دون أن يعود للقاعدة)،
+             failed (أغلق تحت نقطة الاختراق بـ 3%)، أو stalled.
+    نأخذ آخر اختراق فقط لكل سهم.
+    """
+    c, h, v, m50, m200 = s['c'], s['h'], s['v'], s['m50'], s['m200']
+    last = None
+    for t in range(max(base_len + 1, end - window + 1), end - min_follow + 1):
+        if m50[t] is None or m200[t] is None:
+            continue
+        pivot = max(h[t - base_len:t])
+        avg_v = sum(v[t - base_len:t]) / base_len
+        if c[t] > pivot and c[t - 1] <= pivot and avg_v and v[t] >= vol_mult * avg_v and c[t] > m50[t] > m200[t]:
+            last = (t, pivot)
+    if last is None:
+        return None
+    t, pivot = last
+    after = c[t + 1:end + 1]
+    if min(after) < pivot * 0.97:
+        return 'failed'
+    if max(after) >= c[t] * 1.05:
+        return 'worked'
+    return 'stalled'
+
+
+def _new_hi_lo_at(s, t, recent=5):
+    """هل سجّل السهم قمة أو قاعاً لـ 52 أسبوعاً في آخر 5 جلسات حتى t؟"""
+    ks = range(t - recent + 1, t + 1)
+    if any(k not in s['hi_prev'] for k in ks):
+        return None, None
+    hi_new = any(s['h'][k] >= s['hi_prev'][k] for k in ks)
+    lo_new = any(s['l'][k] <= s['lo_prev'][k] for k in ks)
+    return hi_new, lo_new
+
+
+def _score_env(trend_ok, above200, dist, bo, breadth_pct, nh, nl):
+    """نقاط كل مقياس من 0 إلى 2، ثم مستوى التعرّض الخام من المجموع (0–8)."""
+    pts = {}
+    pts['trend'] = 2 if trend_ok else (1 if above200 else 0)
+    pts['dist'] = None if dist is None else (2 if dist <= 3 else 1 if dist <= 5 else 0)
+    tot = bo['total']
+    if tot < 3:
+        pts['breakouts'] = 0          # قلة الاختراقات نفسها علامة على شريط بارد
+    else:
+        r = bo['worked'] / tot * 100
+        pts['breakouts'] = 2 if r >= 40 else 1 if r >= 25 else 0
+        if tot < 6:
+            pts['breakouts'] = min(pts['breakouts'], 1)   # عيّنة صغيرة: لا نثق بها كثيراً
+    if breadth_pct is None:
+        pts['breadth'] = None
+    else:
+        b = 2 if breadth_pct >= 35 else 1 if breadth_pct >= 20 else 0
+        if nl > nh:
+            b = max(0, b - 1)
+        pts['breadth'] = b
+    known = [p for p in pts.values() if p is not None]
+    total = sum(known) * (8 / (2 * len(known))) if known else 0   # تطبيع إن غاب مقياس
+    level = 100 if total >= 7 else 50 if total >= 5 else 25 if total >= 3 else 0
+    # سقوف صارمة: مؤشر تحت MA200، أو توزيع كثيف = لا أكثر من 25%
+    if not above200 or (dist is not None and dist >= 6):
+        level = min(level, 25)
+    return pts, round(total, 1), level
+
+
+def _env_snapshot(index_bars, stocks, offset):
+    """كل المقاييس عند جلسة معيّنة (offset جلسات قبل الأخيرة)."""
+    spy = index_bars.get('SPY') or next(iter(index_bars.values()))
+    end_spy = len(spy) - 1 - offset
+    spy_closes = [b['c'] for b in spy[:end_spy + 1]]
+    mk = market_state(spy_closes)
+    m200 = sma(spy_closes, 200)
+    above200 = bool(m200[-1] and spy_closes[-1] > m200[-1])
+
+    dist_by = {}
+    for name, bars in index_bars.items():
+        d = distribution_days(bars, end=len(bars) - 1 - offset)
+        if d['count'] is not None:
+            dist_by[name] = d
+    dist = max((d['count'] for d in dist_by.values()), default=None)
+
+    bo = {'worked': 0, 'failed': 0, 'stalled': 0, 'total': 0}
+    s2 = valid = nh = nl = 0
+    for s in stocks:
+        t = s['n'] - 1 - offset
+        r = _breakouts_at(s, t)
+        if r:
+            bo[r] += 1; bo['total'] += 1
+        st = _stage2_at(s, t)
+        if st is not None:
+            valid += 1; s2 += st
+        hi_new, lo_new = _new_hi_lo_at(s, t)
+        nh += bool(hi_new); nl += bool(lo_new)
+    breadth_pct = round(s2 / valid * 100, 1) if valid >= 20 else None
+    pts, total, level = _score_env(mk.get('market_ok'), above200, dist, bo, breadth_pct, nh, nl)
+    return {
+        'date': spy[end_spy]['t'], 'market': mk, 'above200': above200,
+        'dist': dist, 'dist_by': dist_by, 'breakouts': bo,
+        'breakout_success': round(bo['worked'] / bo['total'] * 100) if bo['total'] else None,
+        'breadth_pct': breadth_pct, 'stage2': s2, 'universe': valid,
+        'new_highs': nh, 'new_lows': nl,
+        'points': pts, 'score': total, 'level': level,
+    }
+
+
+def market_environment(index_bars, universe_bars, history=ENV_WINDOW):
+    """
+    index_bars: {'SPY': bars, 'QQQ': bars}  (بيانات يومية لسنتين)
+    universe_bars: {sym: bars} — كون الأسهم نفسه المستعمل لحساب RS.
+    يُرجع لقطة اليوم + سجل الجلسات الأخيرة + التعرّض المقترح بعد قاعدة التدرّج.
+    """
+    if not index_bars or not any(index_bars.values()):
+        return None
+    spy = index_bars.get('SPY') or next(iter(index_bars.values()))
+    last_date = spy[-1]['t']
+    # نأخذ فقط الأسهم المتزامنة مع المؤشر وببيانات كافية
+    stocks = [_prep_stock(b, history) for b in universe_bars.values()
+              if b and len(b) >= 260 and b[-1]['t'] == last_date]
+    history = max(1, min(history, len(spy) - 260))
+
+    hist = []
+    level, last_up = None, -STEP_UP_GAP
+    for i, off in enumerate(range(history - 1, -1, -1)):
+        snap = _env_snapshot(index_bars, stocks, off)
+        raw = snap['level']
+        if level is None:
+            level = raw
+        elif raw < level:
+            level = raw                                   # التخفيض فوري
+        elif raw > level and i - last_up >= STEP_UP_GAP:
+            level = EXPOSURE_STEPS[EXPOSURE_STEPS.index(level) + 1]   # الرفع درجة واحدة فقط
+            last_up = i
+        hist.append({'date': snap['date'], 'raw': raw, 'level': level, 'score': snap['score']})
+        today = snap
+
+    if level < today['level']:
+        regime = 'building'      # الظروف تتحسن، والتعرّض يُبنى تدريجياً
+    elif level == 0:
+        regime = 'cash'
+    elif level == 25:
+        regime = 'defensive'
+    elif level == 50:
+        regime = 'selective'
+    else:
+        regime = 'aggressive'
+
+    return {
+        'as_of': last_date,
+        'exposure': level, 'raw_exposure': today['level'], 'regime': regime,
+        'score': today['score'], 'points': today['points'],
+        'trend': {'market_ok': today['market']['market_ok'], 'above200': today['above200'],
+                  'spy_vs_ma200': today['market'].get('spy_vs_ma200')},
+        'distribution': {'count': today['dist'],
+                         'by_index': {k: v['count'] for k, v in today['dist_by'].items()},
+                         'days': sorted({d for v in today['dist_by'].values() for d in v['days']})},
+        'breakouts': dict(today['breakouts'], success_pct=today['breakout_success']),
+        'breadth': {'pct': today['breadth_pct'], 'stage2': today['stage2'], 'universe': today['universe'],
+                    'new_highs': today['new_highs'], 'new_lows': today['new_lows']},
+        'history': hist,
+    }

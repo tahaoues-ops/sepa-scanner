@@ -188,3 +188,22 @@ def fundamentals(sym):
             print(f'تعذّر جلب الأرباح لـ {sym}: {e}')
             return E.evaluate_fundamentals(None)
     return _cached(('fund', sym), 12 * 3600, load)
+
+
+ENV_INDEXES = ('SPY', 'QQQ')
+
+
+def market_env():
+    """
+    بيئة السوق والتعرّض التدريجي: أيام التوزيع على SPY وQQQ،
+    ونجاح الاختراقات واتساع القيادة داخل كون RS نفسه (نحو 250 سهماً).
+    تُحسب مرة كل 30 دقيقة، وتعيد استعمال بيانات كون RS المخزّنة.
+    """
+    def load():
+        idx = {s: history(s, '2y') for s in ENV_INDEXES}
+        idx = {k: v for k, v in idx.items() if v}
+        if 'SPY' not in idx:
+            return None
+        uni = history_many(RS_UNIVERSE, '2y')
+        return E.market_environment(idx, uni)
+    return _cached(('market_env',), 1800, load)
