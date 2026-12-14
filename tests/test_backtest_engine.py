@@ -108,3 +108,52 @@ def test_training_labels_resolve_before_test_starts():
         n_purged = sum(1 for e in evs if f['train'][0] <= e['date'] < f['train'][1] and e['label_end'] < f['train'][1])
         assert f['n_train'] == n_purged
         assert f['test'][1] <= last
+
+
+def _trail_bars(path, start=100.0):
+    """220 جلسة هادئة ثم مسار الأسعار المعطى (افتتاح = إغلاق سابق)."""
+    cs = [start] * 220 + list(path)
+    bars = []
+    for i, c in enumerate(cs):
+        o = cs[i - 1] if i else c
+        bars.append({'t': f'2024-{1 + i // 28 % 12:02d}-{1 + i % 28:02d}', 'o': o, 'h': max(o, c) * 1.001,
+                     'l': min(o, c) * 0.999, 'c': c, 'v': 1e6})
+    return bars
+
+
+def test_trail_pct_lets_winner_run_past_fixed_target():
+    path = [100 + 2 * k for k in range(1, 41)] + [180 - 3 * k for k in range(1, 20)]
+    bars = _trail_bars(path)
+    ev = {'idx': 219, 'entry': 100.0, 'pivot': 100.0}
+    fixed = B.simulate(bars, ev, B.RULES['fixed'], 5, 10, 20)
+    tr = B.simulate_trail(bars, ev, B.RULES['trail_pct'], 5, 10, 120, 10)
+    assert round(fixed['ret']) == 10
+    assert tr['ret'] > 50          # خرج بعد تراجع 10% من القمة 180
+    assert not tr['open_end']
+
+
+def test_trail_initial_stop_and_gap():
+    bars = _trail_bars([99, 98, 90])
+    bars[-1]['o'] = 92             # فجوة تحت الوقف الأولي 95: البيع بالافتتاح
+    ev = {'idx': 219, 'entry': 100.0, 'pivot': 100.0}
+    tr = B.simulate_trail(bars, ev, B.RULES['be_trail'], 5, 10, 120, 10)
+    assert tr['ret'] == -8.0 and tr['days'] == 3
+
+
+def test_breakeven_then_trail():
+    path = [103, 106, 104, 101, 99.5]   # بلغ +6% ثم عاد تحت سعر الدخول
+    bars = _trail_bars(path)
+    ev = {'idx': 219, 'entry': 100.0, 'pivot': 100.0}
+    tr = B.simulate_trail(bars, ev, B.RULES['be_trail'], 5, 10, 120, 10)
+    assert tr['ret'] == 0.0 and tr['days'] == 5
+
+
+def test_ma50_exit_and_open_end():
+    path = [101, 102, 103, 95]          # إغلاق تحت متوسط 50 (نحو 100)
+    bars = _trail_bars(path)
+    ev = {'idx': 219, 'entry': 100.0, 'pivot': 100.0}
+    tr = B.simulate_trail(bars, ev, B.RULES['trail_ma50'], 10, 10, 120, 10)
+    assert tr['ret'] == -5.0 and tr['days'] == 4
+    bars2 = _trail_bars([101, 102, 103])
+    tr2 = B.simulate_trail(bars2, ev, B.RULES['trail_pct'], 5, 10, 120, 10)
+    assert tr2['open_end'] and tr2['ret'] == 3.0
