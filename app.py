@@ -241,6 +241,7 @@ def _bt_cfg(args):
         'years': int(f('years', 3, 10, 5)),
         'target': f('target', 3, 50, 10), 'stop': f('stop', 2, 10, 5),
         'horizon': int(f('horizon', 5, 60, 20)), 'cost': f('cost', 0, 2, 0.2),
+        'trail_pct': f('trail_pct', 5, 25, 10),
     }
 
 
@@ -265,7 +266,7 @@ def api_backtest_start():
             tickers = list(dict.fromkeys(LISTS[cfg['list']]))
             data = D.history_many(tickers, f"{cfg['years']}y")
             job.update(status='computing', progress=0.3)
-            res = B.run_backtest(data, {k: cfg[k] for k in ('target', 'stop', 'horizon', 'cost')},
+            res = B.run_backtest(data, {k: cfg[k] for k in ('target', 'stop', 'horizon', 'cost', 'trail_pct')},
                                  progress=lambda x: job.update(progress=0.3 + 0.6 * x))
             res['universe'] = cfg['list']
             res['lookback_years'] = cfg['years']

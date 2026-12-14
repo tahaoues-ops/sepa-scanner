@@ -24,7 +24,7 @@ from datetime import date
 
 from sepa_engine import sma
 
-RULES_VERSION = 'bt-1.0'
+RULES_VERSION = 'bt-1.1'
 
 DEFAULT_CFG = {
     'base_len': 50,          # قاعدة الاختراق: أعلى قمة لـ 50 جلسة سابقة
@@ -36,6 +36,9 @@ DEFAULT_CFG = {
     'train_months': 12,
     'test_months': 6,
     'min_train': 20,         # أقل عدد صفقات تدريب لاختيار قاعدة
+    # «دع الرابح يجري»: قواعد بلا هدف ثابت، بوقف متحرك ومدة أطول
+    'trail_max': 120,        # أقصى مدة للصفقة المتحركة (نحو 6 أشهر)
+    'trail_pct': 10.0,       # الوقف المتحرك تحت أعلى إغلاق
 }
 
 
@@ -152,6 +155,10 @@ RULES = {
     'tiered':  {'kind': 'tiered', 'tiers': (6.0, 10.0)},  # نصف عند −6% ونصف عند −10%
     'partial': {'kind': 'partial', 'frac': 0.5},          # نصف عند الهدف، والباقي بوقف عند الدخول
     'base':    {'kind': 'base', 'back': 3.0},             # خروج مبكر عند العودة للقاعدة
+    # دع الرابح يجري (bt-1.1): لا هدف، والوقف الأولي نفسه −stop%
+    'trail_ma50': {'kind': 'trail', 'mode': 'ma50'},      # بيع بالإغلاق تحت متوسط 50 جلسة
+    'trail_pct':  {'kind': 'trail', 'mode': 'pct'},       # وقف متحرك 10% تحت أعلى إغلاق
+    'be_trail':   {'kind': 'trail', 'mode': 'be'},        # تعادل بعد +stop%، ثم تتبّع بعد +target%
 }
 
 
@@ -222,6 +229,54 @@ def simulate(bars, ev, rule, stop, target, horizon):
             'ambiguous': ambiguous, 'mfe': round(mfe, 2), 'mae': round(mae, 2)}
 
 
+def simulate_trail(bars, ev, rule, stop, target, trail_max, trail_pct):
+    """
+    «دع الرابح يجري»: لا هدف ثابت. وقف أولي عند −stop%، ثم:
+      ma50: بيع بالإغلاق إذا أغلق السهم تحت متوسط 50 جلسة (محسوب حتى ذلك اليوم فقط).
+      pct:  وقف متحرك trail_pct% تحت أعلى إغلاق منذ الدخول.
+      be:   الوقف إلى سعر الدخول بعد إغلاق عند +stop%، ثم وقف متحرك بعد إغلاق عند +target%.
+    الوقف يُحدَّث بعد الإغلاق ويُطبَّق من الجلسة التالية. الفجوة تحت الوقف تُباع بالافتتاح.
+    إذا انتهت البيانات قبل الخروج نبيع بآخر إغلاق ونعلّم الصفقة open_end.
+    """
+    e = ev['entry']
+    i0 = ev['idx']
+    mode = rule['mode']
+    stop_px = e * (1 - stop / 100)
+    hi_close = e
+    mfe = mae = 0.0
+    days = 0
+    exit_px = None
+    end = min(len(bars) - 1, i0 + trail_max)
+    for j in range(i0 + 1, end + 1):
+        b = bars[j]
+        days = j - i0
+        mfe = max(mfe, (b['h'] / e - 1) * 100)
+        mae = min(mae, (b['l'] / e - 1) * 100)
+        if b['l'] <= stop_px:
+            exit_px = min(b['o'], stop_px)
+            break
+        c = b['c']
+        if mode == 'ma50' and j >= 49:
+            ma = sum(x['c'] for x in bars[j - 49:j + 1]) / 50
+            if c < ma:
+                exit_px = c
+                break
+        hi_close = max(hi_close, c)
+        if mode == 'pct':
+            stop_px = max(stop_px, hi_close * (1 - trail_pct / 100))
+        elif mode == 'be':
+            if hi_close >= e * (1 + stop / 100):
+                stop_px = max(stop_px, e)
+            if hi_close >= e * (1 + target / 100):
+                stop_px = max(stop_px, hi_close * (1 - trail_pct / 100))
+    open_end = exit_px is None and end < i0 + trail_max
+    if exit_px is None:
+        exit_px = bars[end]['c'] if end > i0 else e
+    ret = (exit_px / e - 1) * 100
+    return {'ret': round(ret, 3), 'days': days, 'success': ret >= target, 'ambiguous': False,
+            'mfe': round(mfe, 2), 'mae': round(mae, 2), 'open_end': open_end}
+
+
 def label(bars, ev, stop, target, horizon):
     """تعريف النجاح الموحّد للمعايرة: الهدف قبل الوقف خلال المدة (الوقف أولاً عند الالتباس)."""
     return simulate(bars, ev, RULES['fixed'], stop, target, horizon)['success']
@@ -267,6 +322,9 @@ def metrics(trades):
         'avg_mfe': round(sum(t['mfe'] for t in trades) / n, 2),
         'avg_mae': round(sum(t['mae'] for t in trades) / n, 2),
         'ambiguous': sum(t['ambiguous'] for t in trades),
+        'best': round(max(nets), 2),
+        'big_winners': round(sum(1 for x in nets if x >= 20) / n * 100, 1),   # نسبة الصفقات ≥ +20%
+        'open_end': sum(1 for t in trades if t.get('open_end')),
         'small_sample': n < 30,
     }
 
@@ -320,7 +378,11 @@ def _trades(bars_by, events, rule, cfg):
     out = []
     for ev in events:
         bars = bars_by[ev['sym']]
-        r = simulate(bars, ev, RULES[rule], cfg['stop'], cfg['target'], cfg['horizon'])
+        R = RULES[rule]
+        if R['kind'] == 'trail':
+            r = simulate_trail(bars, ev, R, cfg['stop'], cfg['target'], cfg['trail_max'], cfg['trail_pct'])
+        else:
+            r = simulate(bars, ev, R, cfg['stop'], cfg['target'], cfg['horizon'])
         exit_i = min(ev['idx'] + r['days'], len(bars) - 1)
         out.append({**r, 'net': round(r['ret'] - cfg['cost'], 3), 'sym': ev['sym'],
                     'date': ev['date'], 'exit_date': bars[exit_i]['t']})
@@ -377,9 +439,16 @@ def run_backtest(universe, cfg=None, progress=None):
         tr_idx = [i for i, e in enumerate(events)
                   if start <= _d(e['date']) < tr_end and _d(e.get('label_end', e['date'])) < tr_end]
         te_idx = [i for i, e in enumerate(events) if tr_end <= _d(e['date']) < te_end]
+        scores = {}
         if len(tr_idx) >= cfg['min_train'] and te_idx:
             # اختيار القاعدة على التدريب فقط
-            scores = {r: sum(trades[r][i]['net'] for i in tr_idx) / len(tr_idx) for r in RULES}
+            # ولكل قاعدة نحسب فقط صفقات التدريب التي أُغلقت قبل بداية الاختبار
+            # (الصفقات المتحركة أطول، فلا نسمح لنتيجتها بالتسرّب إلى فترة الاختبار)
+            for r in RULES:
+                done = [trades[r][i]['net'] for i in tr_idx if _d(trades[r][i]['exit_date']) < tr_end]
+                if len(done) >= cfg['min_train']:
+                    scores[r] = sum(done) / len(done)
+        if len(tr_idx) >= cfg['min_train'] and te_idx and scores:
             chosen = max(scores, key=scores.get)
             test_chosen = [trades[chosen][i] for i in te_idx]
             test_base = [trades['fixed'][i] for i in te_idx]
@@ -433,6 +502,8 @@ def run_backtest(universe, cfg=None, progress=None):
         warnings.append('small_sample')
     if comparison['fixed'].get('ambiguous'):
         warnings.append('same_bar_ambiguity')
+    if any(comparison[r].get('open_end') for r in RULES if RULES[r]['kind'] == 'trail'):
+        warnings.append('open_at_end')
 
     return {**record, 'period': [events[0]['date'], events[-1]['date']],
             'base_rate': round(sum(e['success'] for e in events) / len(events) * 100, 1),

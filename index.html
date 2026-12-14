@@ -1584,6 +1584,7 @@ body.gate-market .stock-hdr{display:none!important}
             <label>الوقف (%)<input name="stop" type="number" min="2" max="10" step="0.5" value="5"></label>
             <label>المدة (جلسات)<input name="horizon" type="number" min="5" max="60" step="1" value="20"></label>
             <label>التكاليف لكل صفقة (%)<input name="cost" type="number" min="0" max="2" step="0.05" value="0.2"></label>
+            <label>الوقف المتحرك (%)<input name="trail_pct" type="number" min="5" max="25" step="1" value="10"></label>
             <button class="scan-btn" id="btBtn" type="submit">▶ تشغيل الاختبار</button>
           </form>
           <div class="jr-msg" id="btStatus"></div>
@@ -2236,17 +2237,22 @@ const BT={job:null,result:(()=>{try{return JSON.parse(localStorage.getItem('sepa
 const BT_RULE={fixed:['وقف وهدف ثابتان','بيع المركز كله عند الوقف أو الهدف أو نهاية المدة'],
   tiered:['وقف متدرّج','نصف عند −6% ونصف عند −10%'],
   partial:['بيع جزئي','نصف عند الهدف، ثم وقف الباقي عند سعر الدخول'],
-  base:['خروج عند العودة للقاعدة','بيع بالإغلاق إذا عاد السعر 3% تحت نقطة الاختراق']};
+  base:['خروج عند العودة للقاعدة','بيع بالإغلاق إذا عاد السعر 3% تحت نقطة الاختراق'],
+  trail_ma50:['دع الرابح يجري: متوسط 50','بلا هدف. بيع بالإغلاق تحت متوسط 50 جلسة، أو عند الوقف الأولي'],
+  trail_pct:['دع الرابح يجري: وقف متحرك','بلا هدف. وقف متحرك {T}% تحت أعلى إغلاق'],
+  be_trail:['دع الرابح يجري: تعادل ثم تتبّع','الوقف إلى سعر الدخول بعد +{S}%، ثم وقف متحرك {T}% بعد +{G}%']};
+const btDesc=(k,c)=>BT_RULE[k][1].replace('{T}',c.trail_pct??10).replace('{S}',c.stop).replace('{G}',c.target);
 const BT_WARN={survivorship_bias:'الأسهم هي القائمة الحالية، فالأسهم المشطوبة أو الخاسرة التي خرجت من المؤشر غائبة. هذا يجمّل النتائج (تحيّز البقاء).',
   adjusted_prices_only:'الأسعار معدّلة للتوزيعات والتجزئة من Yahoo، وقد تختلف قليلاً عن أسعار التنفيذ الفعلية.',
   paper_only:'نتائج افتراضية على الورق، لا صفقات فعلية.',
   small_sample:'العيّنة أقل من 100 صفقة: النتائج غير مستقرة.',
-  same_bar_ambiguity:'في بعض الأيام لمس السعر الهدف والوقف معاً. افترضنا الوقف أولاً، وهذا متحفّظ.'};
+  same_bar_ambiguity:'في بعض الأيام لمس السعر الهدف والوقف معاً. افترضنا الوقف أولاً، وهذا متحفّظ.',
+  open_at_end:'بعض صفقات «دع الرابح يجري» الأخيرة لم تُغلق بعد، فحسبناها بآخر سعر إغلاق.'};
 function btRun(ev){
   ev.preventDefault();
   const f=new FormData(ev.target), cfg=Object.fromEntries(f.entries());
   // تسجيل الإعداد قبل معرفة النتيجة
-  const runs=LS.get('sepa_bt_runs',[]); runs.unshift({config:cfg,started:new Date().toISOString(),rules_version:'bt-1.0'}); LS.set('sepa_bt_runs',runs.slice(0,20));
+  const runs=LS.get('sepa_bt_runs',[]); runs.unshift({config:cfg,started:new Date().toISOString(),rules_version:'bt-1.1'}); LS.set('sepa_bt_runs',runs.slice(0,20));
   document.getElementById('btBtn').disabled=true; BT.status='⏳ جارٍ جلب البيانات التاريخية…'; renderBtStatus();
   fetch('/api/backtest/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)})
     .then(r=>r.json()).then(j=>{BT.job=j.job;btPoll();}).catch(()=>{BT.status='تعذّر بدء الاختبار.';btDone();});
@@ -2279,11 +2285,12 @@ function renderBacktest(){
   h+=card('📋 ملخص التشغيل',`<div class="plan-grid">${pv('الصفقات المختبرة',r.events,`${r.symbols} سهماً`)+pv('الفترة',`${r.period[0]} → ${r.period[1]}`)+
     pv('نسبة النجاح الأساسية',r.base_rate+'%',`+${r.config.target}% قبل −${r.config.stop}% خلال ${r.config.horizon} جلسة`)+pv('التكاليف',r.config.cost+'%','لكل صفقة')}</div>
     <p class="bt-rec">rules ${r.rules_version} · data ${r.data_version} · ${r.universe} · ${r.lookback_years}y · ${r.run_at||''}</p>`,true);
-  h+=card('⚖️ قواعد الخروج على الفرص نفسها وبالتكاليف نفسها',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>القاعدة</th><th>الصفقات</th><th>نسبة الربح [فاصل 95%]</th><th>متوسط الربح</th><th>متوسط الخسارة</th><th>العائد المتوقع بعد التكاليف [فاصل 95%]</th><th>أقصى تراجع</th><th>متوسط المدة</th></tr></thead><tbody>${
-    Object.entries(C).map(([k,m])=>`<tr class="${k===best?'best':''}"><td><b>${BT_RULE[k][0]}</b><br><small>${BT_RULE[k][1]}</small></td>
+  h+=card('⚖️ قواعد الخروج على الفرص نفسها وبالتكاليف نفسها',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>القاعدة</th><th>الصفقات</th><th>نسبة الربح [فاصل 95%]</th><th>متوسط الربح</th><th>متوسط الخسارة</th><th>العائد المتوقع بعد التكاليف [فاصل 95%]</th><th>أقصى تراجع</th><th>متوسط المدة</th><th>أكبر ربح</th><th>صفقات ≥ +20%</th></tr></thead><tbody>${
+    Object.entries(C).map(([k,m])=>`<tr class="${k===best?'best':''}"><td><b>${BT_RULE[k][0]}</b><br><small>${btDesc(k,r.config)}</small></td>
       <td class="num">${m.n}</td><td class="num">${m.win_rate}% <small>${ciTxt(m.win_ci)}</small></td><td class="num up">${fxp(m.avg_gain)}</td><td class="num dn">${fxp(m.avg_loss)}</td>
-      <td class="num ${m.expectancy_net>=0?'up':'dn'}">${fxp(m.expectancy_net,2)} <small>${ciTxt(m.expectancy_ci,2)}</small></td><td class="num dn">${fxp(m.max_drawdown)}</td><td class="num">${m.avg_days}</td></tr>`).join('')}</tbody></table></div>
-    <p class="fine">إذا كان فاصل الثقة يضم الصفر، فلا دليل على أن القاعدة رابحة. أقصى تراجع محسوب لمحفظة تضع 10% من رأس المال في كل صفقة.</p>`,true);
+      <td class="num ${m.expectancy_net>=0?'up':'dn'}">${fxp(m.expectancy_net,2)} <small>${ciTxt(m.expectancy_ci,2)}</small></td><td class="num dn">${fxp(m.max_drawdown)}</td><td class="num">${m.avg_days}</td><td class="num up">${fxp(m.best)}</td><td class="num">${m.big_winners??'—'}%</td></tr>`).join('')}</tbody></table></div>
+    <p class="fine">إذا كان فاصل الثقة يضم الصفر، فلا دليل على أن القاعدة رابحة. أقصى تراجع محسوب لمحفظة تضع 10% من رأس المال في كل صفقة.</p>
+    <p class="fine">قواعد «دع الرابح يجري» بلا هدف ثابت، وتبقى في الصفقة حتى 120 جلسة، بالوقف الأولي نفسه والتكاليف نفسها. لذلك متوسط مدتها أطول، ونسبة ربحها أقل عادةً، والمهم هو العائد المتوقع وأكبر ربح.</p>`,true);
   h+=card('📅 هل تتراجع الفعالية؟ (الوقف والهدف الثابتان حسب السنة)',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>السنة</th><th>الصفقات</th><th>نسبة الربح</th><th>العائد المتوقع [فاصل 95%]</th></tr></thead><tbody>${
     r.years.map(y=>`<tr><td class="num">${y.year}</td><td class="num">${y.n}</td><td class="num">${y.win_rate}%</td><td class="num ${y.expectancy_net>=0?'up':'dn'}">${fxp(y.expectancy_net,2)} <small>${ciTxt(y.expectancy_ci,2)}</small></td></tr>`).join('')}</tbody></table></div>
     <p class="fine">سنة ضعيفة قد تعني بيئة سوق سيئة، لا أن الاستراتيجية فقدت فعاليتها. لا نفترض عودة الفعالية دون دليل.</p>`);
@@ -2310,7 +2317,7 @@ function renderBacktest(){
     ${ap?`<p class="bt-rec">approved: ${ap.id} · ${ap.approved_at}</p>`:''}`,true);
   const runs=LS.get('sepa_bt_runs',[]);
   if(runs.length)h+=card('🗂️ سجل التشغيلات',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>البدء</th><th>الإعداد</th><th>إصدار البيانات</th><th>الصفقات</th></tr></thead><tbody>${
-    runs.slice(0,8).map(x=>`<tr><td class="num">${(x.started||'').slice(0,16).replace('T',' ')}</td><td class="num">${esc(x.config.list)} · ${x.config.years}y · +${x.config.target}/−${x.config.stop} · ${x.config.horizon}d · ${x.config.cost}%</td><td class="num">${x.data_version||'—'}</td><td class="num">${x.events??'—'}</td></tr>`).join('')}</tbody></table></div>
+    runs.slice(0,8).map(x=>`<tr><td class="num">${(x.started||'').slice(0,16).replace('T',' ')}</td><td class="num">${esc(x.config.list)} · ${x.config.years}y · +${x.config.target}/−${x.config.stop} · ${x.config.horizon}d · ${x.config.cost}%${x.config.trail_pct?' · trail '+x.config.trail_pct+'%':''}</td><td class="num">${x.data_version||'—'}</td><td class="num">${x.events??'—'}</td></tr>`).join('')}</tbody></table></div>
     <p class="fine">نسجّل الإعداد قبل معرفة النتيجة، حتى لا نختار بعد ذلك ما يناسبنا.</p>`,true);
   out.innerHTML=`<div class="env-grid">${h}</div>`;
 }
@@ -2325,7 +2332,10 @@ function btReject(id){const r=LS.get('sepa_rule_rejected',{});r[id]=new Date().t
 function reportBacktest(L){
   const r=BT.result; if(!r||r.error)return null;
   const C=r.comparison, f=C.fixed, wf=r.walk_forward, S=[];
-  const nm={fixed:{ar:'الوقف والهدف الثابتان',en:'the fixed stop and target',fr:'le stop et l’objectif fixes'},tiered:{ar:'الوقف المتدرّج',en:'the tiered stop',fr:'le stop échelonné'},partial:{ar:'البيع الجزئي',en:'the partial sale',fr:'la vente partielle'},base:{ar:'الخروج عند العودة للقاعدة',en:'the exit on a return to the base',fr:'la sortie au retour dans la base'}};
+  const nm={fixed:{ar:'الوقف والهدف الثابتان',en:'the fixed stop and target',fr:'le stop et l’objectif fixes'},tiered:{ar:'الوقف المتدرّج',en:'the tiered stop',fr:'le stop échelonné'},partial:{ar:'البيع الجزئي',en:'the partial sale',fr:'la vente partielle'},base:{ar:'الخروج عند العودة للقاعدة',en:'the exit on a return to the base',fr:'la sortie au retour dans la base'},
+    trail_ma50:{ar:'البيع تحت متوسط 50',en:'selling below the 50-day average',fr:'la vente sous la moyenne à 50 jours'},
+    trail_pct:{ar:'الوقف المتحرك',en:'the trailing stop',fr:'le stop suiveur'},
+    be_trail:{ar:'التعادل ثم التتبّع',en:'breakeven then trailing',fr:'le seuil de rentabilité puis le suivi'}};
   const best=Object.entries(C).sort((a,b)=>(b[1].expectancy_net??-1e9)-(a[1].expectancy_net??-1e9))[0][0];
   const zero=a=>a&&a[0]<=0&&a[1]>=0;
   S.push(rT(L,{ar:'## ماذا اختبرنا؟',en:'## What did we test?',fr:'## Qu’avons-nous testé ?'}));
@@ -2343,6 +2353,16 @@ function reportBacktest(L){
     ar:`في الاختبار المتدحرج (${wf.folds.length} فترات) اخترنا القاعدة على التدريب وحده، فكان عائدها خارج العينة ${fxp(wf.oos_chosen.expectancy_net,2)} مقابل ${fxp(wf.oos_baseline.expectancy_net,2)} للثابتة. ${wf.brier_model!=null?`وفي المعايرة، Brier النموذج ${wf.brier_model} مقابل ${wf.brier_base_rate} للمعدل الأساسي، ${wf.brier_model<wf.brier_base_rate?'فالنموذج أفضل قليلاً.':'فالنموذج ليس أفضل من المعدل الأساسي.'}`:''}`,
     en:`In the walk-forward test (${wf.folds.length} periods) we chose the rule on training data only; out of sample it returned ${fxp(wf.oos_chosen.expectancy_net,2)} versus ${fxp(wf.oos_baseline.expectancy_net,2)} for the fixed rule. ${wf.brier_model!=null?`For calibration, the model’s Brier score is ${wf.brier_model} against ${wf.brier_base_rate} for the base rate, ${wf.brier_model<wf.brier_base_rate?'so the model is slightly better.':'so the model is no better than the base rate.'}`:''}`,
     fr:`Dans le test glissant (${wf.folds.length} périodes), nous avons choisi la règle sur l’entraînement seul ; hors échantillon elle a rendu ${fxp(wf.oos_chosen.expectancy_net,2)} contre ${fxp(wf.oos_baseline.expectancy_net,2)} pour la règle fixe. ${wf.brier_model!=null?`Pour la calibration, le score de Brier du modèle est ${wf.brier_model} contre ${wf.brier_base_rate} pour le taux de base, ${wf.brier_model<wf.brier_base_rate?'le modèle est donc un peu meilleur.':'le modèle n’est donc pas meilleur que le taux de base.'}`:''}`}));
+  const TR=['trail_ma50','trail_pct','be_trail'].filter(k=>C[k]&&C[k].n);
+  if(TR.length){
+    const tb=TR.sort((a,b)=>(C[b].expectancy_net??-1e9)-(C[a].expectancy_net??-1e9))[0], t=C[tb];
+    const cd=(r.candidates||[]).find(c=>c.rule===tb), dz=cd&&zero(cd.diff_ci);
+    S.push(rT(L,{ar:'## دع الرابح يجري',en:'## Let winners run',fr:'## Laisser courir les gagnants'}));
+    S.push(rT(L,{
+      ar:`القواعد الثابتة تبيع كل رابح عند +${r.config.target}%. أما قواعد «دع الرابح يجري» فتبقى حتى يكسر السهم وقفاً متحركاً. أفضلها كان ${nm[tb].ar}: العائد المتوقع ${fxp(t.expectancy_net,2)} ${ciTxt(t.expectancy_ci,2)} مقابل ${fxp(f.expectancy_net,2)} للثابتة، وأكبر ربح ${fxp(t.best)}، و${t.big_winners}% من الصفقات تجاوزت +20%، ونسبة الربح ${t.win_rate}%. ${cd?(dz?'لكن فاصل الفرق مع الثابتة يضم الصفر، فلا دليل كافٍ بعد.':cd.diff_ci[0]>0?'وفاصل الفرق مع الثابتة كله فوق الصفر.':'وهي أضعف من الثابتة في هذه العيّنة.'):''}`,
+      en:`The fixed rules sell every winner at +${r.config.target}%. The “let winners run” rules hold until the stock breaks a trailing stop. The best was ${nm[tb].en}: expected return ${fxp(t.expectancy_net,2)} ${ciTxt(t.expectancy_ci,2)} versus ${fxp(f.expectancy_net,2)} for the fixed rule, largest gain ${fxp(t.best)}, ${t.big_winners}% of trades above +20%, and a ${t.win_rate}% win rate. ${cd?(dz?'But the interval of the difference with the fixed rule includes zero, so the evidence is not yet sufficient.':cd.diff_ci[0]>0?'The whole interval of the difference with the fixed rule is above zero.':'It is weaker than the fixed rule in this sample.'):''}`,
+      fr:`Les règles fixes vendent chaque gagnant à +${r.config.target} %. Les règles « laisser courir » gardent la position jusqu’à la cassure d’un stop suiveur. La meilleure a été ${nm[tb].fr} : rendement attendu ${fxp(t.expectancy_net,2)} ${ciTxt(t.expectancy_ci,2)} contre ${fxp(f.expectancy_net,2)} pour la règle fixe, plus gros gain ${fxp(t.best)}, ${t.big_winners} % des trades au-dessus de +20 %, et un taux de gain de ${t.win_rate} %. ${cd?(dz?'Mais l’intervalle de l’écart avec la règle fixe contient zéro : les preuves restent insuffisantes.':cd.diff_ci[0]>0?'Tout l’intervalle de l’écart avec la règle fixe est au-dessus de zéro.':'Elle est plus faible que la règle fixe dans cet échantillon.'):''}`}));
+  }
   S.push(rT(L,{ar:'## الحدود',en:'## Limits',fr:'## Limites'}));
   S.push(rT(L,{
     ar:'الأسهم هي القائمة الحالية، فالمشطوبة غائبة، وهذا يجمّل النتائج. والنتائج ورقية، والأسعار معدّلة. ولا نعتمد أي تعديل إلا بعد موافقتك، ويُسجَّل الاعتماد مع إصدار القواعد والبيانات.',
