@@ -163,6 +163,19 @@ def api_market():
     return jsonify(D.market() or {'market_ok': None, 'market_label': 'غير معروف'})
 
 
+@app.route('/api/market-env')
+def api_market_env():
+    """البوابة الخامسة: بيئة السوق ونسبة التعرّض المقترحة."""
+    try:
+        env = D.market_env()
+    except Exception as e:
+        print(f'تعذّر حساب بيئة السوق: {e}')
+        env = None
+    if not env:
+        return jsonify({'error': 'تعذّر حساب بيئة السوق'}), 503
+    return jsonify(env)
+
+
 @app.route('/api/lists')
 def api_lists():
     return jsonify({k: len(v) for k, v in LISTS.items()})

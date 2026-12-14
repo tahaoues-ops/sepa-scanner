@@ -855,6 +855,64 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
   .sbar{position:sticky;bottom:0;flex-wrap:wrap;gap:8px;padding:4px 12px}
   .sbar #sb3{display:none}
 }
+
+/* ═══ البوابة الخامسة: بيئة السوق والتعرّض التدريجي ═══ */
+.gates{grid-template-columns:repeat(5,minmax(0,1fr))}
+body.gate-market .stock-hdr{display:none!important}
+.env-band{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border:1px solid var(--main-border);
+  border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;border-inline-start:6px solid var(--env-c,var(--main-txt3))}
+.env-band[data-lvl="0"],.env-hero[data-lvl="0"]{--env-c:var(--red)}
+.env-band[data-lvl="25"],.env-hero[data-lvl="25"]{--env-c:var(--amber)}
+.env-band[data-lvl="50"],.env-hero[data-lvl="50"]{--env-c:var(--blue)}
+.env-band[data-lvl="100"],.env-hero[data-lvl="100"]{--env-c:var(--green)}
+.env-pct{font-size:var(--fs-h2);font-weight:800;color:var(--env-c);direction:ltr;unicode-bidi:isolate;line-height:1;font-variant-numeric:tabular-nums}
+.env-main{display:flex;flex-direction:column;gap:2px;min-width:180px;flex:1}
+.env-k{font-size:var(--fs-xs);font-weight:700;color:var(--main-txt2)}
+.env-reg{font-size:var(--detail-text);font-weight:800;color:var(--main-txt)}
+.env-chips{display:flex;flex-wrap:wrap;gap:6px}
+.env-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--main-border);background:var(--main-bg2);border-radius:999px;
+  padding:4px 10px;font-size:var(--fs-xs);font-weight:700;color:var(--main-txt2);white-space:nowrap}
+.env-chip i,.env-dot{width:8px;height:8px;border-radius:50%;background:var(--main-txt3);display:inline-block;flex:none}
+[data-pt="2"]>i,.env-dot[data-pt="2"]{background:var(--green)} [data-pt="1"]>i,.env-dot[data-pt="1"]{background:var(--amber)} [data-pt="0"]>i,.env-dot[data-pt="0"]{background:var(--red)}
+.env-chip b{color:var(--main-txt);direction:ltr;unicode-bidi:isolate}
+.env-more{border:1.5px solid var(--main-border);background:var(--main-bg2);border-radius:8px;padding:8px 14px;font:700 var(--t-sm) var(--font);cursor:pointer;color:var(--main-txt)}
+.env-more:hover{border-color:var(--main-txt3)}
+.env-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.env-hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;padding:20px}
+.env-hero .env-pct{font-size:56px}
+.env-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.env-step{border:1.5px solid var(--main-border);border-radius:8px;padding:6px 4px;text-align:center;font-size:var(--fs-xs);font-weight:700;color:var(--main-txt3)}
+.env-step b{display:block;font-size:var(--detail-text);direction:ltr}
+.env-step.on{border-color:var(--env-c);background:color-mix(in srgb,var(--env-c) 12%,#fff);color:var(--main-txt)}
+.env-step.raw:not(.on){border-style:dashed;border-color:var(--env-c);color:var(--main-txt2)}
+.env-why{font-size:var(--detail-text);color:var(--main-txt);line-height:1.8;margin:6px 0 0}
+.env-metric .card-body{display:flex;flex-direction:column;gap:6px}
+.env-val{font-size:var(--fs-h3);font-weight:800;color:var(--main-txt);display:flex;align-items:center;gap:8px}
+.env-val span{direction:ltr;unicode-bidi:isolate}
+.env-sub{font-size:var(--t-sm);color:var(--main-txt2);line-height:1.7}
+.env-bar{height:8px;border-radius:4px;background:var(--main-bg2);overflow:hidden;border:1px solid var(--main-border)}
+.env-bar>div{height:100%;border-radius:4px}
+.env-split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--main-bg2)}
+.env-split>div{height:100%}
+.env-hist{display:flex;align-items:flex-end;gap:3px;height:96px;direction:ltr;padding-top:6px}
+.env-hist>div{flex:1;border-radius:3px 3px 0 0;min-height:4px;position:relative}
+.env-hist>div.raw{outline:1.5px dashed var(--main-txt3);outline-offset:-1.5px}
+.env-hist-ax{display:flex;justify-content:space-between;direction:ltr;font-size:var(--fs-xs);color:var(--main-txt3);margin-top:4px}
+.env-rules{margin:0;padding-inline-start:18px;line-height:1.9;font-size:var(--t-sm);color:var(--main-txt)}
+.env-rules b{color:var(--main-txt)}
+.env-load{padding:12px 4px;color:var(--main-txt2);font-size:var(--t-sm)}
+.env-note{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--main-border);border-inline-start:5px solid var(--env-c,var(--main-txt3));
+  border-radius:10px;padding:10px 14px;margin-bottom:14px;background:#fff;font-size:var(--t-sm);line-height:1.7;color:var(--main-txt)}
+.env-note[data-lvl="0"]{--env-c:var(--red)}.env-note[data-lvl="25"]{--env-c:var(--amber)}.env-note[data-lvl="50"]{--env-c:var(--blue)}.env-note[data-lvl="100"]{--env-c:var(--green)}
+@media(max-width:860px){
+  .env-grid{grid-template-columns:1fr}
+  .env-hero{grid-template-columns:1fr;gap:8px;padding:14px}
+  .env-hero .env-pct{font-size:44px}
+  .env-band{gap:10px;padding:10px 12px}
+  .env-band .env-chips{order:3;width:100%}
+  .env-more{margin-inline-start:auto}
+  .gate-btn{font-size:var(--fs-xs)}
+}
 </style>
 
 <div class="app">
@@ -911,6 +969,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
   <button class="gate-btn" data-gate="analysis" onclick="setGate('analysis')"><span class="gate-ico">📊</span>التحليل</button>
   <button class="gate-btn" data-gate="forecast" onclick="setGate('forecast')"><span class="gate-ico">🔮</span>التنبؤ</button>
   <button class="gate-btn" data-gate="trade" onclick="setGate('trade')"><span class="gate-ico">🎯</span>التداول</button>
+  <button class="gate-btn" data-gate="market" onclick="setGate('market')"><span class="gate-ico">🌡️</span>بيئة السوق</button>
 </nav>
 
 <!-- ═══ SELECTED STOCK (shared by all gates) ═══ -->
@@ -942,6 +1001,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
 
   <!-- ═══════════ GATE 1: SCANNER ═══════════ -->
   <section class="gate" id="gate-scanner">
+    <div class="env-band" id="envBand" aria-live="polite"><div class="env-load">⏳ جارٍ قياس بيئة السوق…</div></div>
     <div class="scan-grid">
       <aside class="sidebar">
         <div class="sb-hdr">
@@ -1388,6 +1448,7 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
   <!-- ═══════════ GATE 4: TRADE ═══════════ -->
   <section class="gate" id="gate-trade" hidden>
     <div class="gate-empty" data-needs-stock>اختر سهماً أولاً لتُبنى خطة التداول من نتائج التحليل والتنبؤ.</div>
+    <div class="env-note" id="tdEnv" data-stock-only hidden></div>
     <div class="trade-grid" data-stock-only>
       <div class="card span-2">
         <div class="decision" id="tdDecision"></div>
@@ -1423,6 +1484,29 @@ body:not(.has-stock) [data-stock-only]{display:none!important}
       </div>
       <div class="rep-status" id="repSt-trade" aria-live="polite"></div>
       <article class="rep-out" id="repOut-trade" hidden data-no-i18n></article>
+    </div>
+  </section>
+
+  <!-- ═══════════ GATE 5: MARKET ENVIRONMENT ═══════════ -->
+  <section class="gate" id="gate-market" hidden>
+    <div class="env-grid">
+      <div class="card span-2 env-hero" id="envHero"><div class="env-load">⏳ جارٍ قياس بيئة السوق…</div></div>
+      <div class="card env-metric"><div class="card-hdr"><span class="card-title">📈 اتجاه المؤشر</span><span class="env-dot" id="envP-trend"></span></div><div class="card-body" id="envM-trend"></div></div>
+      <div class="card env-metric"><div class="card-hdr"><span class="card-title">🏷️ أيام التوزيع</span><span class="env-dot" id="envP-dist"></span></div><div class="card-body" id="envM-dist"></div></div>
+      <div class="card env-metric"><div class="card-hdr"><span class="card-title">🚀 نجاح الاختراقات الأخيرة</span><span class="env-dot" id="envP-breakouts"></span></div><div class="card-body" id="envM-breakouts"></div></div>
+      <div class="card env-metric"><div class="card-hdr"><span class="card-title">👑 اتساع القيادة</span><span class="env-dot" id="envP-breadth"></span></div><div class="card-body" id="envM-breadth"></div></div>
+      <div class="card"><div class="card-hdr"><span class="card-title">🗓️ التعرّض المقترح في آخر الجلسات</span></div>
+        <div class="card-body"><div class="env-hist" id="envHist"></div><div class="env-hist-ax" id="envHistAx"></div>
+        <p class="fine">العمود الملوّن هو التعرّض المقترح. والإطار المنقّط يعني أن الشروط وحدها كانت تسمح بأكثر، لكن قاعدة التدرّج أبطأت الرفع.</p></div></div>
+      <div class="card"><div class="card-hdr"><span class="card-title">🧭 كيف نحسب التعرّض؟</span></div>
+        <div class="card-body"><ul class="env-rules">
+          <li>لكل مقياس من الأربعة نقطتان: <b>صحي = 2</b>، <b>متوسط = 1</b>، <b>ضعيف = 0</b>.</li>
+          <li>المجموع من 8: من 0 إلى 2 = <b>0%</b>، من 3 إلى 4 = <b>25%</b>، من 5 إلى 6 = <b>50%</b>، من 7 إلى 8 = <b>100%</b>.</li>
+          <li>إذا كان المؤشر تحت متوسط 200 يوم، أو كثرت أيام التوزيع (6 فأكثر)، لا يتجاوز التعرّض <b>25%</b>.</li>
+          <li><b>التدرّج:</b> يرتفع التعرّض درجة واحدة كل أسبوع على الأكثر، وينخفض فوراً حين تسوء الظروف.</li>
+          <li>«لا تتجرأ وأنت تخسر»: إذا كانت الاختراقات تفشل فالكاش هو المكان. و«قوة الجلوس خارج السوق قوة خارقة».</li>
+        </ul>
+        <p class="fine">هذه العتبات قراءتنا لأفكار مينيرفيني العامة، لا أرقام نشرها هو. نقيسها على نحو 250 سهماً من S&P 500 وعلى SPY وQQQ. وهي أداة مساعدة لا نصيحة استثمارية.</p></div></div>
     </div>
   </section>
 
@@ -1522,6 +1606,7 @@ function setLang(l){
   i18nBusy=true; try{i18nNode(document.body);}finally{i18nBusy=false;}
   document.title='SEPA Scanner';
   try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
+  try{ if(typeof renderEnvAll==='function' && ENV) renderEnvAll(); }catch(e){}
   try{ if(typeof updateForecastQuestion==='function' && document.getElementById('forecastForm')?.dataset.symbol) updateForecastQuestion(); }catch(e){}
 }
 function i18nStart(){
@@ -1531,9 +1616,121 @@ function i18nStart(){
 // نصوص النوافذ المنبثقة
 const _alert=window.alert.bind(window); window.alert=m=>_alert(i18nT(String(m)));
 </script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// البوابة الخامسة: بيئة السوق والتعرّض التدريجي
+// «لا تتجرأ وأنت تخسر»: نقيس هل تعمل الاختراقات، وكثرة البيع المؤسسي، واتساع القيادة،
+// ثم نقترح نسبة تعرّض 0/25/50/100% ترتفع درجة واحدة كل أسبوع على الأكثر.
+// ═══════════════════════════════════════════════════════
+let ENV=null;
+const ENV_REG={
+  cash:['الكاش ملك','السوق لا يكافئ الشراء الآن. احمِ رأس المال وانتظر حتى تثبت الأسهم نفسها.'],
+  defensive:['حذر: إصبع في الماء','صفقات صغيرة في أقوى الأسهم فقط، ولا تطارد الأسعار.'],
+  selective:['انتقائي','يمكن زيادة الصفقات في الأسهم التي تثبت نفسها بعد الاختراق.'],
+  aggressive:['السوق يكافئ الشراء','الاختراقات تعمل. يمكن التعرّض الكامل مع الالتزام الصارم بوقف الخسارة.'],
+  building:['الظروف تتحسن: ارفع تدريجياً','نرفع التعرّض درجة واحدة كل أسبوع على الأكثر، ولا نقفز من الكاش إلى الاستثمار الكامل.'],
+};
+const ENV_PT=['ضعيف','متوسط','صحي'];
+const envColor=l=>({0:'var(--red)',25:'var(--amber)',50:'var(--blue)',100:'var(--green)'}[l]||'var(--main-txt3)');
+const envPt=p=>p==null?'':String(p);
+const fx=(v,k=0)=>Number.isFinite(v)?(+v).toFixed(k):'—';
+
+function loadEnv(){
+  fetch('/api/market-env').then(r=>r.ok?r.json():Promise.reject(r.status)).then(e=>{ENV=e;renderEnvAll();})
+    .catch(()=>{ENV={error:true};renderEnvAll();});
+}
+function renderEnvAll(){renderEnvBand();renderEnvGate();renderEnvNote();}
+
+function envChips(e){
+  const p=e.points||{};
+  const chip=(k,label,val)=>`<span class="env-chip" data-pt="${envPt(p[k])}"><i></i>${label} <b>${val}</b></span>`;
+  return chip('trend','المؤشر',e.trend.above200?'▲ MA200':'▼ MA200')+
+    chip('dist','أيام التوزيع',fx(e.distribution.count))+
+    chip('breakouts','نجاح الاختراقات',e.breakouts.total?fx(e.breakouts.success_pct)+'%':'—')+
+    chip('breadth','أسهم في المرحلة الثانية',fx(e.breadth.pct)+'%');
+}
+function renderEnvBand(){
+  const el=document.getElementById('envBand'); if(!el)return;
+  if(!ENV){return;}
+  if(ENV.error){el.removeAttribute('data-lvl');el.innerHTML='<div class="env-load">تعذّر قياس بيئة السوق الآن. سنحاول مجدداً بعد قليل.</div>';return;}
+  const e=ENV, r=ENV_REG[e.regime]||ENV_REG.cash;
+  el.dataset.lvl=e.exposure;
+  el.innerHTML=`<div class="env-pct">${e.exposure}%</div>
+    <div class="env-main"><span class="env-k">التعرّض المقترح للسوق الآن</span><span class="env-reg">${r[0]}</span></div>
+    <div class="env-chips">${envChips(e)}</div>
+    <button class="env-more" onclick="setGate('market')">التفاصيل ←</button>`;
+}
+function renderEnvNote(){
+  const el=document.getElementById('tdEnv'); if(!el)return;
+  if(!ENV||ENV.error){el.hidden=true;return;}
+  const e=ENV, r=ENV_REG[e.regime]||ENV_REG.cash;
+  el.hidden=false; el.dataset.lvl=e.exposure;
+  const tail=e.exposure===0?'السوق يقول: الكاش. أي خطة هنا للمراقبة فقط حتى تتحسن الظروف.'
+    :e.exposure<100?'وزّع رأس مالك بحيث لا يتجاوز مجموع صفقاتك هذه النسبة.':'يمكن استعمال رأس المال كاملاً، مع الالتزام بوقف الخسارة في كل صفقة.';
+  el.innerHTML=`<span>🌡️</span><div><b>بيئة السوق: <bdi dir="ltr">${e.exposure}%</bdi> تعرّض مقترح</b> · ${r[0]}<br>${tail}</div>`;
+}
+function envMetric(k,html){
+  const d=document.getElementById('envP-'+k), b=document.getElementById('envM-'+k);
+  const p=ENV.points?.[k];
+  d.dataset.pt=envPt(p); d.title=p==null?'':ENV_PT[p];
+  b.innerHTML=html+(p==null?'':`<div class="env-sub"><span class="env-dot" data-pt="${p}"></span> ${ENV_PT[p]}</div>`);
+}
+function renderEnvGate(){
+  const hero=document.getElementById('envHero'); if(!hero||!ENV)return;
+  if(ENV.error){hero.removeAttribute('data-lvl');hero.innerHTML='<div class="env-load">تعذّر قياس بيئة السوق الآن. سنحاول مجدداً بعد قليل.</div>';return;}
+  const e=ENV, r=ENV_REG[e.regime]||ENV_REG.cash;
+  hero.dataset.lvl=e.exposure;
+  const steps=[0,25,50,100].map(l=>`<div class="env-step${l===e.exposure?' on':''}${l===e.raw_exposure?' raw':''}"><b>${l}%</b>${{0:'كاش',25:'إصبع في الماء',50:'انتقائي',100:'كامل'}[l]}</div>`).join('');
+  const rawNote=e.raw_exposure>e.exposure?`<p class="fine">الشروط وحدها تسمح بـ <b><bdi dir="ltr">${e.raw_exposure}%</bdi></b>، لكن قاعدة التدرّج تبقينا عند <b><bdi dir="ltr">${e.exposure}%</bdi></b> حتى تستمر المتابعة.</p>`:'';
+  const dt=e.as_of?new Date(e.as_of+'T12:00:00').toLocaleDateString(LOC(),{year:'numeric',month:'short',day:'numeric'}):'—';
+  hero.innerHTML=`<div><div class="env-k">التعرّض المقترح</div><div class="env-pct">${e.exposure}%</div><div class="env-k">النقاط: <span dir="ltr">${fx(e.score,1)} / 8</span></div></div>
+    <div><div class="env-reg">${r[0]}</div><p class="env-why">${r[1]}</p>${rawNote}<div class="env-steps">${steps}</div>
+    <p class="fine">بيانات حتى: ${dt}</p></div>`;
+
+  const t=e.trend;
+  envMetric('trend',`<div class="env-val">${t.market_ok?'سوق صاعد':t.above200?'سوق متذبذب':'سوق هابط'}</div>
+    <div class="env-sub">SPY ${t.spy_vs_ma200>=0?'فوق':'تحت'} متوسط 200 يوم بـ <b dir="ltr">${fx(Math.abs(t.spy_vs_ma200),1)}%</b></div>
+    <p class="fine">لا تقاتل الشريط: حين يكون المؤشر هابطاً تفشل معظم الاختراقات مهما كان السهم قوياً.</p>`);
+
+  const dd=e.distribution, by=dd.by_index||{};
+  envMetric('dist',`<div class="env-val"><span>${fx(dd.count)}</span> أيام في آخر 25 جلسة</div>
+    <div class="env-sub">${Object.entries(by).map(([k,v])=>`${k}: <b>${v}</b>`).join(' · ')}</div>
+    <div class="env-bar"><div style="width:${Math.min(100,(dd.count||0)/8*100)}%;background:${(dd.count||0)>=6?'var(--red)':(dd.count||0)>=4?'var(--amber)':'var(--green)'}"></div></div>
+    <p class="fine">يوم التوزيع: هبوط المؤشر بحجم تداول أعلى من اليوم السابق، أي بيع من المؤسسات الكبيرة. 4 أو 5 أيام إنذار، و6 فأكثر ضغط بيع واضح.</p>`);
+
+  const b=e.breakouts, tot=b.total||0, w=v=>tot?(v/tot*100):0;
+  envMetric('breakouts',`<div class="env-val">${tot?`<span>${fx(b.success_pct)}%</span> واصلت الصعود`:'لا اختراقات تقريباً'}</div>
+    <div class="env-split"><div style="width:${w(b.worked)}%;background:var(--green)"></div><div style="width:${w(b.stalled)}%;background:var(--amber)"></div><div style="width:${w(b.failed)}%;background:var(--red)"></div></div>
+    <div class="env-sub">نجحت <b>${b.worked}</b> · توقفت <b>${b.stalled}</b> · فشلت <b>${b.failed}</b> · من أصل <b>${tot}</b></div>
+    <p class="fine">نجح الاختراق إذا صعد السهم 5% بعده دون أن يعود إلى القاعدة. وفشل إذا أغلق تحت نقطة الانطلاق بأكثر من 3%. قلة الاختراقات نفسها علامة على سوق بارد.</p>`);
+
+  const br=e.breadth;
+  envMetric('breadth',`<div class="env-val"><span>${fx(br.pct)}%</span> من الأسهم في المرحلة الثانية</div>
+    <div class="env-sub"><b>${br.stage2}</b> من <b>${br.universe}</b> سهماً · قمم جديدة <b>${br.new_highs}</b> · قيعان جديدة <b>${br.new_lows}</b></div>
+    <div class="env-bar"><div style="width:${Math.min(100,br.pct||0)}%;background:${(br.pct||0)>=35?'var(--green)':(br.pct||0)>=20?'var(--amber)':'var(--red)'}"></div></div>
+    <p class="fine">المرحلة الثانية: السهم فوق متوسطاته الصاعدة وقريب من قمته السنوية. كلما زاد عدد هذه الأسهم اتسعت القيادة وصار السوق أصح.</p>`);
+
+  const h=e.history||[];
+  document.getElementById('envHist').innerHTML=h.map(x=>`<div class="${x.raw>x.level?'raw':''}" title="${x.date}: ${x.level}%" style="height:${Math.max(6,x.level)}%;background:${envColor(x.level)}"></div>`).join('');
+  const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{month:'short',day:'numeric'});
+  document.getElementById('envHistAx').innerHTML=h.length?`<span>${fmt(h[0].date)}</span><span>${fmt(h[h.length-1].date)}</span>`:'';
+}
+loadEnv();
+setInterval(loadEnv,30*60*1000);
+</script>
 <script>
 // ═══ قاموس مبسّط للمصطلحات (ثلاث لغات) ═══
 const GLOSS={
+ exposure:{ar:['التعرّض المقترح','الجزء من رأس مالك الذي يُنصح بوضعه في الأسهم الآن. 25% تعني ربع المحفظة فقط، والباقي نقد ينتظر.'],
+  en:['Suggested exposure','The share of your capital it makes sense to hold in stocks right now. 25% means a quarter of the portfolio; the rest stays in cash.'],
+  fr:['Exposition conseillée','La part de votre capital qu’il est raisonnable de placer en actions maintenant. 25 % = un quart du portefeuille, le reste en liquidités.']},
+ distday:{ar:['يوم التوزيع','يوم يهبط فيه المؤشر بحجم تداول أعلى من اليوم السابق. يدل على بيع من المؤسسات الكبيرة. كثرتها في خمسة أسابيع تنذر بضعف السوق.'],
+  en:['Distribution day','A day the index falls on higher volume than the day before. It points to selling by big institutions. Many of them in five weeks warn of a weak market.'],
+  fr:['Jour de distribution','Un jour où l’indice baisse avec plus de volume que la veille. Signe de ventes des grands investisseurs. S’ils se multiplient en cinq semaines, le marché faiblit.']},
+ leadership:{ar:['اتساع القيادة','كم سهماً يصعد بقوة في الوقت نفسه. حين تكون أسهم كثيرة في المرحلة الثانية قرب قممها يكون السوق صحياً.'],
+  en:['Leadership breadth','How many stocks are rising strongly at the same time. When many are in stage two near their highs, the market is healthy.'],
+  fr:['Largeur du leadership','Combien d’actions montent fortement en même temps. Quand beaucoup sont en phase deux près de leurs sommets, le marché est sain.']},
  pivot:{ar:['نقطة الانطلاق (Pivot)','السعر الذي إذا أغلق السهم فوقه قلنا إنه انطلق. هو أعلى سعر في فترة الهدوء الأخيرة.'],
   en:['Breakout point (Pivot)','The price that, once the stock closes above it, means it has taken off. It is the highest price of the last quiet period.'],
   fr:['Point de cassure (Pivot)','Le prix au-dessus duquel une clôture signifie que l’action décolle. C’est le plus haut de la dernière période calme.']},
@@ -1590,12 +1787,12 @@ const GLOSS_UI={ar:['ما معنى هذه الكلمات؟','شرح مبسّط �
  en:['What do these words mean?','Plain explanations of the terms used on the platform.','Close','Tap to see the meaning'],
  fr:['Que veulent dire ces mots ?','Explications simples des termes utilisés sur la plateforme.','Fermer','Touchez pour voir le sens']};
 // كلمة عربية في عنوان العنصر ← المصطلح
-const TIP_RULES=[['نقطة الاختراق','pivot'],['نقطة الانطلاق','pivot'],['مستوى Pivot','pivot'],['المسافة حتى الانطلاق','pivot'],['وقف الخسارة','stop'],
+const TIP_RULES=[['التعرّض المقترح','exposure'],['أيام التوزيع','distday'],['اتساع القيادة','leadership'],['نجاح الاختراقات','breakout'],['اتجاه المؤشر','spy'],['نقطة الاختراق','pivot'],['نقطة الانطلاق','pivot'],['مستوى Pivot','pivot'],['المسافة حتى الانطلاق','pivot'],['وقف الخسارة','stop'],
  ['الربح مقابل الخسارة','rr'],['القوة النسبية','rs'],['RS Rating','rs'],['الدرجة الكلية','sepa'],['Trend Template','tt'],['شروط مينرفيني الثمانية','tt'],['VCP','vcp'],
  ['حالة السوق','spy'],['اتجاه السوق','spy'],['مدة التنبؤ','horizon'],['متى نعدّه انطلاقاً','breakout'],['تداول أعلى من المعتاد','volume'],['جفاف الحجم','volume'],
  ['فرصة الانطلاق','prob'],['جاهزية الاختراق','prob'],['حالة الوكلاء','agents'],['أقصى خسارة تقبلها','risk'],['أعلى سعر مقبول','extended'],['رصيد API','balance'],
  ['السعر > MA','ma'],['MA150 > MA200','ma']];
-const TIP_SEL='.kpi-lbl,.card-title,.sub-h,label,.fc-tile>span,.tile-lbl,.metric-lbl,.fc-best-lbl,.score-prob-lbl,.prob-lbl,.sec-title,h2,h3';
+const TIP_SEL='.kpi-lbl,.card-title,.sub-h,label,.fc-tile>span,.tile-lbl,.metric-lbl,.env-k,.fc-best-lbl,.score-prob-lbl,.prob-lbl,.sec-title,h2,h3';
 function glossLang(){return (typeof I18N!=='undefined'&&GLOSS_UI[I18N.lang])?I18N.lang:'ar';}
 function tipNode(term){
   const b=document.createElement('button'); b.type='button'; b.className='tip'; b.dataset.term=term; b.setAttribute('data-no-i18n','');
@@ -2607,6 +2804,8 @@ function setGate(g){
     const on=b.dataset.gate===g; b.classList.toggle('on',on); b.setAttribute('aria-selected',on);
   });
   document.querySelectorAll('.gate').forEach(s=>s.hidden=s.id!=='gate-'+g);
+  document.body.classList.toggle('gate-market',g==='market');
+  if(g==='market')renderEnvGate();
   if(currentData)renderGate(currentData);
   document.querySelector('.main').scrollTop=0;
   if(window.matchMedia('(max-width:860px)').matches){
@@ -2619,6 +2818,7 @@ function renderGate(d){
   if(currentGate==='analysis')renderCurrentTab(d);
   if(currentGate==='forecast')renderForecastGate(d);
   if(currentGate==='trade')renderTrade(d);
+  renderEnvNote();
   refreshReports();
 }
 function openAITab(){setGate('forecast');}
