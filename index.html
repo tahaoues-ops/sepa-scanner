@@ -913,6 +913,34 @@ body.gate-market .stock-hdr{display:none!important}
   .env-more{margin-inline-start:auto}
   .gate-btn{font-size:var(--fs-xs)}
 }
+
+/* ═══ سجل الصفقات وحرارة الأداء ═══ */
+.jr-heat{display:flex;flex-wrap:wrap;gap:16px;align-items:center;border:1px solid var(--main-border);border-radius:10px;padding:12px 14px;background:var(--main-bg);
+  border-inline-start:5px solid var(--jr-c,var(--main-txt3))}
+.jr-heat[data-heat="frozen"]{--jr-c:var(--red)}.jr-heat[data-heat="cold"]{--jr-c:var(--amber)}.jr-heat[data-heat="warm"]{--jr-c:var(--green)}.jr-heat[data-heat="neutral"]{--jr-c:var(--blue)}
+.jr-heat .env-reg{flex:1;min-width:200px}
+.jr-dots{display:flex;gap:4px;direction:ltr}
+.jr-dots i{width:14px;height:14px;border-radius:4px;background:var(--main-border)}
+.jr-dots i.w{background:var(--green)}.jr-dots i.l{background:var(--red)}
+.jr-final{font-size:var(--fs-h3);font-weight:800;direction:ltr;unicode-bidi:isolate}
+.jr-tbl{width:100%;border-collapse:collapse;font-size:var(--t-sm);margin-top:8px}
+.jr-tbl th{font-weight:700;color:var(--main-txt2);text-align:start;padding:6px 8px;border-bottom:1px solid var(--main-border);font-size:var(--fs-xs)}
+.jr-tbl td{padding:7px 8px;border-bottom:1px solid var(--main-border);color:var(--main-txt);font-variant-numeric:tabular-nums}
+.jr-tbl td.num{direction:ltr;text-align:end;unicode-bidi:isolate}
+.jr-tbl .up{color:#00954e;font-weight:700}.jr-tbl .dn{color:var(--red);font-weight:700}
+.jr-btn{border:1px solid var(--main-border);background:#fff;border-radius:7px;padding:4px 10px;font:700 var(--fs-xs) var(--font);cursor:pointer;color:var(--main-txt);margin-inline-end:4px}
+.jr-btn:disabled{opacity:.45;cursor:not-allowed}
+.jr-btn.pri{background:var(--green);border-color:var(--green);color:#fff}
+.jr-form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:10px}
+.jr-form label{display:grid;gap:4px;font-size:var(--fs-xs);font-weight:600;color:var(--main-txt2)}
+.jr-form input{font:inherit;font-size:var(--t-sm);padding:7px 8px;border:1px solid var(--main-border);border-radius:8px;width:110px;background:#fff;color:var(--main-txt)}
+.jr-msg{font-size:var(--t-sm);margin-top:6px;line-height:1.6}
+.jr-msg.bad{color:var(--red)}.jr-msg.ok{color:#00954e}
+.jr-scroll{overflow-x:auto}
+.calc-lim{grid-column:1/-1;font-size:var(--t-sm);line-height:1.6;color:var(--main-txt2);border:1px dashed var(--main-border);border-radius:8px;padding:8px 10px}
+.calc-lim b{color:var(--main-txt)}
+.pos-note{margin-bottom:14px}
+@media(max-width:860px){.jr-form input{width:96px}.jr-tbl{font-size:var(--fs-xs)}}
 </style>
 
 <div class="app">
@@ -1449,6 +1477,7 @@ body.gate-market .stock-hdr{display:none!important}
   <section class="gate" id="gate-trade" hidden>
     <div class="gate-empty" data-needs-stock>اختر سهماً أولاً لتُبنى خطة التداول من نتائج التحليل والتنبؤ.</div>
     <div class="env-note" id="tdEnv" data-stock-only hidden></div>
+    <div class="env-note pos-note" id="tdPos" data-stock-only hidden></div>
     <div class="trade-grid" data-stock-only>
       <div class="card span-2">
         <div class="decision" id="tdDecision"></div>
@@ -1462,12 +1491,13 @@ body.gate-market .stock-hdr{display:none!important}
         <div class="card-body">
           <form class="calc" oninput="renderCalc()" onsubmit="return false">
             <label>رأس مال المحفظة ($)<input id="calcCap" type="number" min="0" step="100" value="5000"></label>
-            <label>أقصى خسارة تقبلها من رأس المال (%)<input id="calcRisk" type="number" min="0.1" max="5" step="0.1" value="1"></label>
+            <label>أقصى خسارة تقبلها من رأس المال (%)<input id="calcRisk" type="number" min="0.25" max="2" step="0.25" value="1"></label>
             <label>سعر الدخول ($)<input id="calcEntry" type="number" min="0" step="0.01"></label>
             <label>وقف الخسارة ($)<input id="calcStop" type="number" min="0" step="0.01"></label>
             <label>الهدف ($)<input id="calcTarget" type="number" min="0" step="0.01"></label>
           </form>
           <div class="plan-grid" id="calcOut"></div>
+          <div class="jr-form"><button class="jr-btn pri" type="button" onclick="jrFromCalc()">📒 سجّل هذه الصفقة في سجلّي</button><span class="jr-msg" id="calcJrMsg"></span></div>
           <p class="fine">كيف نحسب عدد الأسهم؟ نختار الأقل بين عددين: عدد يجعل خسارتك عند وقف الخسارة لا تتجاوز النسبة التي حددتها، وعدد يسمح به رأس مالك. الحساب لا يشمل العمولات ولا القفزات المفاجئة في السعر، وهذه القفزات قد تجعل الخسارة أكبر.</p>
         </div>
       </div>
@@ -1495,6 +1525,23 @@ body.gate-market .stock-hdr{display:none!important}
       <div class="card env-metric"><div class="card-hdr"><span class="card-title">🏷️ أيام التوزيع</span><span class="env-dot" id="envP-dist"></span></div><div class="card-body" id="envM-dist"></div></div>
       <div class="card env-metric"><div class="card-hdr"><span class="card-title">🚀 نجاح الاختراقات الأخيرة</span><span class="env-dot" id="envP-breakouts"></span></div><div class="card-body" id="envM-breakouts"></div></div>
       <div class="card env-metric"><div class="card-hdr"><span class="card-title">👑 اتساع القيادة</span><span class="env-dot" id="envP-breadth"></span></div><div class="card-body" id="envM-breadth"></div></div>
+      <div class="card span-2" id="journalCard"><div class="card-hdr"><span class="card-title">📒 سجل صفقاتي وحرارة الأداء</span></div>
+        <div class="card-body">
+          <div class="jr-heat" id="jrHeat"></div>
+          <div class="sub-h">المراكز المفتوحة</div>
+          <div class="jr-scroll" id="jrOpen"></div>
+          <form class="jr-form" id="jrNew" onsubmit="jrOpenNew(event)">
+            <label>الرمز<input name="sym" required maxlength="10" placeholder="NVDA" autocomplete="off"></label>
+            <label>سعر الشراء ($)<input name="price" type="number" step="0.01" min="0.01" required></label>
+            <label>عدد الأسهم<input name="shares" type="number" step="1" min="1" required></label>
+            <label>وقف الخسارة ($)<input name="stop" type="number" step="0.01" min="0.01" required></label>
+            <button class="jr-btn pri" type="submit">＋ فتح مركز</button>
+          </form>
+          <div class="jr-msg" id="jrNewMsg"></div>
+          <div class="sub-h">آخر الصفقات المغلقة</div>
+          <div class="jr-scroll" id="jrClosed"></div>
+          <p class="fine">السجل محفوظ في هذا المتصفح فقط. «لا تتجرأ وأنت بارد»: إذا خسرت 4 صفقات متتالية فالكاش. وإذا خسرت صفقتين متتاليتين، أو ربحت أقل من 35% من آخر 10 صفقات، ننزل درجة واحدة. وإذا ربحت نصف آخر صفقاتك أو أكثر بصافي ربح، يُسمح لك بما تسمح به الشروط دون انتظار قاعدة التدرّج.</p>
+        </div></div>
       <div class="card"><div class="card-hdr"><span class="card-title">🗓️ التعرّض المقترح في آخر الجلسات</span></div>
         <div class="card-body"><div class="env-hist" id="envHist"></div><div class="env-hist-ax" id="envHistAx"></div>
         <p class="fine">العمود الملوّن هو التعرّض المقترح. والإطار المنقّط يعني أن الشروط وحدها كانت تسمح بأكثر، لكن قاعدة التدرّج أبطأت الرفع.</p></div></div>
@@ -1640,7 +1687,7 @@ function loadEnv(){
   fetch('/api/market-env').then(r=>r.ok?r.json():Promise.reject(r.status)).then(e=>{ENV=e;renderEnvAll();})
     .catch(()=>{ENV={error:true};renderEnvAll();});
 }
-function renderEnvAll(){renderEnvBand();renderEnvGate();renderEnvNote();}
+function renderEnvAll(){renderEnvBand();renderEnvGate();renderEnvNote();if(typeof renderJournal==='function')renderJournal();}
 
 function envChips(e){
   const p=e.points||{};
@@ -1658,17 +1705,20 @@ function renderEnvBand(){
   el.dataset.lvl=e.exposure;
   el.innerHTML=`<div class="env-pct">${e.exposure}%</div>
     <div class="env-main"><span class="env-k">التعرّض المقترح للسوق الآن</span><span class="env-reg">${r[0]}</span></div>
-    <div class="env-chips">${envChips(e)}</div>
+    <div class="env-chips">${envChips(e)}${(()=>{const fe=finalExposure();if(!fe||fe.heat.heat==='unknown'||fe.level===e.exposure)return '';
+      return `<span class="env-chip" data-pt="${fe.level>e.exposure?2:0}"><i></i>بعد نتائج صفقاتك <b>${fe.level}%</b></span>`;})()}</div>
     <button class="env-more" onclick="setGate('market')">التفاصيل ←</button>`;
 }
 function renderEnvNote(){
   const el=document.getElementById('tdEnv'); if(!el)return;
   if(!ENV||ENV.error){el.hidden=true;return;}
-  const e=ENV, r=ENV_REG[e.regime]||ENV_REG.cash;
+  const e0=ENV, fe=finalExposure(), r=ENV_REG[e0.regime]||ENV_REG.cash;
+  const e={...e0,exposure:fe?fe.level:e0.exposure};
   el.hidden=false; el.dataset.lvl=e.exposure;
   const tail=e.exposure===0?'السوق يقول: الكاش. أي خطة هنا للمراقبة فقط حتى تتحسن الظروف.'
     :e.exposure<100?'وزّع رأس مالك بحيث لا يتجاوز مجموع صفقاتك هذه النسبة.':'يمكن استعمال رأس المال كاملاً، مع الالتزام بوقف الخسارة في كل صفقة.';
-  el.innerHTML=`<span>🌡️</span><div><b>بيئة السوق: <bdi dir="ltr">${e.exposure}%</bdi> تعرّض مقترح</b> · ${r[0]}<br>${tail}</div>`;
+  const heat=fe&&fe.heat.heat!=='unknown'&&fe.level!==e0.exposure?`<br>بيئة السوق وحدها <bdi dir="ltr">${e0.exposure}%</bdi>، وعدّلناها حسب نتائج صفقاتك: <b>${HEAT_TXT[fe.heat.heat][0]}</b>`:'';
+  el.innerHTML=`<span>🌡️</span><div><b>بيئة السوق: <bdi dir="ltr">${e.exposure}%</bdi> تعرّض مقترح</b> · ${r[0]}<br>${tail}${heat}</div>`;
 }
 function envMetric(k,html){
   const d=document.getElementById('envP-'+k), b=document.getElementById('envM-'+k);
@@ -1718,6 +1768,144 @@ function renderEnvGate(){
 }
 loadEnv();
 setInterval(loadEnv,30*60*1000);
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// سجل الصفقات: «لا تتجرأ وأنت بارد»، و«لا تُضف أبداً إلى خاسر»
+// يُحفظ في هذا المتصفح. التعرّض النهائي = بيئة السوق معدّلة بنتائج آخر 10 صفقات.
+// ═══════════════════════════════════════════════════════
+const JR_KEY='sepa_journal', JR_N=10, STEPS=[0,25,50,100];
+function jr(){const j=LS.get(JR_KEY,null)||{}; j.open=j.open||[]; j.closed=j.closed||[]; return j;}
+function jrSave(j){LS.set(JR_KEY,j); renderJournal(); renderEnvBand(); renderEnvNote(); if(currentData&&currentGate==='trade')renderTrade(currentData);}
+const jrAvg=p=>{const sh=p.lots.reduce((a,l)=>a+l.shares,0); return {shares:sh,avg:sh?p.lots.reduce((a,l)=>a+l.price*l.shares,0)/sh:0};};
+function jrOpenValue(){return jr().open.reduce((a,p)=>{const x=jrAvg(p);return a+x.avg*x.shares;},0);}
+const pctTxt=v=>Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(1)+'%':'—';
+
+// حرارة الأداء من آخر 10 صفقات مغلقة
+function jrHeat(){
+  const last=jr().closed.slice(-JR_N).reverse();           // الأحدث أولاً
+  const n=last.length, wins=last.filter(t=>t.pct>0).length;
+  let streak=0; for(const t of last){if(t.pct<=0)streak++;else break;}
+  const net=last.reduce((a,t)=>a+t.pct,0), rate=n?wins/n*100:null;
+  let heat='neutral';
+  if(n<3) heat='unknown';
+  else if(streak>=4) heat='frozen';
+  else if(streak>=2||(n>=5&&rate<35)) heat='cold';
+  else if(n>=5&&rate>=50&&net>0) heat='warm';
+  return {n,wins,losses:n-wins,streak,net,rate,heat,last};
+}
+// التعرّض النهائي = بيئة السوق + حرارة صفقاتك
+function finalExposure(){
+  if(!ENV||ENV.error)return null;
+  const h=jrHeat(), m=ENV.exposure, raw=ENV.raw_exposure??m;
+  let level=m;
+  if(h.heat==='frozen')level=0;
+  else if(h.heat==='cold')level=STEPS[Math.max(0,STEPS.indexOf(m)-1)];
+  else if(h.heat==='warm')level=Math.max(m,raw);   // النتائج الرابحة تكسبك الحق في الرفع دون انتظار
+  return {level,market:m,heat:h};
+}
+const HEAT_TXT={
+  unknown:['لا تكفي الصفقات للحكم','سجّل 3 صفقات مغلقة على الأقل ليُحسب أداؤك. حتى ذلك الحين نتبع بيئة السوق وحدها.'],
+  neutral:['أداء متوسط','نتائجك لا تغيّر شيئاً: نتبع بيئة السوق.'],
+  warm:['صفقاتك تعمل','ربحتَ نصف آخر صفقاتك أو أكثر. يُسمح لك بما تسمح به شروط السوق دون انتظار قاعدة التدرّج.'],
+  cold:['بارد: خفّف','خسارتان متتاليتان أو نسبة ربح ضعيفة. ننزل درجة واحدة تحت بيئة السوق. لا تتجرأ وأنت بارد.'],
+  frozen:['قوة الجلوس خارج السوق','4 خسائر متتالية. الكاش الآن، حتى تهدأ وتراجع ما حدث. الجلوس خارج السوق قوة خارقة.'],
+};
+
+function renderJournal(){
+  const box=document.getElementById('jrHeat'); if(!box)return;
+  const j=jr(), h=jrHeat(), fe=finalExposure(), t=HEAT_TXT[h.heat];
+  box.dataset.heat=h.heat;
+  const dots=Array.from({length:JR_N},(_,i)=>{const x=j.closed.slice(-JR_N)[i];return `<i class="${x?(x.pct>0?'w':'l'):''}"></i>`;}).join('');
+  box.innerHTML=`<div class="env-reg"><div class="env-k">حرارة صفقاتك</div>${t[0]}<div class="env-sub">${t[1]}</div>
+    ${h.n?`<div class="env-sub">آخر ${h.n} صفقات: ربح <b>${h.wins}</b> · خسارة <b>${h.losses}</b> · صافي <b><bdi dir="ltr">${pctTxt(h.net)}</bdi></b></div>`:''}</div>
+    <div><div class="jr-dots" title="أقدم ← الأحدث">${dots}</div></div>
+    <div><div class="env-k">التعرّض المسموح لك</div><div class="jr-final" style="color:${envColor(fe?.level)}">${fe?fe.level+'%':'—'}</div>
+    <div class="env-sub">بيئة السوق: <bdi dir="ltr">${fe?fe.market+'%':'—'}</bdi></div></div>`;
+
+  const op=j.open;
+  document.getElementById('jrOpen').innerHTML=op.length?`<table class="jr-tbl"><thead><tr><th>الرمز</th><th>متوسط الشراء</th><th>الأسهم</th><th>الوقف</th><th>المخاطرة عند الوقف</th><th></th></tr></thead><tbody>${
+    op.map((p,i)=>{const x=jrAvg(p);const risk=Math.max(0,(x.avg-p.stop)*x.shares);
+      return `<tr><td><b>${esc(p.sym)}</b></td><td class="num">${usd(x.avg)}</td><td class="num">${x.shares}</td><td class="num">${usd(p.stop)}</td><td class="num">${usd(risk)}</td>
+      <td><button class="jr-btn" onclick="jrForm(${i},'add')">＋ إضافة</button><button class="jr-btn" onclick="jrForm(${i},'close')">إغلاق</button></td></tr>
+      <tr id="jrRow${i}" hidden><td colspan="6"></td></tr>`;}).join('')}</tbody></table>`
+    :'<p class="fine">لا مراكز مفتوحة.</p>';
+
+  const cl=j.closed.slice(-JR_N).reverse();
+  document.getElementById('jrClosed').innerHTML=cl.length?`<table class="jr-tbl"><thead><tr><th>الرمز</th><th>الشراء</th><th>البيع</th><th>النتيجة</th><th>التاريخ</th></tr></thead><tbody>${
+    cl.map(t=>`<tr><td><b>${esc(t.sym)}</b></td><td class="num">${usd(t.entry)}</td><td class="num">${usd(t.exit)}</td><td class="num ${t.pct>0?'up':'dn'}">${pctTxt(t.pct)}</td><td class="num">${esc(t.date)}</td></tr>`).join('')}</tbody></table>`
+    :'<p class="fine">لا صفقات مغلقة بعد.</p>';
+}
+function jrForm(i,kind){
+  const row=document.getElementById('jrRow'+i), td=row.firstElementChild;
+  if(!row.hidden&&row.dataset.kind===kind){row.hidden=true;return;}
+  row.hidden=false; row.dataset.kind=kind;
+  const p=jr().open[i], x=jrAvg(p), cur=currentData&&currentData.sym===p.sym?currentData.cur:'';
+  td.innerHTML=kind==='add'
+    ?`<form class="jr-form" onsubmit="jrAdd(event,${i})"><label>السعر الحالي ($)<input name="price" type="number" step="0.01" min="0.01" required value="${cur?(+cur).toFixed(2):''}"></label>
+       <label>عدد الأسهم الإضافية<input name="shares" type="number" step="1" min="1" required></label>
+       <label>الوقف الجديد ($)<input name="stop" type="number" step="0.01" min="0.01" value="${p.stop}"></label>
+       <button class="jr-btn pri">تأكيد الإضافة</button></form><div class="jr-msg" id="jrMsg${i}">لا تُضف إلا إذا كان السعر فوق متوسط شرائك <bdi dir="ltr">${usd(x.avg)}</bdi>.</div>`
+    :`<form class="jr-form" onsubmit="jrClose(event,${i})"><label>سعر البيع ($)<input name="price" type="number" step="0.01" min="0.01" required value="${cur?(+cur).toFixed(2):''}"></label>
+       <button class="jr-btn pri">إغلاق المركز</button></form><div class="jr-msg" id="jrMsg${i}"></div>`;
+}
+function jrOpenNew(ev){
+  ev.preventDefault(); const f=ev.target.elements, msg=document.getElementById('jrNewMsg');
+  const r=jrOpenPos(f.sym.value,+f.price.value,+f.shares.value,+f.stop.value);
+  msg.className='jr-msg '+(r.ok?'ok':'bad'); msg.textContent=r.msg;
+  if(r.ok)ev.target.reset();
+}
+function jrOpenPos(sym,price,shares,stop){
+  sym=String(sym||'').trim().toUpperCase();
+  if(!sym||!(price>0)||!(shares>0)||!(stop>0))return {ok:false,msg:'أدخل الرمز والسعر وعدد الأسهم والوقف.'};
+  if(stop>=price)return {ok:false,msg:'يجب أن يكون الوقف تحت سعر الشراء.'};
+  const j=jr();
+  const ex=j.open.find(p=>p.sym===sym);
+  if(ex){
+    const x=jrAvg(ex);
+    if(price<=x.avg)return {ok:false,msg:'لديك مركز خاسر أو متعادل في هذا السهم. لا تُضف أبداً إلى خاسر.'};
+    ex.lots.push({price,shares,date:new Date().toISOString().slice(0,10)}); ex.stop=Math.max(ex.stop,stop); jrSave(j);
+    return {ok:true,msg:'أُضيفت الكمية إلى مركز رابح.'};
+  }
+  j.open.push({sym,stop,lots:[{price,shares,date:new Date().toISOString().slice(0,10)}]}); jrSave(j);
+  return {ok:true,msg:'فُتح المركز.'};
+}
+function jrAdd(ev,i){
+  ev.preventDefault(); const f=ev.target.elements, j=jr(), p=j.open[i], x=jrAvg(p);
+  const price=+f.price.value, shares=+f.shares.value, stop=+f.stop.value||p.stop;
+  const msg=document.getElementById('jrMsg'+i);
+  if(!(price>0&&shares>0)){msg.className='jr-msg bad';msg.textContent='أدخل السعر وعدد الأسهم.';return;}
+  if(price<=x.avg){msg.className='jr-msg bad';msg.textContent='⛔ مرفوض: المركز خاسر (السعر تحت متوسط شرائك). لا تُضف أبداً إلى خاسر.';return;}
+  if(stop>=price){msg.className='jr-msg bad';msg.textContent='يجب أن يكون الوقف تحت السعر الحالي.';return;}
+  p.lots.push({price,shares,date:new Date().toISOString().slice(0,10)}); p.stop=stop; jrSave(j);
+}
+function jrClose(ev,i){
+  ev.preventDefault(); const j=jr(), p=j.open[i], x=jrAvg(p), price=+ev.target.elements.price.value;
+  if(!(price>0))return;
+  j.closed.push({sym:p.sym,entry:+x.avg.toFixed(2),exit:price,shares:x.shares,pct:(price/x.avg-1)*100,date:new Date().toISOString().slice(0,10)});
+  j.closed=j.closed.slice(-50); j.open.splice(i,1); jrSave(j);
+}
+function jrFromCalc(){
+  const v=id=>parseFloat(document.getElementById(id).value), msg=document.getElementById('calcJrMsg');
+  if(!currentData){return;}
+  const cap=v('calcCap'),risk=Math.min(v('calcRisk'),RISK_MAX),entry=v('calcEntry'),stop=v('calcStop');
+  const ex=finalExposure(), room=ex?cap*ex.level/100-jrOpenValue():NaN;
+  const r=positionSize(cap,risk,entry,stop,room);
+  if(r.error||!r.shares){msg.className='jr-msg bad';msg.textContent=r.error||'عدد الأسهم صفر: لا مجال لصفقة جديدة الآن.';return;}
+  const o=jrOpenPos(currentData.sym,entry,r.shares,stop);
+  msg.className='jr-msg '+(o.ok?'ok':'bad'); msg.textContent=o.msg;
+}
+// حالة مركزك في السهم المختار (بوابة التداول)
+function renderPosNote(d){
+  const el=document.getElementById('tdPos'); if(!el)return;
+  const p=jr().open.find(x=>x.sym===d.sym);
+  if(!p){el.hidden=true;return;}
+  const x=jrAvg(p), g=(d.cur/x.avg-1)*100, win=g>0;
+  el.hidden=false; el.dataset.lvl=win?'100':'0';
+  el.innerHTML=`<span>📒</span><div><b>لديك مركز مفتوح: <bdi dir="ltr">${x.shares}</bdi> سهماً بمتوسط <bdi dir="ltr">${usd(x.avg)}</bdi> (<bdi dir="ltr">${pctTxt(g)}</bdi>)</b><br>${
+    win?'المركز رابح: يمكن الإضافة تدريجياً بكمية أصغر، مع رفع الوقف.':'⛔ المركز خاسر: لا تُضف أبداً إلى خاسر. إما أن يعود فوق سعر شرائك، أو تبيع عند الوقف.'}</div>`;
+}
 </script>
 <script>
 // ═══ قاموس مبسّط للمصطلحات (ثلاث لغات) ═══
@@ -3089,29 +3277,43 @@ function renderTrade(d){
     f('calcTarget').value=Number.isFinite(d.t2)?d.t2.toFixed(2):'';
   }
   renderCalc();
+  renderPosNote(d);
   syncWatchUI();
 }
 // عدد الأسهم = floor(min(رأس المال×المخاطرة/(الدخول−الوقف), رأس المال/الدخول))
-function positionSize(cap,riskPct,entry,stop){
+// الحد الأقصى للمخاطرة في الصفقة الواحدة: 2% من رأس المال (قاعدة مينيرفيني 1–2%)
+const RISK_MAX=2;
+function positionSize(cap,riskPct,entry,stop,room){
   if(!(cap>0&&riskPct>0&&entry>0&&stop>0))return {error:'أدخل قيماً موجبة.'};
   if(stop>=entry)return {error:'يجب أن يكون الوقف تحت سعر الدخول.'};
   const perShare=entry-stop;
-  const shares=Math.floor(Math.min(cap*riskPct/100/perShare,cap/entry));
-  return {shares,invested:shares*entry,loss:shares*perShare,perShare};
+  const byRisk=cap*Math.min(riskPct,RISK_MAX)/100/perShare, byCap=cap/entry;
+  const byExp=Number.isFinite(room)?Math.max(0,room)/entry:Infinity;
+  const raw=Math.min(byRisk,byCap,byExp);
+  const limit=raw===byExp?'exp':raw===byRisk?'risk':'cap';
+  const shares=Math.floor(raw);
+  return {shares,invested:shares*entry,loss:shares*perShare,perShare,limit};
 }
 function renderCalc(){
   const v=id=>parseFloat(document.getElementById(id).value);
-  const cap=v('calcCap'),risk=v('calcRisk'),entry=v('calcEntry'),stop=v('calcStop'),target=v('calcTarget');
+  let cap=v('calcCap'),risk=v('calcRisk'),entry=v('calcEntry'),stop=v('calcStop'),target=v('calcTarget');
+  const capped=risk>RISK_MAX; if(capped)risk=RISK_MAX;
   if(cap>0&&risk>0)LS.set('sepa_calc',{cap,risk});
-  const r=positionSize(cap,risk,entry,stop);
+  const ex=finalExposure();
+  const used=jrOpenValue();
+  const room=ex?cap*ex.level/100-used:NaN;
+  const r=positionSize(cap,risk,entry,stop,room);
   const out=document.getElementById('calcOut');
   if(r.error){out.innerHTML=`<p class="fine" style="color:var(--red)">${r.error}</p>`;return;}
+  const lim=`<div class="calc-lim">${capped?'⚠️ مينيرفيني لا يخاطر بأكثر من 1–2% من رأس المال في الصفقة الواحدة، فحسبنا على 2%.<br>':''}${
+    ex?`التعرّض المسموح الآن <b><bdi dir="ltr">${ex.level}%</bdi></b> من رأس المال = <b><bdi dir="ltr">${usd(cap*ex.level/100)}</bdi></b>، منها <b><bdi dir="ltr">${usd(used)}</bdi></b> في مراكز مفتوحة.<br>`:''}${
+    {risk:'ما حدّد عدد الأسهم: حد المخاطرة في الصفقة.',cap:'ما حدّد عدد الأسهم: رأس المال المتاح.',exp:'ما حدّد عدد الأسهم: سقف التعرّض المقترح للسوق ولصفقاتك.'}[r.limit]}</div>`;
   const gain=target>entry?r.shares*(target-entry):NaN;
   const pv=(l,val,s)=>`<div class="pv"><span>${l}</span><strong>${val}</strong>${s?`<small>${s}</small>`:''}</div>`;
   out.innerHTML=pv('عدد الأسهم',r.shares,r.shares===0?'المخاطرة أصغر من سهم واحد':'')+
     pv('المبلغ المستثمر',usd(r.invested),cap?((r.invested/cap*100).toFixed(0)+'% من المحفظة'):'')+
     pv('الخسارة المخططة','<span style="color:var(--red)">'+usd(r.loss)+'</span>',(r.loss/cap*100).toFixed(2)+'% من رأس المال')+
-    pv('الربح عند الهدف','<span style="color:var(--green)">'+usd(gain)+'</span>',Number.isFinite(gain)&&r.loss?('الربح مقابل الخسارة '+(gain/r.loss).toFixed(1)+' : 1'):'');
+    pv('الربح عند الهدف','<span style="color:var(--green)">'+usd(gain)+'</span>',Number.isFinite(gain)&&r.loss?('الربح مقابل الخسارة '+(gain/r.loss).toFixed(1)+' : 1'):'')+lim;
 }
 
 // ─── قائمة المراقبة والتنبيهات (في هذا المتصفح) ───
