@@ -176,6 +176,51 @@ def api_market_env():
     return jsonify(env)
 
 
+@app.route('/api/monitor/<sym>')
+def api_monitor(sym):
+    """
+    محركا المراقبة والخروج (ورقي فقط).
+    date/entry/stop: من سجل الصفقات إن وُجد مركز. وإلا نبحث عن آخر اختراق خلال 30 جلسة.
+    target: نسبة هدف البيع الجزئي (افتراضياً 20%).
+    """
+    import trade_engine as T
+    sym = sym.upper()
+    bars = D.history(sym, '2y')
+    if not bars or len(bars) < 80:
+        return jsonify({'error': 'بيانات غير كافية'}), 404
+
+    def num(k):
+        try:
+            v = float(request.args.get(k, ''))
+            return v if v > 0 else None
+        except ValueError:
+            return None
+
+    date = request.args.get('date') or None
+    entry, stop, pivot = num('entry'), num('stop'), num('pivot')
+    target = num('target') or 20.0
+    source = 'position'
+    bo = None
+    if date:
+        idx = T.index_of_date(bars, date)
+        if idx is None:
+            return jsonify({'error': 'تاريخ الدخول بعد آخر بيانات متاحة'}), 400
+    else:
+        bo = T.find_breakout(bars)
+        if not bo:
+            return jsonify({'breakout': None, 'source': 'none'})
+        idx, source = bo['idx'], 'breakout'
+        pivot = pivot or bo['pivot']
+    entry = entry or bars[idx]['c']
+    pivot = pivot or entry
+    stop = stop if stop and stop < entry else round(entry * 0.925, 2)
+    return jsonify({
+        'sym': sym, 'source': source, 'breakout': bo,
+        'monitor': T.monitor(bars, idx, entry, pivot, stop),
+        'exits': T.simulate_exits(bars, idx, entry, stop, target_pct=target),
+    })
+
+
 @app.route('/api/lists')
 def api_lists():
     return jsonify({k: len(v) for k, v in LISTS.items()})
