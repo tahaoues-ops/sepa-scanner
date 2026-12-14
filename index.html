@@ -951,6 +951,25 @@ body.gate-market .stock-hdr{display:none!important}
 .jr-tag.good{background:var(--green2);color:#00954e}.jr-tag.bad{background:#fff5f7;color:var(--red)}
 .jr-form select{font:inherit;font-size:var(--t-sm);padding:7px 8px;border:1px solid var(--main-border);border-radius:8px;background:#fff;color:var(--main-txt);max-width:260px}
 .adj-plan{margin-top:10px}
+
+/* ═══ بوابة المتابعة: المراقبة والخروج ═══ */
+.gates{grid-template-columns:repeat(6,minmax(0,1fr))}
+.mon-src{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:var(--t-sm);color:var(--main-txt2);margin-bottom:14px}
+.mon-src b{color:var(--main-txt)}
+.mon-badge{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-weight:800;font-size:var(--detail-text)}
+.mon-badge[data-s="healthy"]{background:var(--green2);color:#00954e}
+.mon-badge[data-s="warning"]{background:var(--amber2);color:#b77900}
+.mon-badge[data-s="exit"]{background:#fff5f7;color:var(--red)}
+.why-list li.na::before{content:'…';background:var(--main-bg);color:var(--main-txt3)}
+.ex-tbl td,.ex-tbl th{text-align:start}
+.ex-tbl tr.best td{background:var(--green2)}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.tri label{display:grid;gap:4px;font-size:var(--t-sm);font-weight:600;color:var(--main-txt2)}
+.tri input[type=range]{width:100%}
+.tri output{font-weight:800;color:var(--main-txt);direction:ltr;unicode-bidi:isolate}
+.tog{display:flex;gap:8px;align-items:flex-start;font-size:var(--t-sm);color:var(--main-txt);margin-top:8px;cursor:pointer}
+.tog input{margin-top:4px}
+@media(max-width:860px){.gates{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 
 <div class="app">
@@ -1007,6 +1026,7 @@ body.gate-market .stock-hdr{display:none!important}
   <button class="gate-btn" data-gate="analysis" onclick="setGate('analysis')"><span class="gate-ico">📊</span>التحليل</button>
   <button class="gate-btn" data-gate="forecast" onclick="setGate('forecast')"><span class="gate-ico">🔮</span>التنبؤ</button>
   <button class="gate-btn" data-gate="trade" onclick="setGate('trade')"><span class="gate-ico">🎯</span>التداول</button>
+  <button class="gate-btn" data-gate="monitor" onclick="setGate('monitor')"><span class="gate-ico">🛰️</span>المتابعة والخروج</button>
   <button class="gate-btn" data-gate="market" onclick="setGate('market')"><span class="gate-ico">🌡️</span>بيئة السوق</button>
 </nav>
 
@@ -1527,6 +1547,46 @@ body.gate-market .stock-hdr{display:none!important}
     </div>
   </section>
 
+  <!-- ═══════════ GATE 6: MONITOR & EXIT ═══════════ -->
+  <section class="gate" id="gate-monitor" hidden>
+    <div class="gate-empty" data-needs-stock>اختر سهماً أولاً لنراقب ما بعد اختراقه، ونقارن خطط الخروج.</div>
+    <div data-stock-only>
+      <div class="mon-src" id="monSrc"></div>
+      <div class="env-grid">
+        <div class="card"><div class="card-hdr"><span class="card-title">🛰️ المراقبة بعد الاختراق</span><span id="monBadge"></span></div>
+          <div class="card-body"><div class="plan-grid" id="monKpi"></div><ul class="why-list" id="monChecks" style="margin-top:12px"></ul>
+          <p class="fine">تأكيد: متابعة صعود، وثبات فوق نقطة الاختراق، وطلب أقوى من العرض. انتهاك: عودة إلى القاعدة، أو بيع ثقيل، أو كسر المتوسطات، أو ضرب الوقف. انتهاك واحد يكفي للتفكير في الخروج.</p></div></div>
+        <div class="card"><div class="card-hdr"><span class="card-title">🚪 مقارنة خطط الخروج</span></div>
+          <div class="card-body">
+            <form class="jr-form" onsubmit="return false" oninput="monTargetChanged()" style="margin-top:0">
+              <label>هدف البيع الجزئي (%)<input id="monTarget" type="number" min="5" max="50" step="1" value="20"></label>
+            </form>
+            <div class="jr-scroll" id="exTable"></div>
+            <p class="fine">نطبّق الخطط الثلاث على الجلسات الفعلية بعد الدخول، على الورق فقط. إذا افتُتحت الجلسة تحت الوقف نحسب البيع بسعر الافتتاح. وإذا لمس السعر الهدف والوقف في اليوم نفسه نفترض الوقف أولاً. النتائج قبل التكاليف.</p></div></div>
+        <div class="card span-2"><div class="card-hdr"><span class="card-title">🔺 مثلث التداول: العائد المتوقع بعد التكاليف</span></div>
+          <div class="card-body">
+            <form class="tri" oninput="renderTri()" onsubmit="return false">
+              <label>نسبة الصفقات الرابحة <output id="triPv"></output><input id="triP" type="range" min="10" max="90" step="1"></label>
+              <label>متوسط الربح <output id="triGv"></output><input id="triG" type="range" min="1" max="50" step="0.5"></label>
+              <label>متوسط الخسارة <output id="triLv"></output><input id="triL" type="range" min="1" max="15" step="0.5"></label>
+              <label>التكاليف لكل صفقة (عمولة وانزلاق) <output id="triCv"></output><input id="triC" type="range" min="0" max="2" step="0.05"></label>
+            </form>
+            <div class="plan-grid" id="triOut" style="margin-top:12px"></div>
+            <p class="fine" id="triSrc"></p>
+            <p class="fine">العائد المتوقع = نسبة الربح × متوسط الربح − نسبة الخسارة × متوسط الخسارة − التكاليف. ونسبة التعادل = متوسط الخسارة ÷ (متوسط الربح + متوسط الخسارة). نسبة النجاح وحدها لا تكفي: 70% نجاح بربح 3% وخسارة 8% تخسر.</p>
+          </div></div>
+      </div>
+      <div class="rep card" id="rep-monitor">
+        <div class="rep-head">
+          <button class="rep-btn" id="repBtn-monitor" onclick="makeReport('monitor')">📝 تقرير مكتوب: ماذا تقول المراقبة وخطط الخروج؟</button>
+          <span class="rep-note">تكتبه المنصة مباشرة من أرقام هذا السهم، بلغة الواجهة المختارة، دون ذكاء اصطناعي ودون أي كلفة.</span>
+        </div>
+        <div class="rep-status" id="repSt-monitor" aria-live="polite"></div>
+        <article class="rep-out" id="repOut-monitor" hidden data-no-i18n></article>
+      </div>
+    </div>
+  </section>
+
   <!-- ═══════════ GATE 5: MARKET ENVIRONMENT ═══════════ -->
   <section class="gate" id="gate-market" hidden>
     <div class="env-grid">
@@ -1962,9 +2022,10 @@ function jrStats(){
   let stop=7.5, target=20, src='default';
   if(n>=5&&ag){stop=Math.min(STOP_MAX,Math.max(3,ag/2)); target=Math.max(stop*2,ag); src='stats';}
   // السوق المتذبذب: حين تفشل الاختراقات أو لا يكون المؤشر صاعداً، نضيّق الوقف والهدف بالربع
-  const chop=!!(ENV&&!ENV.error&&(ENV.points?.breakouts===0||ENV.trend?.market_ok===false));
+  const choppy=!!(ENV&&!ENV.error&&(ENV.points?.breakouts===0||ENV.trend?.market_ok===false));
+  const chop=choppy&&LS.get('sepa_tighten',false);
   if(chop){stop*=0.75; target*=0.75;}
-  return {n,wins:w.length,losses:l.length,rate,ag,al,exp,ratio:ag&&al?ag/Math.abs(al):null,stop,target,src,chop};
+  return {n,wins:w.length,losses:l.length,rate,ag,al,exp,ratio:ag&&al?ag/Math.abs(al):null,stop,target,src,chop,choppy};
 }
 function renderJrStats(){
   const el=document.getElementById('jrStats'); if(!el)return;
@@ -1976,8 +2037,10 @@ function renderJrStats(){
     pv('الربح مقابل الخسارة',s.ratio?s.ratio.toFixed(1)+' : 1':'—')+
     pv('العائد المتوقع للصفقة',pctTxt(s.exp))}</div>
     <div class="jr-sug">${s.src==='stats'?'من إحصاءاتك':'قيم افتراضية حتى تسجّل 5 صفقات'}: وقف الخسارة المقترح <b>-${s.stop.toFixed(1)}%</b>، والهدف المقترح <b>+${s.target.toFixed(1)}%</b>.
-    ${s.chop?'<br>⚠️ الاختراقات تفشل أو المؤشر ليس صاعداً: ضيّقنا الوقف والهدف بمقدار الربع.':''}
-    <br>القاعدة: لا يتجاوز الوقف نصف متوسط ربحك، ولا يتجاوز أبداً 10%.</div>`;
+    ${s.chop?'<br>⚠️ الاختراقات تفشل أو المؤشر ليس صاعداً: ضيّقنا الوقف والهدف بمقدار الربع.':s.choppy?'<br>الاختراقات تفشل أو المؤشر ليس صاعداً، لكن التضييق معطّل.':''}
+    <br>القاعدة: لا يتجاوز الوقف نصف متوسط ربحك، ولا يتجاوز أبداً 10%.
+    <label class="tog"><input type="checkbox" ${LS.get('sepa_tighten',false)?'checked':''} onchange="LS.set('sepa_tighten',this.checked);renderJournal();if(currentData&&currentGate==='trade')renderTrade(currentData)">
+    <span>تجريبي: ضيّق الوقف والهدف بمقدار الربع حين تفشل الاختراقات. معطّل افتراضياً، لأن هذه القاعدة لم تُختبر تاريخياً بعد.</span></label></div>`;
   // الأخطاء المتكررة
   const c=jr().closed, cnt={};
   c.forEach(t=>{if(REVIEW[t.review]&&!REVIEW[t.review][1])cnt[t.review]=(cnt[t.review]||0)+1;});
@@ -2002,6 +2065,109 @@ function useAdjPlan(){
   document.getElementById('calcStop').value=(e*(1-s.stop/100)).toFixed(2);
   document.getElementById('calcTarget').value=(e*(1+s.target/100)).toFixed(2);
   renderCalc();
+}
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// البوابة السادسة: المراقبة بعد الاختراق، ومقارنة خطط الخروج، ومثلث التداول (ورقي فقط)
+// ═══════════════════════════════════════════════════════
+const MON={};          // ذاكرة: مفتاح الطلب ← النتيجة
+function monKey(d){
+  const p=jr().open.find(x=>x.sym===d.sym), t=+(document.getElementById('monTarget')?.value)||20;
+  if(p){const x=jrAvg(p);return {q:`date=${p.lots[0].date}&entry=${x.avg.toFixed(2)}&stop=${p.stop}&target=${t}`,pos:true};}
+  return {q:`target=${t}`,pos:false};
+}
+function monFor(d){const k=monKey(d);const r=MON[d.sym+'?'+k.q];return r&&!r.loading&&!r.error&&r.monitor?r:null;}
+function monTargetChanged(){clearTimeout(monTargetChanged.t);monTargetChanged.t=setTimeout(()=>currentData&&renderMonitorGate(currentData),300);}
+function renderMonitorGate(d){
+  const k=monKey(d), key=d.sym+'?'+k.q, r=MON[key];
+  if(!r){
+    MON[key]={loading:true};
+    fetch('/api/monitor/'+encodeURIComponent(d.sym)+'?'+k.q).then(x=>x.json()).then(j=>{MON[key]=j;})
+      .catch(()=>{MON[key]={error:true};}).finally(()=>{if(currentData&&currentData.sym===d.sym&&currentGate==='monitor')renderMonitorGate(currentData);refreshReports();});
+  }
+  const src=document.getElementById('monSrc');
+  if(!r||r.loading){src.innerHTML='⏳ جارٍ فحص ما بعد الاختراق…';clearMon();renderTri();return;}
+  if(r.error){src.textContent='تعذّر جلب بيانات المراقبة الآن.';clearMon();renderTri();return;}
+  if(!r.monitor){src.innerHTML='لا يوجد اختراق لقمة 50 جلسة خلال آخر 30 جلسة، ولا مركز مفتوح لهذا السهم في سجلك. لا شيء نراقبه بعد.';clearMon();renderTri();return;}
+  const m=r.monitor, b=r.breakout;
+  src.innerHTML=r.source==='position'
+    ?`📒 نراقب مركزك من السجل: دخول <b><bdi dir="ltr">${usd(m.entry_price)}</bdi></b> في <b><bdi dir="ltr">${m.entry_date}</bdi></b>، والوقف <b><bdi dir="ltr">${usd(r.exits.stop)}</bdi></b>.`
+    :`🚀 آخر اختراق: <b><bdi dir="ltr">${b.date}</bdi></b> فوق <b><bdi dir="ltr">${usd(b.pivot)}</bdi></b>، بحجم <b><bdi dir="ltr">×${b.vol_ratio??'—'}</bdi></b> من المعتاد. نفترض الدخول بإغلاق ذلك اليوم، والوقف <b><bdi dir="ltr">${usd(r.exits.stop)}</bdi></b> (7.5%).`;
+  const BADGE={healthy:'✓ الاختراق صحي',warning:'⚠ تحذيرات: راقب عن قرب',exit:'✗ انتهاك: فكّر في الخروج'};
+  document.getElementById('monBadge').innerHTML=`<span class="mon-badge" data-s="${m.status}">${BADGE[m.status]}</span>`;
+  const pv=(l,v,sub)=>`<div class="pv"><span>${l}</span><strong><bdi dir="ltr">${v}</bdi></strong>${sub?`<small>${sub}</small>`:''}</div>`;
+  document.getElementById('monKpi').innerHTML=pv('النتيجة الآن',pctTxt(m.gain_pct),`${m.days} جلسة منذ الدخول`)+
+    pv('أفضل صعود بعد الدخول',pctTxt(m.mfe_pct))+pv('أسوأ هبوط بعد الدخول',pctTxt(m.mae_pct));
+  const C={
+    follow_through:c=>[`متابعة الصعود: أفضل إغلاق ${pctTxt(c.pct)} فوق سعر الدخول`,{ok:'تأكيد: صعد 5% فأكثر.',warn:'لا متابعة بعد 10 جلسات: الاختراق ضعيف.',na:'مبكر للحكم: ننتظر 5% صعوداً خلال 10 جلسات.'}[c.status]],
+    hold_pivot:c=>[`الثبات فوق نقطة الاختراق: ${c.closes_below} إغلاق تحتها`,{ok:'تأكيد: لم يغلق تحتها.',warn:'تحذير: أغلق تحتها، لكنه لم يعد إلى القاعدة.',bad:'انتهاك: عاد إلى القاعدة (أكثر من 3% تحت النقطة).'}[c.status]],
+    breakout_volume:c=>[`حجم يوم الاختراق: ×${c.ratio} من المتوسط`,{ok:'تأكيد: طلب مؤسسي واضح (1.4 ضعف فأكثر).',warn:'تحذير: حجم ضعيف يوم الاختراق.'}[c.status]],
+    demand:c=>[`الطلب مقابل العرض: حجم الصعود ÷ حجم الهبوط ${c.up_down??'—'}، وأيام بيع ثقيل ${c.heavy_down}`,{ok:'تأكيد: الطلب أقوى.',warn:'تحذير: حجم الهبوط أكبر من حجم الصعود.',bad:'انتهاك: يومان أو أكثر من البيع الثقيل.',na:'مبكر للحكم.'}[c.status]],
+    moving_avgs:c=>[`المتوسطات: ${pctTxt(c.vs_ma20)} عن متوسط 20 يوماً، و${pctTxt(c.vs_ma50)} عن متوسط 50`,{ok:'تأكيد: فوق المتوسطين.',warn:'تحذير: أغلق تحت متوسط 20 يوماً.',bad:'انتهاك: أغلق تحت متوسط 50 يوماً.'}[c.status]],
+    stop:c=>[`وقف الخسارة ${usd(c.stop)}: السعر أعلى منه بـ ${pctTxt(c.dist)}`,{ok:'لم يُضرب الوقف.',bad:'انتهاك: ضُرب الوقف. الخطة تقول: اخرج.'}[c.status]],
+  };
+  const cls={ok:'',warn:'w',bad:'f',na:'na'};
+  document.getElementById('monChecks').innerHTML=m.checks.map(c=>{const t=C[c.key](c);return `<li class="${cls[c.status]}"><span>${t[0]}<br><small>${t[1]}</small></span></li>`;}).join('');
+  // خطط الخروج
+  const ex=r.exits, P=ex.plans;
+  const NAME={full:['وقف كامل',`بيع المركز كله عند ${usd(ex.stop)}`],tiered:['وقف متدرّج',`نصف عند ${usd(ex.tier_prices[0])} (−6%)، ونصف عند ${usd(ex.tier_prices[1])} (−10%)`],
+    partial:['بيع جزئي',`نصف عند ${usd(ex.target_price)} (+${ex.target_pct}%)، ثم وقف الباقي عند سعر الدخول`]};
+  const best=Object.entries(P).sort((a,b)=>b[1].total_pct-a[1].total_pct)[0][0];
+  document.getElementById('exTable').innerHTML=`<table class="jr-tbl ex-tbl"><thead><tr><th>الخطة</th><th>أقصى خسارة مخططة</th><th>النتيجة حتى الآن</th><th>الحالة</th></tr></thead><tbody>${
+    Object.entries(P).map(([k,v])=>`<tr class="${k===best&&ex.sessions?'best':''}"><td><b>${NAME[k][0]}</b><br><small>${NAME[k][1]}</small></td>
+      <td class="num dn">${pctTxt(v.planned_loss_pct)}</td>
+      <td class="num ${v.total_pct>=0?'up':'dn'}">${pctTxt(v.total_pct)}</td>
+      <td>${v.closed?'أُغلق المركز':v.open_frac<1?'بيع جزء، والباقي مفتوح':'المركز مفتوح'}${v.ambiguous?'<br><small>يوم ملتبس: افترضنا الوقف أولاً</small>':''}</td></tr>`).join('')}</tbody></table>
+    <p class="fine">بعد البيع الجزئي لا يمكن أن تخسر الصفقة: أسوأ حالة ربح <bdi dir="ltr">${pctTxt(P.partial.worst_after_partial_pct)}</bdi> من المركز. والوقف المتدرّج يجعل الخسارة المخططة 8% بدل وقف واحد.</p>`;
+  renderTri();
+}
+function clearMon(){['monBadge','monKpi','monChecks','exTable'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});}
+// مثلث التداول: يبدأ من إحصاءات السجل إن وُجدت 5 صفقات، وإلا من مثال الحزمة
+function renderTri(){
+  const f=id=>document.getElementById(id);
+  if(!f('triP').dataset.init){
+    const s=jrStats(), ok=s.n>=5&&s.ag&&s.al;
+    f('triP').value=ok?Math.round(s.rate):50; f('triG').value=ok?s.ag.toFixed(1):10; f('triL').value=ok?Math.abs(s.al).toFixed(1):5; f('triC').value=LS.get('sepa_cost',0.2);
+    f('triP').dataset.init='1'; f('triSrc').textContent=ok?`القيم الأولى من إحصاءات سجلك (${s.n} صفقة). حرّكها لترى الأثر.`:'القيم الأولى مثال توضيحي حتى تسجّل 5 صفقات. حرّكها لترى الأثر.';
+  }
+  const p=+f('triP').value,g=+f('triG').value,l=+f('triL').value,c=+f('triC').value; LS.set('sepa_cost',c);
+  f('triPv').textContent=p+'%'; f('triGv').textContent=g+'%'; f('triLv').textContent=l+'%'; f('triCv').textContent=c+'%';
+  const gross=p/100*g-(1-p/100)*l, net=gross-c, be=l/(g+l)*100, beN=(l+c)/(g+l)*100;
+  const pv=(lb,v,sub,col)=>`<div class="pv"><span>${lb}</span><strong style="color:${col||'inherit'}"><bdi dir="ltr">${v}</bdi></strong>${sub?`<small>${sub}</small>`:''}</div>`;
+  f('triOut').innerHTML=pv('العائد المتوقع قبل التكاليف',pctTxt(gross),'',gross>=0?'var(--green)':'var(--red)')+
+    pv('العائد المتوقع بعد التكاليف',pctTxt(net),net>=0?'أفضلية إحصائية':'لا أفضلية: الاستراتيجية تخسر',net>=0?'var(--green)':'var(--red)')+
+    pv('نسبة التعادل قبل التكاليف',be.toFixed(1)+'%')+pv('نسبة التعادل بعد التكاليف',beN.toFixed(1)+'%',p>=beN?'نسبتك أعلى منها':'نسبتك أقل منها');
+}
+// تقرير المراقبة والخروج (ثلاث لغات)
+function reportMonitor(d,L){
+  const r=monFor(d); if(!r)return null;
+  const m=r.monitor, P=r.exits.plans, S=[];
+  const st={healthy:{ar:'صحي',en:'healthy',fr:'sain'},warning:{ar:'فيه تحذيرات',en:'showing warnings',fr:'avec des alertes'},exit:{ar:'فيه انتهاك',en:'showing a violation',fr:'avec une violation'}}[m.status][L];
+  const bad=m.checks.filter(c=>c.status==='bad').length, warn=m.checks.filter(c=>c.status==='warn').length, ok=m.checks.filter(c=>c.status==='ok').length;
+  S.push(rT(L,{ar:'## ماذا تقول المراقبة؟',en:'## What does monitoring say?',fr:'## Que dit le suivi ?'}));
+  S.push(rT(L,{
+    ar:`${d.sym} ${r.source==='position'?'مركز مفتوح في سجلك':'اخترق مؤخراً'} منذ ${m.days} جلسة، بسعر دخول ${rM(m.entry_price)}. النتيجة الآن ${pctTxt(m.gain_pct)}، وأفضل صعود بلغه ${pctTxt(m.mfe_pct)}، وأسوأ هبوط ${pctTxt(m.mae_pct)}. الاختراق ${st}: ${ok} تأكيدات، و${warn} تحذيرات، و${bad} انتهاكات.`,
+    en:`${d.sym} ${r.source==='position'?'is an open position in your journal':'broke out recently'}, ${m.days} sessions ago, at an entry of ${rM(m.entry_price)}. It is now at ${pctTxt(m.gain_pct)}; its best rise was ${pctTxt(m.mfe_pct)} and its worst dip ${pctTxt(m.mae_pct)}. The breakout is ${st}: ${ok} confirmations, ${warn} warnings and ${bad} violations.`,
+    fr:`${d.sym} ${r.source==='position'?'est une position ouverte dans votre journal':'a cassé récemment'}, il y a ${m.days} séances, à un prix d’entrée de ${rM(m.entry_price)}. Il est à ${pctTxt(m.gain_pct)} ; sa meilleure hausse a été de ${pctTxt(m.mfe_pct)} et son pire repli de ${pctTxt(m.mae_pct)}. La cassure est ${st} : ${ok} confirmations, ${warn} alertes et ${bad} violations.`}));
+  S.push(rT(L,{
+    ar:m.status==='exit'?'القاعدة عند الانتهاك واضحة: لا تنتظر أن «يعود». الخروج المبكر بخسارة صغيرة يحمي رأس المال للفرصة التالية.':m.status==='warning'?'التحذيرات لا تعني البيع فوراً، لكنها تعني ألّا تضيف، وأن تراقب الوقف عن قرب.':'الاختراق يتصرف كما ينبغي. لا تبع بلا سبب، ويمكن رفع الوقف تدريجياً لحماية الربح.',
+    en:m.status==='exit'?'The rule on a violation is clear: don’t wait for it to “come back”. An early exit with a small loss protects your capital for the next opportunity.':m.status==='warning'?'Warnings don’t mean sell at once, but they do mean don’t add, and watch your stop closely.':'The breakout is behaving as it should. Don’t sell without a reason; you can raise the stop gradually to protect the gain.',
+    fr:m.status==='exit'?'La règle en cas de violation est claire : n’attendez pas qu’elle « revienne ». Une sortie précoce avec une petite perte protège le capital pour la prochaine occasion.':m.status==='warning'?'Les alertes ne signifient pas vendre tout de suite, mais ne renforcez pas, et surveillez le stop de près.':'La cassure se comporte comme il faut. Ne vendez pas sans raison ; vous pouvez remonter le stop peu à peu pour protéger le gain.'}));
+  S.push(rT(L,{ar:'## أي خطة خروج كانت أفضل حتى الآن؟',en:'## Which exit plan has done best so far?',fr:'## Quel plan de sortie a le mieux marché jusqu’ici ?'}));
+  const nm={full:{ar:'الوقف الكامل',en:'the full stop',fr:'le stop complet'},tiered:{ar:'الوقف المتدرّج',en:'the tiered stop',fr:'le stop échelonné'},partial:{ar:'البيع الجزئي',en:'the partial sale',fr:'la vente partielle'}};
+  const best=Object.entries(P).sort((a,b)=>b[1].total_pct-a[1].total_pct)[0][0];
+  S.push(rT(L,{
+    ar:`على الجلسات الفعلية بعد الدخول: الوقف الكامل ${pctTxt(P.full.total_pct)}، والوقف المتدرّج ${pctTxt(P.tiered.total_pct)}، والبيع الجزئي ${pctTxt(P.partial.total_pct)}. الأفضل حتى الآن ${nm[best].ar}. لكن هذه صفقة واحدة، ولا تثبت أن خطة أفضل من غيرها دائماً. الحكم يحتاج عشرات الصفقات واختباراً تاريخياً.`,
+    en:`On the actual sessions after entry: full stop ${pctTxt(P.full.total_pct)}, tiered stop ${pctTxt(P.tiered.total_pct)}, partial sale ${pctTxt(P.partial.total_pct)}. So far the best is ${nm[best].en}. But this is one trade, and it doesn’t prove one plan is always better. That takes dozens of trades and a historical test.`,
+    fr:`Sur les séances réelles après l’entrée : stop complet ${pctTxt(P.full.total_pct)}, stop échelonné ${pctTxt(P.tiered.total_pct)}, vente partielle ${pctTxt(P.partial.total_pct)}. Pour l’instant, le meilleur est ${nm[best].fr}. Mais c’est un seul trade : il ne prouve pas qu’un plan est toujours meilleur. Il faut des dizaines de trades et un test historique.`}));
+  S.push(rT(L,{ar:'## الحدود',en:'## Limits',fr:'## Limites'}));
+  S.push(rT(L,{
+    ar:'هذه حسابات ورقية قبل التكاليف، ولا تنفّذ أي أمر. نفترض البيع بسعر الافتتاح إذا فُتحت الجلسة تحت الوقف، ونفترض الوقف أولاً إذا لمس السعر الهدف والوقف في اليوم نفسه. والعتبات (5% متابعة، و3% عودة للقاعدة، و1.4 ضعف الحجم) فرضيات قابلة للتعديل بعد الاختبار.',
+    en:'These are paper calculations before costs; no order is placed. We assume a sale at the open when a session opens below the stop, and the stop first when price touches both target and stop on the same day. The thresholds (5% follow-through, 3% back into the base, 1.4× volume) are assumptions to adjust after testing.',
+    fr:'Ce sont des calculs sur papier, avant coûts ; aucun ordre n’est passé. Nous supposons une vente à l’ouverture si la séance ouvre sous le stop, et le stop d’abord si le prix touche l’objectif et le stop le même jour. Les seuils (5 % de suivi, 3 % de retour dans la base, volume ×1,4) sont des hypothèses à ajuster après test.'}));
+  return S.join('\n\n');
 }
 </script>
 <script>
@@ -2329,11 +2495,11 @@ function showReport(kind,text){
   out.dataset.text=text.replace(/^## /gm,''); out.hidden=false;
 }
 function refreshReports(){
-  for(const kind of ['analysis','forecast','trade']){
+  for(const kind of ['analysis','forecast','trade','monitor']){
     const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind), btn=document.getElementById('repBtn-'+kind);
     if(!out)continue;
     const d=currentData;
-    btn.disabled=!d||(kind==='forecast'&&!fcCurve(d.sym).points.length);
+    btn.disabled=!d||(kind==='forecast'&&!fcCurve(d.sym).points.length)||(kind==='monitor'&&!monFor(d));
     st.textContent=d&&kind==='forecast'&&btn.disabled?REP_UI[repL()].nofc:'';
     // تقرير مفتوح يُعاد بناؤه بلغة الواجهة وبالأرقام الحالية
     if(!out.hidden&&d&&!btn.disabled&&out.dataset.sym===d.sym)makeReport(kind); else {out.hidden=true;out.innerHTML='';}
@@ -2342,7 +2508,7 @@ function refreshReports(){
 function makeReport(kind){
   const d=currentData,L=repL(),st=document.getElementById('repSt-'+kind);
   if(!d){st.textContent=REP_UI[L].nostock;return;}
-  const text=kind==='analysis'?reportAnalysis(d,L):kind==='forecast'?reportForecast(d,L):reportTrade(d,L);
+  const text=kind==='analysis'?reportAnalysis(d,L):kind==='forecast'?reportForecast(d,L):kind==='monitor'?reportMonitor(d,L):reportTrade(d,L);
   if(!text){st.textContent=REP_UI[L].nofc;return;}
   st.textContent=''; showReport(kind,text);
   document.getElementById('repOut-'+kind).dataset.sym=d.sym;
@@ -3103,6 +3269,7 @@ function renderGate(d){
   if(currentGate==='analysis')renderCurrentTab(d);
   if(currentGate==='forecast')renderForecastGate(d);
   if(currentGate==='trade')renderTrade(d);
+  if(currentGate==='monitor')renderMonitorGate(d);
   renderEnvNote();
   refreshReports();
 }
