@@ -970,6 +970,30 @@ body.gate-market .stock-hdr{display:none!important}
 .tog{display:flex;gap:8px;align-items:flex-start;font-size:var(--t-sm);color:var(--main-txt);margin-top:8px;cursor:pointer}
 .tog input{margin-top:4px}
 @media(max-width:860px){.gates{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ═══ البوابة السابعة: الاختبار والتعلّم ═══ */
+.gates{grid-template-columns:repeat(7,minmax(0,1fr))}
+.gate-btn{gap:6px;padding:12px 6px}
+.bt-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+#btOut .jr-scroll{overflow-x:auto}
+@media (max-width:760px){#btOut .jr-tbl{min-width:620px}#btOut .jr-tbl td,#btOut .jr-tbl th{white-space:nowrap}}
+.bt-form label{display:grid;gap:4px;font-size:var(--fs-xs);font-weight:600;color:var(--main-txt2)}
+.bt-form input,.bt-form select{font:inherit;font-size:var(--t-sm);padding:7px 8px;border:1px solid var(--main-border);border-radius:8px;width:110px;background:#fff;color:var(--main-txt)}
+.bt-form select{width:auto}
+.bt-warn{border:1px solid var(--amber);background:var(--amber2);border-radius:10px;padding:10px 14px;font-size:var(--t-sm);line-height:1.8;color:var(--main-txt);margin-bottom:14px}
+.bt-warn ul{margin:4px 0 0;padding-inline-start:18px}
+.bt-rec{font-size:var(--fs-xs);color:var(--main-txt2);direction:ltr;unicode-bidi:isolate}
+.cal{display:grid;gap:6px;margin-top:6px}
+.cal-row{display:grid;grid-template-columns:70px 1fr 50px;gap:8px;align-items:center;font-size:var(--fs-xs);color:var(--main-txt2)}
+.cal-bars{position:relative;height:18px;background:var(--main-bg2);border-radius:4px;direction:ltr}
+.cal-bars i{position:absolute;top:0;bottom:0;left:0;border-radius:4px}
+.cal-bars i.p{background:rgba(44,123,229,.35)} .cal-bars i.o{background:var(--blue);height:6px;top:6px}
+.cand{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--main-border);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.cand .env-reg{flex:1;min-width:220px;font-size:var(--detail-text)}
+.ev-tag{font-size:var(--fs-xs);font-weight:800;border-radius:999px;padding:3px 10px}
+.ev-tag.strong{background:var(--green2);color:#00954e}.ev-tag.weak{background:var(--amber2);color:#b77900}.ev-tag.none{background:var(--main-bg2);color:var(--main-txt2)}
+@media(max-width:1280px){.gate-btn{font-size:var(--t-sm)}.gate-ico{font-size:var(--detail-text)}}
+@media(max-width:860px){.gates{grid-template-columns:repeat(4,minmax(0,1fr))}.cal-row{grid-template-columns:56px 1fr 40px}}
 </style>
 
 <div class="app">
@@ -1028,6 +1052,7 @@ body.gate-market .stock-hdr{display:none!important}
   <button class="gate-btn" data-gate="trade" onclick="setGate('trade')"><span class="gate-ico">🎯</span>التداول</button>
   <button class="gate-btn" data-gate="monitor" onclick="setGate('monitor')"><span class="gate-ico">🛰️</span>المتابعة والخروج</button>
   <button class="gate-btn" data-gate="market" onclick="setGate('market')"><span class="gate-ico">🌡️</span>بيئة السوق</button>
+  <button class="gate-btn" data-gate="learn" onclick="setGate('learn')"><span class="gate-ico">🧪</span>الاختبار والتعلّم</button>
 </nav>
 
 <!-- ═══ SELECTED STOCK (shared by all gates) ═══ -->
@@ -1547,6 +1572,35 @@ body.gate-market .stock-hdr{display:none!important}
     </div>
   </section>
 
+  <!-- ═══════════ GATE 7: BACKTEST & LEARNING ═══════════ -->
+  <section class="gate" id="gate-learn" hidden>
+    <div class="env-grid">
+      <div class="card span-2"><div class="card-hdr"><span class="card-title">🧪 اختبار تاريخي للاختراقات وقواعد الخروج</span></div>
+        <div class="card-body">
+          <form class="bt-form" id="btForm" onsubmit="btRun(event)">
+            <label>الأسهم<select name="list"><option value="leaders30">Leaders 30</option><option value="nasdaq50">Nasdaq 50</option><option value="sp100">S&P 100</option><option value="broad">S&P 500 (~250)</option></select></label>
+            <label>السنوات<select name="years"><option>3</option><option selected>5</option><option>10</option></select></label>
+            <label>الهدف (%)<input name="target" type="number" min="3" max="50" step="0.5" value="10"></label>
+            <label>الوقف (%)<input name="stop" type="number" min="2" max="10" step="0.5" value="5"></label>
+            <label>المدة (جلسات)<input name="horizon" type="number" min="5" max="60" step="1" value="20"></label>
+            <label>التكاليف لكل صفقة (%)<input name="cost" type="number" min="0" max="2" step="0.05" value="0.2"></label>
+            <button class="scan-btn" id="btBtn" type="submit">▶ تشغيل الاختبار</button>
+          </form>
+          <div class="jr-msg" id="btStatus"></div>
+          <p class="fine">الاختراق: إغلاق فوق أعلى قمة لـ 50 جلسة بحجم 1.4 ضعف المتوسط، والسهم في اتجاه صاعد. النجاح: بلوغ الهدف قبل الوقف خلال المدة. كل قرار يستعمل بيانات يومه فقط، والدخول بإغلاق يوم الاختراق. هذه فرضيات قابلة للتعديل، لا قواعد أصلية من مينيرفيني.</p>
+        </div></div>
+      <div class="span-2" id="btOut"></div>
+    </div>
+    <div class="rep card" id="rep-learn">
+      <div class="rep-head">
+        <button class="rep-btn" id="repBtn-learn" onclick="makeReport('learn')">📝 تقرير مكتوب: ماذا يقول الاختبار التاريخي؟</button>
+        <span class="rep-note">تكتبه المنصة مباشرة من نتائج الاختبار، بلغة الواجهة المختارة، دون ذكاء اصطناعي ودون أي كلفة.</span>
+      </div>
+      <div class="rep-status" id="repSt-learn" aria-live="polite"></div>
+      <article class="rep-out" id="repOut-learn" hidden data-no-i18n></article>
+    </div>
+  </section>
+
   <!-- ═══════════ GATE 6: MONITOR & EXIT ═══════════ -->
   <section class="gate" id="gate-monitor" hidden>
     <div class="gate-empty" data-needs-stock>اختر سهماً أولاً لنراقب ما بعد اختراقه، ونقارن خطط الخروج.</div>
@@ -1728,6 +1782,7 @@ function setLang(l){
   document.title='SEPA Scanner';
   try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
   try{ if(typeof renderEnvAll==='function' && ENV) renderEnvAll(); }catch(e){}
+  try{ const o=document.getElementById('repOut-learn'); if(o&&!o.hidden&&BT.result)makeReport('learn'); }catch(e){}
   try{ if(typeof updateForecastQuestion==='function' && document.getElementById('forecastForm')?.dataset.symbol) updateForecastQuestion(); }catch(e){}
 }
 function i18nStart(){
@@ -2057,7 +2112,8 @@ function renderAdjPlan(d){
   const s=jrStats(), entry=d.pivot;
   if(!Number.isFinite(entry)){el.innerHTML='';return;}
   const st=entry*(1-s.stop/100), tg=entry*(1+s.target/100);
-  el.innerHTML=`<b>📐</b> ${s.src==='stats'?'حسب إحصاءاتك':'حسب القيم الافتراضية'}${s.chop?' وبيئة السوق المتذبذبة':''}: وقف <b>${usd(st)}</b> (-${s.stop.toFixed(1)}%)، وهدف <b>${usd(tg)}</b> (+${s.target.toFixed(1)}%).
+  const ap=LS.get('sepa_rule_approved',null);
+  el.innerHTML=(ap?`<b>✅</b> قاعدة الخروج المعتمدة بعد الاختبار: <b>${BT_RULE[ap.rule]?.[0]||ap.rule}</b> <span class="bt-rec">(${ap.id})</span><br>`:'')+`<b>📐</b> ${s.src==='stats'?'حسب إحصاءاتك':'حسب القيم الافتراضية'}${s.chop?' وبيئة السوق المتذبذبة':''}: وقف <b>${usd(st)}</b> (-${s.stop.toFixed(1)}%)، وهدف <b>${usd(tg)}</b> (+${s.target.toFixed(1)}%).
     <button class="jr-btn" type="button" onclick="useAdjPlan()">استعملهما في الحاسبة</button>`;
 }
 function useAdjPlan(){
@@ -2167,6 +2223,131 @@ function reportMonitor(d,L){
     ar:'هذه حسابات ورقية قبل التكاليف، ولا تنفّذ أي أمر. نفترض البيع بسعر الافتتاح إذا فُتحت الجلسة تحت الوقف، ونفترض الوقف أولاً إذا لمس السعر الهدف والوقف في اليوم نفسه. والعتبات (5% متابعة، و3% عودة للقاعدة، و1.4 ضعف الحجم) فرضيات قابلة للتعديل بعد الاختبار.',
     en:'These are paper calculations before costs; no order is placed. We assume a sale at the open when a session opens below the stop, and the stop first when price touches both target and stop on the same day. The thresholds (5% follow-through, 3% back into the base, 1.4× volume) are assumptions to adjust after testing.',
     fr:'Ce sont des calculs sur papier, avant coûts ; aucun ordre n’est passé. Nous supposons une vente à l’ouverture si la séance ouvre sous le stop, et le stop d’abord si le prix touche l’objectif et le stop le même jour. Les seuils (5 % de suivi, 3 % de retour dans la base, volume ×1,4) sont des hypothèses à ajuster après test.'}));
+  return S.join('\n\n');
+}
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// البوابة السابعة: الاختبار التاريخي والتعلّم (ورقي فقط)
+// لا شيء يُعتمد تلقائياً: كل تعديل مرشح يحتاج موافقتك، ويُسجَّل مع إصدار القواعد والبيانات.
+// ═══════════════════════════════════════════════════════
+const BT={job:null,result:(()=>{try{return JSON.parse(localStorage.getItem('sepa_bt_last'))}catch(e){return null}})(),status:''};
+const BT_RULE={fixed:['وقف وهدف ثابتان','بيع المركز كله عند الوقف أو الهدف أو نهاية المدة'],
+  tiered:['وقف متدرّج','نصف عند −6% ونصف عند −10%'],
+  partial:['بيع جزئي','نصف عند الهدف، ثم وقف الباقي عند سعر الدخول'],
+  base:['خروج عند العودة للقاعدة','بيع بالإغلاق إذا عاد السعر 3% تحت نقطة الاختراق']};
+const BT_WARN={survivorship_bias:'الأسهم هي القائمة الحالية، فالأسهم المشطوبة أو الخاسرة التي خرجت من المؤشر غائبة. هذا يجمّل النتائج (تحيّز البقاء).',
+  adjusted_prices_only:'الأسعار معدّلة للتوزيعات والتجزئة من Yahoo، وقد تختلف قليلاً عن أسعار التنفيذ الفعلية.',
+  paper_only:'نتائج افتراضية على الورق، لا صفقات فعلية.',
+  small_sample:'العيّنة أقل من 100 صفقة: النتائج غير مستقرة.',
+  same_bar_ambiguity:'في بعض الأيام لمس السعر الهدف والوقف معاً. افترضنا الوقف أولاً، وهذا متحفّظ.'};
+function btRun(ev){
+  ev.preventDefault();
+  const f=new FormData(ev.target), cfg=Object.fromEntries(f.entries());
+  // تسجيل الإعداد قبل معرفة النتيجة
+  const runs=LS.get('sepa_bt_runs',[]); runs.unshift({config:cfg,started:new Date().toISOString(),rules_version:'bt-1.0'}); LS.set('sepa_bt_runs',runs.slice(0,20));
+  document.getElementById('btBtn').disabled=true; BT.status='⏳ جارٍ جلب البيانات التاريخية…'; renderBtStatus();
+  fetch('/api/backtest/start',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)})
+    .then(r=>r.json()).then(j=>{BT.job=j.job;btPoll();}).catch(()=>{BT.status='تعذّر بدء الاختبار.';btDone();});
+}
+function btPoll(){
+  fetch('/api/backtest/status/'+BT.job).then(r=>r.json()).then(j=>{
+    if(j.status==='done'){
+      BT.result=j.result; LS.set('sepa_bt_last',j.result); BT.status='';
+      const runs=LS.get('sepa_bt_runs',[]); if(runs[0]&&!runs[0].data_version){Object.assign(runs[0],{data_version:j.result.data_version,events:j.result.events,finished:new Date().toISOString()});LS.set('sepa_bt_runs',runs);}
+      btDone(); try{renderBacktest(); refreshReports();}catch(e){console.error(e);} return;}
+    if(j.status==='error'){BT.status='فشل الاختبار. حاول مرة أخرى بعد قليل.';btDone();return;}
+    BT.status=(j.status==='fetching'?'⏳ جارٍ جلب البيانات التاريخية…':'⏳ جارٍ حساب الصفقات والاختبار المتدحرج…')+` ${Math.round((j.progress||0)*100)}%`;
+    renderBtStatus(); setTimeout(btPoll,1500);
+  }).catch(()=>setTimeout(btPoll,3000));
+}
+function btDone(){document.getElementById('btBtn').disabled=false;renderBtStatus();}
+function renderBtStatus(){const e=document.getElementById('btStatus');if(e)e.textContent=BT.status;}
+const fxp=(v,k=1)=>Number.isFinite(v)?(v>=0?'+':'')+v.toFixed(k)+'%':'—';
+const ciTxt=(a,k=1)=>a&&Number.isFinite(a[0])&&Number.isFinite(a[1])?`[${a[0].toFixed(k)} … ${a[1].toFixed(k)}]`:'—';
+function renderBacktest(){
+  renderBtStatus();
+  const out=document.getElementById('btOut'), r=BT.result; if(!out)return;
+  if(!r){out.innerHTML='<p class="fine">لم يُشغَّل اختبار بعد. اختر الإعدادات واضغط «تشغيل الاختبار». قد يستغرق الجلب دقيقة أو أكثر في أول مرة.</p>';return;}
+  if(r.error){out.innerHTML='<p class="fine">لا توجد اختراقات كافية في هذه البيانات. جرّب قائمة أوسع أو سنوات أكثر.</p>';return;}
+  const pv=(l,v,sub)=>`<div class="pv"><span>${l}</span><strong><bdi dir="ltr">${v}</bdi></strong>${sub?`<small>${sub}</small>`:''}</div>`;
+  const C=r.comparison, best=Object.entries(C).sort((a,b)=>(b[1].expectancy_net??-1e9)-(a[1].expectancy_net??-1e9))[0][0];
+  const wf=r.walk_forward, ap=LS.get('sepa_rule_approved',null), rej=LS.get('sepa_rule_rejected',{});
+  const card=(title,body,span)=>`<div class="card${span?' span-2':''}" style="margin-bottom:16px"><div class="card-hdr"><span class="card-title">${title}</span></div><div class="card-body">${body}</div></div>`;
+  let h=`<div class="bt-warn"><b>⚠️ حدود هذه النتائج</b><ul>${r.warnings.map(w=>`<li>${BT_WARN[w]||w}</li>`).join('')}</ul></div>`;
+  h+=card('📋 ملخص التشغيل',`<div class="plan-grid">${pv('الصفقات المختبرة',r.events,`${r.symbols} سهماً`)+pv('الفترة',`${r.period[0]} → ${r.period[1]}`)+
+    pv('نسبة النجاح الأساسية',r.base_rate+'%',`+${r.config.target}% قبل −${r.config.stop}% خلال ${r.config.horizon} جلسة`)+pv('التكاليف',r.config.cost+'%','لكل صفقة')}</div>
+    <p class="bt-rec">rules ${r.rules_version} · data ${r.data_version} · ${r.universe} · ${r.lookback_years}y · ${r.run_at||''}</p>`,true);
+  h+=card('⚖️ قواعد الخروج على الفرص نفسها وبالتكاليف نفسها',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>القاعدة</th><th>الصفقات</th><th>نسبة الربح [فاصل 95%]</th><th>متوسط الربح</th><th>متوسط الخسارة</th><th>العائد المتوقع بعد التكاليف [فاصل 95%]</th><th>أقصى تراجع</th><th>متوسط المدة</th></tr></thead><tbody>${
+    Object.entries(C).map(([k,m])=>`<tr class="${k===best?'best':''}"><td><b>${BT_RULE[k][0]}</b><br><small>${BT_RULE[k][1]}</small></td>
+      <td class="num">${m.n}</td><td class="num">${m.win_rate}% <small>${ciTxt(m.win_ci)}</small></td><td class="num up">${fxp(m.avg_gain)}</td><td class="num dn">${fxp(m.avg_loss)}</td>
+      <td class="num ${m.expectancy_net>=0?'up':'dn'}">${fxp(m.expectancy_net,2)} <small>${ciTxt(m.expectancy_ci,2)}</small></td><td class="num dn">${fxp(m.max_drawdown)}</td><td class="num">${m.avg_days}</td></tr>`).join('')}</tbody></table></div>
+    <p class="fine">إذا كان فاصل الثقة يضم الصفر، فلا دليل على أن القاعدة رابحة. أقصى تراجع محسوب لمحفظة تضع 10% من رأس المال في كل صفقة.</p>`,true);
+  h+=card('📅 هل تتراجع الفعالية؟ (الوقف والهدف الثابتان حسب السنة)',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>السنة</th><th>الصفقات</th><th>نسبة الربح</th><th>العائد المتوقع [فاصل 95%]</th></tr></thead><tbody>${
+    r.years.map(y=>`<tr><td class="num">${y.year}</td><td class="num">${y.n}</td><td class="num">${y.win_rate}%</td><td class="num ${y.expectancy_net>=0?'up':'dn'}">${fxp(y.expectancy_net,2)} <small>${ciTxt(y.expectancy_ci,2)}</small></td></tr>`).join('')}</tbody></table></div>
+    <p class="fine">سنة ضعيفة قد تعني بيئة سوق سيئة، لا أن الاستراتيجية فقدت فعاليتها. لا نفترض عودة الفعالية دون دليل.</p>`);
+  const bm=wf.brier_model, bb=wf.brier_base_rate;
+  h+=card('🔁 الاختبار المتدحرج (خارج العينة)',`${wf.folds.length?`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>التدريب</th><th>الاختبار</th><th>القاعدة المختارة</th><th>في التدريب</th><th>خارج العينة</th><th>الثابتة خارج العينة</th></tr></thead><tbody>${
+    wf.folds.map(f=>`<tr><td class="num">${f.train[0].slice(0,7)} → ${f.train[1].slice(0,7)} <small>(${f.n_train})</small></td><td class="num">${f.test[0].slice(0,7)} → ${f.test[1].slice(0,7)} <small>(${f.n_test})</small></td>
+      <td>${BT_RULE[f.chosen][0]}</td><td class="num">${fxp(f.train_expectancy,2)}</td><td class="num ${f.test_expectancy>=0?'up':'dn'}">${fxp(f.test_expectancy,2)}</td><td class="num">${fxp(f.test_baseline,2)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="plan-grid" style="margin-top:10px">${pv('القاعدة المختارة خارج العينة',fxp(wf.oos_chosen.expectancy_net,2),ciTxt(wf.oos_chosen.expectancy_ci,2))+pv('الثابتة خارج العينة',fxp(wf.oos_baseline.expectancy_net,2),ciTxt(wf.oos_baseline.expectancy_ci,2))}</div>`
+    :'<p class="fine">البيانات لا تكفي لفترات تدريب واختبار متتالية. جرّب سنوات أكثر.</p>'}
+    <p class="fine">في كل فترة نختار القاعدة الأفضل على التدريب وحده، ثم نقيسها على الأشهر التالية التي لم تُرَ. إذا كان أداؤها خارج العينة أضعف بكثير، فالاختيار كان صدفة.</p>`);
+  h+=card('🎯 معايرة الاحتمالات',`${wf.n_predictions?`<div class="plan-grid">${pv('Brier للنموذج',bm??'—','أقل = أفضل')+pv('Brier للمعدل الأساسي',bb??'—')}</div>
+    <p class="fine">${bm!=null&&bb!=null?(bm<bb?'النموذج (معدلات فئات التدريب) أفضل قليلاً من المعدل الأساسي خارج العينة.':'النموذج ليس أفضل من المعدل الأساسي خارج العينة: لا تعتمد على فئاته.'):''}</p>
+    <div class="cal">${wf.calibration.map(c=>`<div class="cal-row"><span>${c.bin[0]}–${c.bin[1]}%</span><div class="cal-bars"><i class="p" style="width:${c.predicted}%"></i><i class="o" style="width:${c.observed}%"></i></div><span>${c.observed}% <small>(${c.n})</small></span></div>`).join('')}</div>
+    <p class="fine">الشريط الفاتح هو الاحتمال المتوقع، والخط الداكن هو النسبة الفعلية. كلما تطابقا كانت الاحتمالات معايرة.</p>`:'<p class="fine">لا توجد تنبؤات خارج العينة بعد.</p>'}`);
+  h+=card('🧭 تعديلات مرشحة (لا تُعتمد إلا بموافقتك)',`${r.candidates.map(c=>{
+      const isAp=ap&&ap.id===c.id, isRej=rej[c.id];
+      const ev={strong:'دليل قوي',weak:'دليل ضعيف',none:'لا دليل'}[c.evidence];
+      return `<div class="cand"><div class="env-reg">${BT_RULE[c.rule][0]} بدل الوقف والهدف الثابتين
+        <div class="env-sub">الفرق في العائد المتوقع: <b><bdi dir="ltr">${fxp(c.diff_mean,2)} ${ciTxt(c.diff_ci,2)}</bdi></b> على ${c.n} صفقة، وفي النصف الأحدث <b><bdi dir="ltr">${fxp(c.diff_recent,2)}</bdi></b></div></div>
+        <span class="ev-tag ${c.evidence}">${ev}</span>
+        ${isAp?'<b style="color:#00954e">✅ معتمدة</b> <button class="jr-btn" onclick="btRevoke()">إلغاء الاعتماد</button>':isRej?'<span class="fine">مرفوضة</span>':
+          `<button class="jr-btn pri" ${c.evidence==='none'?'disabled':''} onclick="btApprove('${c.id}')">اعتمد</button><button class="jr-btn" onclick="btReject('${c.id}')">ارفض</button>`}</div>`;}).join('')}
+    <p class="fine">«دليل قوي» = فاصل الفرق كله فوق الصفر، في الفترة كلها وفي نصفها الأحدث، على 60 صفقة على الأقل. الاعتماد يُسجَّل مع إصدار القواعد والبيانات، ويظهر في خطة التداول، ولا يغيّر أي حساب آخر.</p>
+    ${ap?`<p class="bt-rec">approved: ${ap.id} · ${ap.approved_at}</p>`:''}`,true);
+  const runs=LS.get('sepa_bt_runs',[]);
+  if(runs.length)h+=card('🗂️ سجل التشغيلات',`<div class="jr-scroll"><table class="jr-tbl"><thead><tr><th>البدء</th><th>الإعداد</th><th>إصدار البيانات</th><th>الصفقات</th></tr></thead><tbody>${
+    runs.slice(0,8).map(x=>`<tr><td class="num">${(x.started||'').slice(0,16).replace('T',' ')}</td><td class="num">${esc(x.config.list)} · ${x.config.years}y · +${x.config.target}/−${x.config.stop} · ${x.config.horizon}d · ${x.config.cost}%</td><td class="num">${x.data_version||'—'}</td><td class="num">${x.events??'—'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="fine">نسجّل الإعداد قبل معرفة النتيجة، حتى لا نختار بعد ذلك ما يناسبنا.</p>`,true);
+  out.innerHTML=`<div class="env-grid">${h}</div>`;
+}
+function btApprove(id){
+  const c=BT.result?.candidates.find(x=>x.id===id); if(!c)return;
+  LS.set('sepa_rule_approved',{id,rule:c.rule,rules_version:BT.result.rules_version,data_version:BT.result.data_version,config:BT.result.config,evidence:c.evidence,approved_at:new Date().toISOString().slice(0,16).replace('T',' ')});
+  renderBacktest();
+}
+function btRevoke(){localStorage.removeItem('sepa_rule_approved');renderBacktest();}
+function btReject(id){const r=LS.get('sepa_rule_rejected',{});r[id]=new Date().toISOString();LS.set('sepa_rule_rejected',r);renderBacktest();}
+// تقرير الاختبار (ثلاث لغات)
+function reportBacktest(L){
+  const r=BT.result; if(!r||r.error)return null;
+  const C=r.comparison, f=C.fixed, wf=r.walk_forward, S=[];
+  const nm={fixed:{ar:'الوقف والهدف الثابتان',en:'the fixed stop and target',fr:'le stop et l’objectif fixes'},tiered:{ar:'الوقف المتدرّج',en:'the tiered stop',fr:'le stop échelonné'},partial:{ar:'البيع الجزئي',en:'the partial sale',fr:'la vente partielle'},base:{ar:'الخروج عند العودة للقاعدة',en:'the exit on a return to the base',fr:'la sortie au retour dans la base'}};
+  const best=Object.entries(C).sort((a,b)=>(b[1].expectancy_net??-1e9)-(a[1].expectancy_net??-1e9))[0][0];
+  const zero=a=>a&&a[0]<=0&&a[1]>=0;
+  S.push(rT(L,{ar:'## ماذا اختبرنا؟',en:'## What did we test?',fr:'## Qu’avons-nous testé ?'}));
+  S.push(rT(L,{
+    ar:`اختبرنا ${r.events} اختراقاً في ${r.symbols} سهماً بين ${r.period[0]} و${r.period[1]}. الاختراق إغلاق فوق أعلى قمة لـ 50 جلسة بحجم مرتفع والسهم في اتجاه صاعد. وعددنا الصفقة ناجحة إذا بلغت +${r.config.target}% قبل −${r.config.stop}% خلال ${r.config.horizon} جلسة. نجح ${r.base_rate}% منها. وطرحنا ${r.config.cost}% تكاليف من كل صفقة.`,
+    en:`We tested ${r.events} breakouts in ${r.symbols} stocks between ${r.period[0]} and ${r.period[1]}. A breakout is a close above the 50-session high on strong volume, with the stock in an uptrend. A trade counted as a success if it reached +${r.config.target}% before −${r.config.stop}% within ${r.config.horizon} sessions. ${r.base_rate}% did. We deducted ${r.config.cost}% in costs from every trade.`,
+    fr:`Nous avons testé ${r.events} cassures sur ${r.symbols} actions entre le ${r.period[0]} et le ${r.period[1]}. Une cassure est une clôture au-dessus du plus haut sur 50 séances, avec un fort volume et une tendance haussière. Un trade est réussi s’il atteint +${r.config.target} % avant −${r.config.stop} % en ${r.config.horizon} séances. ${r.base_rate} % y sont parvenus. Nous avons retiré ${r.config.cost} % de coûts sur chaque trade.`}));
+  S.push(rT(L,{ar:'## النتيجة',en:'## The result',fr:'## Le résultat'}));
+  S.push(rT(L,{
+    ar:`بالوقف والهدف الثابتين كان العائد المتوقع ${fxp(f.expectancy_net,2)} للصفقة بعد التكاليف، وفاصل الثقة ${ciTxt(f.expectancy_ci,2)}. ${zero(f.expectancy_ci)?'الفاصل يضم الصفر، فلا دليل على أفضلية حقيقية.':f.expectancy_net>0?'الفاصل كله فوق الصفر، وهذه أفضلية إحصائية في هذه العيّنة.':'الفاصل كله تحت الصفر: القاعدة خاسرة في هذه العيّنة.'} وأفضل قاعدة خروج على الفرص نفسها كانت ${nm[best].ar} (${fxp(C[best].expectancy_net,2)}).`,
+    en:`With the fixed stop and target, the expected return was ${fxp(f.expectancy_net,2)} per trade after costs, with a confidence interval of ${ciTxt(f.expectancy_ci,2)}. ${zero(f.expectancy_ci)?'The interval includes zero, so there is no evidence of a real edge.':f.expectancy_net>0?'The whole interval is above zero: a statistical edge in this sample.':'The whole interval is below zero: the rule loses in this sample.'} On the same opportunities, the best exit rule was ${nm[best].en} (${fxp(C[best].expectancy_net,2)}).`,
+    fr:`Avec le stop et l’objectif fixes, le rendement attendu était de ${fxp(f.expectancy_net,2)} par trade après coûts, avec un intervalle de confiance de ${ciTxt(f.expectancy_ci,2)}. ${zero(f.expectancy_ci)?'L’intervalle contient zéro : aucune preuve d’un vrai avantage.':f.expectancy_net>0?'Tout l’intervalle est au-dessus de zéro : un avantage statistique dans cet échantillon.':'Tout l’intervalle est sous zéro : la règle perd dans cet échantillon.'} Sur les mêmes occasions, la meilleure règle de sortie a été ${nm[best].fr} (${fxp(C[best].expectancy_net,2)}).`}));
+  S.push(rT(L,{ar:'## خارج العينة',en:'## Out of sample',fr:'## Hors échantillon'}));
+  S.push(rT(L,{
+    ar:`في الاختبار المتدحرج (${wf.folds.length} فترات) اخترنا القاعدة على التدريب وحده، فكان عائدها خارج العينة ${fxp(wf.oos_chosen.expectancy_net,2)} مقابل ${fxp(wf.oos_baseline.expectancy_net,2)} للثابتة. ${wf.brier_model!=null?`وفي المعايرة، Brier النموذج ${wf.brier_model} مقابل ${wf.brier_base_rate} للمعدل الأساسي، ${wf.brier_model<wf.brier_base_rate?'فالنموذج أفضل قليلاً.':'فالنموذج ليس أفضل من المعدل الأساسي.'}`:''}`,
+    en:`In the walk-forward test (${wf.folds.length} periods) we chose the rule on training data only; out of sample it returned ${fxp(wf.oos_chosen.expectancy_net,2)} versus ${fxp(wf.oos_baseline.expectancy_net,2)} for the fixed rule. ${wf.brier_model!=null?`For calibration, the model’s Brier score is ${wf.brier_model} against ${wf.brier_base_rate} for the base rate, ${wf.brier_model<wf.brier_base_rate?'so the model is slightly better.':'so the model is no better than the base rate.'}`:''}`,
+    fr:`Dans le test glissant (${wf.folds.length} périodes), nous avons choisi la règle sur l’entraînement seul ; hors échantillon elle a rendu ${fxp(wf.oos_chosen.expectancy_net,2)} contre ${fxp(wf.oos_baseline.expectancy_net,2)} pour la règle fixe. ${wf.brier_model!=null?`Pour la calibration, le score de Brier du modèle est ${wf.brier_model} contre ${wf.brier_base_rate} pour le taux de base, ${wf.brier_model<wf.brier_base_rate?'le modèle est donc un peu meilleur.':'le modèle n’est donc pas meilleur que le taux de base.'}`:''}`}));
+  S.push(rT(L,{ar:'## الحدود',en:'## Limits',fr:'## Limites'}));
+  S.push(rT(L,{
+    ar:'الأسهم هي القائمة الحالية، فالمشطوبة غائبة، وهذا يجمّل النتائج. والنتائج ورقية، والأسعار معدّلة. ولا نعتمد أي تعديل إلا بعد موافقتك، ويُسجَّل الاعتماد مع إصدار القواعد والبيانات.',
+    en:'The stocks are today’s list, so delisted names are missing, which flatters the results. Results are on paper, with adjusted prices. No change is adopted without your approval, and every approval is logged with the rules and data versions.',
+    fr:'Les actions sont la liste actuelle : les titres radiés manquent, ce qui embellit les résultats. Les résultats sont sur papier, avec des prix ajustés. Aucun changement n’est adopté sans votre accord, et chaque accord est enregistré avec les versions des règles et des données.'}));
   return S.join('\n\n');
 }
 </script>
@@ -2495,18 +2676,20 @@ function showReport(kind,text){
   out.dataset.text=text.replace(/^## /gm,''); out.hidden=false;
 }
 function refreshReports(){
-  for(const kind of ['analysis','forecast','trade','monitor']){
+  for(const kind of ['analysis','forecast','trade','monitor','learn']){
     const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind), btn=document.getElementById('repBtn-'+kind);
     if(!out)continue;
     const d=currentData;
-    btn.disabled=!d||(kind==='forecast'&&!fcCurve(d.sym).points.length)||(kind==='monitor'&&!monFor(d));
+    btn.disabled=kind==='learn'?!BT.result:(!d||(kind==='forecast'&&!fcCurve(d.sym).points.length)||(kind==='monitor'&&!monFor(d)));
     st.textContent=d&&kind==='forecast'&&btn.disabled?REP_UI[repL()].nofc:'';
     // تقرير مفتوح يُعاد بناؤه بلغة الواجهة وبالأرقام الحالية
+    if(kind==='learn'){ if(!out.hidden&&!btn.disabled)makeReport(kind); else if(btn.disabled){out.hidden=true;out.innerHTML='';} continue; }
     if(!out.hidden&&d&&!btn.disabled&&out.dataset.sym===d.sym)makeReport(kind); else {out.hidden=true;out.innerHTML='';}
   }
 }
 function makeReport(kind){
   const d=currentData,L=repL(),st=document.getElementById('repSt-'+kind);
+  if(kind==='learn'){const t=reportBacktest(L); if(t){st.textContent='';showReport(kind,t);} return;}
   if(!d){st.textContent=REP_UI[L].nostock;return;}
   const text=kind==='analysis'?reportAnalysis(d,L):kind==='forecast'?reportForecast(d,L):kind==='monitor'?reportMonitor(d,L):reportTrade(d,L);
   if(!text){st.textContent=REP_UI[L].nofc;return;}
@@ -3255,8 +3438,9 @@ function setGate(g){
     const on=b.dataset.gate===g; b.classList.toggle('on',on); b.setAttribute('aria-selected',on);
   });
   document.querySelectorAll('.gate').forEach(s=>s.hidden=s.id!=='gate-'+g);
-  document.body.classList.toggle('gate-market',g==='market');
+  document.body.classList.toggle('gate-market',g==='market'||g==='learn');
   if(g==='market')renderEnvGate();
+  if(g==='learn')renderBacktest();
   if(currentData)renderGate(currentData);
   document.querySelector('.main').scrollTop=0;
   if(window.matchMedia('(max-width:860px)').matches){

@@ -14,6 +14,7 @@ import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
 import threading
+import time
 import json
 import os
 import re
@@ -219,6 +220,73 @@ def api_monitor(sym):
         'monitor': T.monitor(bars, idx, entry, pivot, stop),
         'exits': T.simulate_exits(bars, idx, entry, stop, target_pct=target),
     })
+
+
+# ═══════════════════════════════════════════════════════════
+# الاختبار التاريخي والتعلّم (ورقي فقط) — يعمل في خيط مستقل لأن جلب 5 سنوات يأخذ وقتاً
+# ═══════════════════════════════════════════════════════════
+_BT_JOBS = {}
+_BT_CACHE = {}
+_bt_lock = threading.Lock()
+
+
+def _bt_cfg(args):
+    def f(k, lo, hi, d):
+        try:
+            return max(lo, min(hi, float(args.get(k, d))))
+        except (TypeError, ValueError):
+            return d
+    return {
+        'list': args.get('list') if args.get('list') in LISTS else 'leaders30',
+        'years': int(f('years', 3, 10, 5)),
+        'target': f('target', 3, 50, 10), 'stop': f('stop', 2, 10, 5),
+        'horizon': int(f('horizon', 5, 60, 20)), 'cost': f('cost', 0, 2, 0.2),
+    }
+
+
+@app.route('/api/backtest/start', methods=['POST'])
+def api_backtest_start():
+    import backtest_engine as B
+    import uuid
+    cfg = _bt_cfg(request.get_json(silent=True) or request.args)
+    key = json.dumps(cfg, sort_keys=True)
+    with _bt_lock:
+        hit = _BT_CACHE.get(key)
+        if hit and time.time() - hit[0] < 6 * 3600:
+            jid = uuid.uuid4().hex[:12]
+            _BT_JOBS[jid] = {'status': 'done', 'progress': 1, 'result': hit[1], 'cached': True}
+            return jsonify({'job': jid})
+    jid = uuid.uuid4().hex[:12]
+    _BT_JOBS[jid] = {'status': 'fetching', 'progress': 0}
+
+    def work():
+        job = _BT_JOBS[jid]
+        try:
+            tickers = list(dict.fromkeys(LISTS[cfg['list']]))
+            data = D.history_many(tickers, f"{cfg['years']}y")
+            job.update(status='computing', progress=0.3)
+            res = B.run_backtest(data, {k: cfg[k] for k in ('target', 'stop', 'horizon', 'cost')},
+                                 progress=lambda x: job.update(progress=0.3 + 0.6 * x))
+            res['universe'] = cfg['list']
+            res['lookback_years'] = cfg['years']
+            res['run_at'] = datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')
+            with _bt_lock:
+                _BT_CACHE[key] = (time.time(), res)
+            job.update(status='done', progress=1, result=res)
+        except Exception as e:
+            print(f'فشل الاختبار التاريخي: {e}')
+            job.update(status='error', error=str(e)[:200])
+
+    threading.Thread(target=work, daemon=True).start()
+    return jsonify({'job': jid})
+
+
+@app.route('/api/backtest/status/<jid>')
+def api_backtest_status(jid):
+    job = _BT_JOBS.get(jid)
+    if not job:
+        return jsonify({'error': 'not_found'}), 404
+    return jsonify(job)
 
 
 @app.route('/api/lists')
