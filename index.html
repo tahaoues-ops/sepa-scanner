@@ -994,6 +994,25 @@ body.gate-market .stock-hdr{display:none!important}
 .ev-tag.strong{background:var(--green2);color:#00954e}.ev-tag.weak{background:var(--amber2);color:#b77900}.ev-tag.none{background:var(--main-bg2);color:var(--main-txt2)}
 @media(max-width:1280px){.gate-btn{font-size:var(--t-sm)}.gate-ico{font-size:var(--detail-text)}}
 @media(max-width:860px){.gates{grid-template-columns:repeat(4,minmax(0,1fr))}.cal-row{grid-template-columns:56px 1fr 40px}}
+
+/* ═══ اختيار النظام: مينرفيني أو السلاحف ═══ */
+.sys-pick{display:flex;gap:4px;padding:4px;border:1.5px solid var(--main-border);border-radius:var(--radius);background:var(--main-bg)}
+.sys-btn{border:0;border-radius:8px;padding:8px 18px;background:none;color:var(--main-txt2);font:700 var(--fs-sm) var(--font);cursor:pointer;white-space:nowrap}
+.sys-btn.on{background:var(--green);color:#fff}
+.sys-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+body:not(.sys-turtle) :is(.tt-host,.tt-hdr){display:none!important}
+body.sys-turtle .gate:not(#gate-forecast)>:not(.tt-host),body.sys-turtle #rep-forecast,body.sys-turtle #stockHdr,body.sys-turtle #mktChip,body.sys-turtle #sbMkt,body.sys-turtle #sbMktDot{display:none!important}
+body:not(.has-stock) .tt-hdr{display:none!important}
+.tt-host .gate-empty{display:block!important}
+body.sys-turtle .fc-tile:has(#fcTarget){display:none}
+html[dir=ltr] :is(.tt-host .pv strong,.tt-host td.num,.tt-hdr .kpi-val){text-align:left}
+@media(min-width:861px){.top{gap:10px}.tiles{gap:8px}.top .tile{min-width:0;padding:6px 10px}.sys-pick{padding:3px;gap:2px}.sys-btn{padding:8px 10px}}
+.tt-side{flex-basis:100%!important}
+.tt-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tt-act{display:flex;gap:4px;align-items:center;white-space:nowrap}
+.tt-act input{width:96px;padding:5px 8px;border:1px solid var(--main-border);border-radius:8px;font:inherit;font-size:var(--t-sm);background:#fff;color:var(--main-txt)}
+.tt-host .calc select{font:inherit;font-size:var(--detail-text);padding:8px;border:1px solid var(--main-border);border-radius:8px;color:var(--main-txt);background:#fff;width:100%}
+@media(max-width:860px){.sys-pick{order:2;width:100%}.sys-btn{flex:1}}
 </style>
 
 <div class="app">
@@ -1006,6 +1025,10 @@ body.gate-market .stock-hdr{display:none!important}
       <div class="logo-txt">SEPA Scanner</div>
       <div class="logo-sub">Minervini · Precision · Timing · Risk</div>
     </div>
+  </div>
+  <div class="sys-pick" role="group" aria-label="نظام التداول">
+    <button class="sys-btn on" data-sys="minervini" aria-pressed="true" onclick="ttSwitch(false)">مينرفيني</button>
+    <button class="sys-btn" data-sys="turtle" aria-pressed="false" onclick="ttSwitch(true)">السلاحف</button>
   </div>
   <div class="tiles">
     <div class="tile tile-bal">
@@ -1729,6 +1752,8 @@ body.gate-market .stock-hdr{display:none!important}
 // يترجم النصوص الظاهرة عبر قاموس؛ الأرقام والرموز اللاتينية تُستبدل بخانات {0} {1}…
 // ═══════════════════════════════════════════════════════
 const I18N={lang:localStorage.getItem('sepa_lang')||'ar',dict:{}};
+// هل نظام السلاحف هو المختار؟ واجهته في turtle.js، ومنطقه في turtle_engine.py
+const ttOn=()=>document.body.classList.contains('sys-turtle'), ttSys=()=>ttOn()?'turtle':'';
 const LOC=()=>({en:'en-US',fr:'fr-FR'}[I18N.lang]||'ar');
 const AR_RE=/[؀-ۿ]/;
 const TOK_RE=/[A-Za-z0-9$%][A-Za-z0-9$%.,:+\-\/&×'’]*|[+\-−]?\d[\d.,:]*%?/g;
@@ -1781,6 +1806,7 @@ function setLang(l){
   if(typeof refreshTips==='function'){refreshTips(); const gp=document.getElementById('glossPanel'); if(gp&&!gp.hidden)openGloss(gp.querySelector('.gl-item.on')?.id.slice(3));}
   i18nBusy=true; try{i18nNode(document.body);}finally{i18nBusy=false;}
   document.title='SEPA Scanner';
+  if(ttOn()){ttLang();return;}
   try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
   try{ if(typeof renderEnvAll==='function' && ENV) renderEnvAll(); }catch(e){}
   try{ const o=document.getElementById('repOut-learn'); if(o&&!o.hidden&&BT.result)makeReport('learn'); }catch(e){}
@@ -2452,7 +2478,7 @@ function tipNode(term){
 }
 function addTips(root){
   (root||document).querySelectorAll(TIP_SEL).forEach(el=>{
-    if(el.querySelector(':scope > .tip'))return;
+    if(el.querySelector(':scope > .tip')||el.closest('.tt-host,.tt-hdr'))return;
     const tn=[...el.childNodes].filter(n=>n.nodeType===3);
     let hit=null,term=null;
     for(const n of tn){const t=n.__ar??n.nodeValue; const r=TIP_RULES.find(([w])=>t.includes(w)); if(r){hit=n;term=r[1];break;}}
@@ -2463,12 +2489,13 @@ function addTips(root){
 }
 function refreshTips(){
   const L=glossLang();
-  document.querySelectorAll('.tip').forEach(b=>{const g=GLOSS[b.dataset.term]?.[L]; if(g){b.title=g[0]+': '+g[1]; b.setAttribute('aria-label',g[0]);}});
+  document.querySelectorAll('.tip').forEach(b=>{const g=(ttOn()?ttGloss():GLOSS)[b.dataset.term]?.[L]; if(g){b.title=g[0]+': '+g[1]; b.setAttribute('aria-label',g[0]);}});
 }
 function openGloss(term){
-  const L=glossLang(), u=GLOSS_UI[L], p=document.getElementById('glossPanel');
+  const L=glossLang(), u=GLOSS_UI[L], p=document.getElementById('glossPanel'), dict=ttOn()?ttGloss():GLOSS;
+  if(ttOn()&&term==='pivot')term='breakout';
   p.querySelector('.gl-h').textContent=u[0]; p.querySelector('.gl-sub').textContent=u[1]; p.querySelector('.gl-x').textContent='✕ '+u[2];
-  p.querySelector('.gl-list').innerHTML=Object.entries(GLOSS).map(([k,v])=>
+  p.querySelector('.gl-list').innerHTML=Object.entries(dict).map(([k,v])=>
     `<div class="gl-item${k===term?' on':''}" id="gl-${k}"><b>${v[L][0]}</b><p>${v[L][1]}</p></div>`).join('');
   p.dir=L==='ar'?'rtl':'ltr'; p.hidden=false; document.getElementById('glossOv').hidden=false;
   if(term)document.getElementById('gl-'+term)?.scrollIntoView({block:'center'});
@@ -2696,6 +2723,7 @@ function showReport(kind,text){
   out.dataset.text=text.replace(/^## /gm,''); out.hidden=false;
 }
 function refreshReports(){
+  if(ttOn())return;
   for(const kind of ['analysis','forecast','trade','monitor','learn']){
     const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind), btn=document.getElementById('repBtn-'+kind);
     if(!out)continue;
@@ -2718,6 +2746,7 @@ function makeReport(kind){
 }
 </script>
 <script src="/i18n.js"></script>
+<script src="/turtle.js"></script>
 <script>
 // ─── رمز الدخول (اختياري): افتح الصفحة مرة بـ ?token=XXX فيُحفظ ويُرسل مع كل طلب /api ───
 (function(){
@@ -3010,6 +3039,7 @@ function rowKey(e,sym){
 // SELECT STOCK
 // ═══════════════════════════════════
 async function selectStock(sym){
+  if(ttOn())return ttSelect(sym);
   selectedSym=sym;
   document.querySelectorAll('.srow').forEach(r=>r.classList.toggle('sel',r.dataset.sym===sym));
   let d=scanResults.find(r=>r.sym===sym);
@@ -3031,6 +3061,7 @@ async function selectStock(sym){
 async function quickAnalyze(){
   const sym=document.getElementById('tickerIn').value.trim().toUpperCase();
   if(!sym)return;
+  if(ttOn())return ttSelect(sym);
   document.getElementById('prog').style.display='flex';
   document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
   try{
@@ -3461,7 +3492,7 @@ function setGate(g){
   document.body.classList.toggle('gate-market',g==='market'||g==='learn');
   if(g==='market')renderEnvGate();
   if(g==='learn')renderBacktest();
-  if(currentData)renderGate(currentData);
+  if(currentData||ttOn())renderGate(currentData);
   document.querySelector('.main').scrollTop=0;
   if(window.matchMedia('(max-width:860px)').matches){
     const y=document.querySelector('.gates').getBoundingClientRect().top+window.scrollY;
@@ -3469,6 +3500,7 @@ function setGate(g){
   }
 }
 function renderGate(d){
+  if(ttOn())return ttRender();
   if(currentGate==='scanner')renderScanSummary(d);
   if(currentGate==='analysis')renderCurrentTab(d);
   if(currentGate==='forecast')renderForecastGate(d);
@@ -3540,11 +3572,13 @@ function renderScanSummary(d){
 // ─── التنبؤ: حفظ النتائج الفعلية لكل أفق وبناء المنحنى منها ───
 // لا أرقام مختلقة: المنحنى يتكون فقط من تشغيلات حقيقية للمحرك على هذا السهم.
 let forecastCtx=null;
+// تنبؤات كل نظام منفصلة، لأن المستوى والشرط والاتجاه تختلف
+const fcKey=()=>!ttOn()?'sepa_fc':TT.data?.dir<0?'turtle_fc_short':'turtle_fc';
 function saveForecast(data){
   const ctx=forecastCtx; if(!ctx)return;
   const p=Number.isFinite(data.median_final)?data.median_final:data.partial_median;
   if(!Number.isFinite(p))return;
-  const all=LS.get('sepa_fc',{});
+  const all=LS.get(fcKey(),{});
   const rec=all[ctx.symbol]||{};
   const prev=rec[ctx.horizon];
   const up=[],down=[];
@@ -3556,8 +3590,8 @@ function saveForecast(data){
     rule:ctx.rule,pivot:ctx.pivot,session:ctx.session,at:new Date().toISOString(),
     up:[...new Set(up)].slice(0,6),down:[...new Set(down)].slice(0,6),
     agents:Object.entries(data.forecasters||{}).map(([k,a])=>({k,role:a.role_ar,final:a.final}))};
-  all[ctx.symbol]=rec; LS.set('sepa_fc',all);
-  if(prev&&Math.abs(prev.p-rec[ctx.horizon].p)>=10)
+  all[ctx.symbol]=rec; LS.set(fcKey(),all);
+  if(prev&&!ttOn()&&Math.abs(prev.p-rec[ctx.horizon].p)>=10)
     pushAlert(ctx.symbol,'fc',`تغيّر احتمال الاختراق خلال ${ctx.horizon} جلسة من ${prev.p}% إلى ${rec[ctx.horizon].p}%`);
 }
 // جلسات NYSE: عطل 2026–2027 (عطلة السبت تُرحّل للجمعة والأحد للاثنين)
@@ -3572,7 +3606,7 @@ function sessionDate(from,n){
   return d.toLocaleDateString(LOC(),{day:'numeric',month:'short',timeZone:'UTC'});
 }
 function fcCurve(sym){
-  const rec=LS.get('sepa_fc',{})[sym]||{};
+  const rec=LS.get(fcKey(),{})[sym]||{};
   const points=Object.keys(rec).map(Number).sort((a,b)=>a-b).map(h=>({h,...rec[h],date:sessionDate(rec[h].session,h)||''}));
   const bins=[];let prevH=0,prevP=0,nonMono=false;
   for(const pt of points){
@@ -3620,6 +3654,7 @@ function renderForecastGate(d){
   if(!agentsLive)renderAgents(sel);
 }
 function engineFactors(d){
+  if(ttOn())return ttFactors(d);
   const up=[],down=[];
   if(d.volDryup)up.push(`التداول هادئ: ${d.volPct}% من المعتاد`);
   if(d.rsRating>=80)up.push(`قوة نسبية مرتفعة: RS ${d.rsRating}`);
@@ -3789,12 +3824,15 @@ function renderCalc(){
 }
 
 // ─── قائمة المراقبة والتنبيهات (في هذا المتصفح) ───
-function watchSet(){return LS.get('sepa_watch',{});}
+const watchKey=()=>ttOn()?'turtle_watch':'sepa_watch', alertKey=()=>ttOn()?'turtle_alerts':'sepa_alerts';
+function watchSet(){return LS.get(watchKey(),{});}
 function toggleWatch(){
   if(!currentData)return;
   const w=watchSet(),s=currentData.sym;
-  if(w[s])delete w[s];else w[s]={added:new Date().toISOString(),last:snap(currentData)};
-  LS.set('sepa_watch',w); syncWatchUI(); renderList(); renderAlertPanel();
+  if(w[s])delete w[s];else w[s]={added:new Date().toISOString(),last:ttOn()?ttSnap(currentData):snap(currentData)};
+  LS.set(watchKey(),w); renderAlertPanel();
+  if(ttOn()){ttHeader();ttRows();return;}
+  syncWatchUI(); renderList();
 }
 function snap(d){return {cur:d.cur,dist:d.pivotDist,tt:d.ttPass,q:d.qualified,pivot:d.pivot,at:new Date().toISOString()};}
 function syncWatchUI(){
@@ -3826,10 +3864,11 @@ function checkWatch(list){
 function toggleAlerts(force){
   const p=document.getElementById('alertPanel');
   p.hidden=force===undefined?!p.hidden:!force;
-  if(!p.hidden){const a=LS.get('sepa_alerts',[]);a.forEach(x=>x.seen=true);LS.set('sepa_alerts',a);renderAlertPanel();}
+  if(!p.hidden){const a=LS.get(alertKey(),[]);a.forEach(x=>x.seen=true);LS.set(alertKey(),a);renderAlertPanel();}
 }
-function clearAlerts(){LS.set('sepa_alerts',[]);renderAlertPanel();}
+function clearAlerts(){LS.set(alertKey(),[]);renderAlertPanel();}
 function renderAlertPanel(){
+  if(ttOn())return ttAlertPanel();
   const w=watchSet(),a=LS.get('sepa_alerts',[]);
   const unseen=a.filter(x=>!x.seen).length;
   const badge=document.getElementById('alertCount');
@@ -3926,6 +3965,7 @@ function closeD(){
 }
 
 function updateForecastQuestion(){
+  if(ttOn())return ttQuestion();
   const form = document.getElementById('forecastForm');
   const fields = form.elements;
   const pivot = fields.pivot.value;
@@ -4070,6 +4110,7 @@ async function runAIAnalysis(event){
     reuse: fields.reuse.checked,
     stable: fields.stable.checked,
     review: fields.review.checked,
+    ...(ttOn() && {system: 'turtle', direction: currentData.dir}),
   };
   const result = document.getElementById('aiResult');
   forecastCtx = {symbol, horizon: options.horizon, rule: options.rule, pivot: options.pivot, session: null};
@@ -4109,6 +4150,8 @@ async function runAIAnalysis(event){
       // أظهر زر الاستئناف وخزّن job_id + run_id (run_id يبقى بعد إعادة النشر)
       const resumeBtn = document.getElementById('aiResumeBtn');
       resumeBtn.dataset.jobId = run.job_id;
+      resumeBtn.dataset.sys = ttSys();
+      try { localStorage.setItem('lastIncompleteSys', ttSys()); } catch(e){}
       if (data.run_id) {
         resumeBtn.dataset.runId = data.run_id;
         try { localStorage.setItem('lastIncompleteRunId', data.run_id); } catch(e){}
@@ -4315,6 +4358,8 @@ async function resumeForecast(){
       if(d.run_id === savedRun && d.incomplete){
         const btn = document.getElementById('aiResumeBtn');
         btn.dataset.runId = savedRun;
+        btn.dataset.sys = localStorage.getItem('lastIncompleteSys') || '';
+        if(btn.dataset.sys !== ttSys()) return;
         btn.style.display = '';
         const result = document.getElementById('aiResult');
         forecastLine(result, 'p', `⚠️ يوجد تنبؤ ناقص من جلسة سابقة (${d.title||savedRun}). اضغط "استئناف المراحل المتعثرة" لمتابعته.`);
@@ -4323,6 +4368,7 @@ async function resumeForecast(){
   } catch(e){}
 })()
 
+ttInit();
 addTips(); setInterval(()=>addTips(),1500);
 i18nStart();
 </script>
