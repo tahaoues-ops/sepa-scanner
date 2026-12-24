@@ -8,6 +8,7 @@ from flask import Flask, jsonify, request, render_template_string
 from concurrent.futures import ThreadPoolExecutor
 import futuribles_pipeline as pipeline
 import sepa_engine as E
+import turtle_engine as TT
 import market_data as D
 import yfinance as yf
 import pandas as pd
@@ -112,11 +113,36 @@ def analyze_stock(sym, raw_data, with_fundamentals=True):
 
 
 # ═══════════════════════════════════════════════════════════
+# اختيار النظام: مينرفيني (الافتراضي) أو السلاحف
+# كل مسار يقبل system=turtle. وبدونه يبقى سلوك مينرفيني كما كان.
+# ═══════════════════════════════════════════════════════════
+def is_turtle(args):
+    return args.get('system') == 'turtle'
+
+
+def turtle_scan(list_id, allow_short):
+    """كل سهم فيه إشارة أو اتجاه قائم أو مستوى دخول ضمن 3N. الإشارات أولاً، ثم الأقرب."""
+    tickers = list(dict.fromkeys(LISTS.get(list_id, LISTS['sp100'])))
+    out = []
+    for sym, bars in D.history_many(tickers, '2y').items():
+        d = TT.analyze(sym, bars, allow_short=allow_short)
+        if d and d['status'] != 'none':
+            out.append(d)
+    return sorted(out, key=TT.sort_key)
+
+
+# ═══════════════════════════════════════════════════════════
 # API endpoints
 # ═══════════════════════════════════════════════════════════
 @app.route('/api/analyze/<sym>')
 def api_analyze(sym):
     sym = sym.upper()
+    if is_turtle(request.args):
+        bars = D.history(sym, '2y')
+        if not bars:
+            return jsonify({'error': f'فشل جلب بيانات {sym}'}), 404
+        d = TT.analyze(sym, bars, allow_short=request.args.get('short') == '1')
+        return jsonify(d) if d else (jsonify({'error': 'بيانات غير كافية'}), 400)
     raw = fetch_stock_data(sym)
     if not raw:
         return jsonify({'error': f'فشل جلب بيانات {sym}'}), 404
@@ -135,6 +161,8 @@ def api_scan():
     الأرباح تُجلب فقط للأسهم التي اجتازت 7 شروط فأكثر (توفيراً للوقت).
     """
     list_id = request.args.get('list', 'sp100')
+    if is_turtle(request.args):
+        return jsonify(turtle_scan(list_id, request.args.get('short') == '1'))
     try:
         min_tt = max(0, min(8, int(request.args.get('min_tt', 6))))
     except ValueError:
@@ -197,6 +225,21 @@ def api_monitor(sym):
         except ValueError:
             return None
 
+    if is_turtle(request.args):
+        try:
+            # الوحدات من السجل: "سعر:N,سعر:N"
+            units = [{'price': float(a), 'n': float(b)} for a, b in
+                     (u.split(':') for u in request.args.get('units', '').split(',') if u)][:TT.MAX_UNITS]
+            if any(not (0 < x < 1e9) for u in units for x in u.values()):
+                raise ValueError
+        except ValueError:
+            return jsonify({'error': 'وحدات غير صالحة'}), 400
+        res = TT.monitor(bars, date=request.args.get('date') or None, entry=num('entry'), n0=num('n'),
+                         direction=-1 if request.args.get('dir') == '-1' else 1,
+                         system=1 if request.args.get('sys') == '1' else 2,
+                         units=units, stop=num('stop'), last_date=request.args.get('last_date'))
+        return jsonify({'sym': sym, **res}), 400 if res.get('error') else 200
+
     date = request.args.get('date') or None
     entry, stop, pivot = num('entry'), num('stop'), num('pivot')
     target = num('target') or 20.0
@@ -236,6 +279,12 @@ def _bt_cfg(args):
             return max(lo, min(hi, float(args.get(k, d))))
         except (TypeError, ValueError):
             return d
+    if is_turtle(args):
+        return {
+            'system': 'turtle', 'list': args.get('list') if args.get('list') in LISTS else 'leaders30',
+            'years': int(f('years', 3, 10, 5)), 'short': args.get('short') in (True, '1', 'on'),
+            'risk': f('risk', 0.25, 2, 2), 'cost': f('cost', 0, 2, 0.2), 'leverage': f('leverage', 1, 4, 1),
+        }
     return {
         'list': args.get('list') if args.get('list') in LISTS else 'leaders30',
         'years': int(f('years', 3, 10, 5)),
@@ -266,8 +315,12 @@ def api_backtest_start():
             tickers = list(dict.fromkeys(LISTS[cfg['list']]))
             data = D.history_many(tickers, f"{cfg['years']}y")
             job.update(status='computing', progress=0.3)
-            res = B.run_backtest(data, {k: cfg[k] for k in ('target', 'stop', 'horizon', 'cost', 'trail_pct')},
-                                 progress=lambda x: job.update(progress=0.3 + 0.6 * x))
+            step = lambda x: job.update(progress=0.3 + 0.6 * x)
+            if is_turtle(cfg):
+                res = TT.run_backtest(data, {k: cfg[k] for k in ('short', 'risk', 'cost', 'leverage')}, progress=step)
+            else:
+                res = B.run_backtest(data, {k: cfg[k] for k in ('target', 'stop', 'horizon', 'cost', 'trail_pct')},
+                                     progress=step)
             res['universe'] = cfg['list']
             res['lookback_years'] = cfg['years']
             res['run_at'] = datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')
@@ -295,10 +348,12 @@ def api_lists():
     return jsonify({k: len(v) for k, v in LISTS.items()})
 
 @app.route('/i18n.js')
+@app.route('/turtle.js')
 def i18n_js():
-    # قاموس الترجمة (الإنجليزية والفرنسية) للواجهة
+    # قاموس الترجمة (الإنجليزية والفرنسية)، وواجهة نظام السلاحف
     from flask import send_file
-    resp = send_file(os.path.join(os.path.dirname(__file__), 'i18n.js'), mimetype='application/javascript')
+    name = request.path.strip('/')
+    resp = send_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), mimetype='application/javascript')
     resp.headers['Cache-Control'] = 'no-cache'
     return resp
 
@@ -715,6 +770,48 @@ def reference_class_to_text(rc, sym, pivot, horizon):
     return '\n'.join(lines)
 
 
+def turtle_snapshot(sym, direction):
+    """لقطة السلاحف التي تُرسل للمتنبئين: السعر وN والقنوات فقط، بلا أرباح ولا أخبار من المحرك."""
+    bars = D.history(sym, '2y')
+    d = TT.analyze(sym, bars, allow_short=direction < 0) if bars else None
+    if not d:
+        return None
+    return {
+        'symbol': sym, 'latest_session': d['last_date'], 'price': d['cur'], 'method': 'Turtle trend following',
+        'direction': 'short' if direction < 0 else 'long',
+        'N_atr20': d['n'], 'N_pct_of_price': d['n_pct'], 'N_vs_1y_average': d['n_ratio'],
+        'high_20d': d['s1']['long_level'], 'low_20d': d['s1']['short_level'],
+        'high_55d': d['s2']['long_level'], 'low_55d': d['s2']['short_level'],
+        'high_52w': d['hi52'], 'low_52w': d['lo52'], 'change_1y_pct': d['change_1y'],
+        'status': d['status'], 'avg_dollar_volume_20d': d['dollar_vol'],
+    }
+
+
+def turtle_reference_text(sym, level, cur, n, direction, horizon, rule, volume):
+    """معدلات أساسية من 3 سنوات: كم مرة كُسرت قناة 55 يوماً خلال المدة، حسب البعد عنها بـN."""
+    data = D.history_many([t for t in LISTS['sp100'] if t != sym], '3y')
+    rows = TT.reference_class(data, length=55, direction=direction, horizon=horizon,
+                              check=lambda c, h, v, lv, av: _check_breakout(c, h, v, lv, rule, volume, av))
+    dist = direction * (level - cur) / n
+    pick = next((r for r in rows if dist <= r['max_n'] and r['total'] >= 20), None)
+    side = 'قمة' if direction > 0 else 'قاع'
+    lines = [f'\n\n══ الفئة المرجعية المحسوبة آلياً — {sym} @ {level:.2f} ══',
+             f'الحالات: أسهم S&P 100 القريبة من {side} 55 يوماً، خلال 3 سنوات. هل كُسر المستوى خلال {horizon} جلسة؟']
+    lo = 0
+    for r in rows:
+        if r['total']:
+            lines.append(f"  • على بعد {lo:g} إلى {r['max_n']:g}N → {r['rate']}%  ({r['hits']}/{r['total']} حالة)"
+                         + (f'  ← وضع {sym} الآن ({dist:.1f}N)' if r is pick else ''))
+        lo = r['max_n']
+    if pick:
+        lines.append(f"★ نقطة الانطلاق الإلزامية: {pick['rate']}% (N={pick['total']})")
+        lines.append('  الحد الأقصى للتعديل: ±12 نقطة بدليل ملموس.')
+    else:
+        lines.append('لا توجد حالات كافية على هذا البعد. قدّر بحذر وابتعد عن الأطراف.')
+    lines.append('⚠ القرب من المستوى والتقلب (N) داخلان في هذه المعدلات، فلا تُضفهما مرة ثانية.')
+    return '\n'.join(lines)
+
+
 def _ai_result_path(sym):
     d = os.path.join(os.path.dirname(__file__), '_ai_results')
     os.makedirs(d, exist_ok=True)
@@ -891,6 +988,14 @@ def ai_forecast(sym):
         return jsonify(error='خيارات التنبؤ خارج النطاق المسموح.'), 400
 
     sym = sym.upper()
+    turtle = is_turtle(options)
+    direction = -1 if turtle and options.get('direction') == -1 else 1
+    if direction < 0:
+        rules = {
+            'touch': 'أدنى سعر أثناء الجلسة يساوي المستوى أو ينزل تحته',
+            'close': 'إغلاق جلسة تحت المستوى',
+            'two_closes': 'إغلاق جلستين متتاليتين تحت المستوى',
+        }
     checkpoints = [day for day in (5, 10, 20, 40) if day <= horizon]
     if options.get('preview') is True:
         return jsonify(preview=True, checkpoints=checkpoints)
@@ -898,7 +1003,7 @@ def ai_forecast(sym):
         return jsonify(error='مفتاح OpenRouter غير مضبوط على الخادم.'), 503
 
     try:
-        stock_data = get_ai_stock_data(sym)
+        stock_data = turtle_snapshot(sym, direction) if turtle else get_ai_stock_data(sym)
     except Exception:
         return jsonify(error='تعذّر جلب بيانات السهم.'), 502
     if stock_data is None:
@@ -911,25 +1016,29 @@ def ai_forecast(sym):
 
     # ── حساب الفئة المرجعية آلياً من بيانات SEPA ──
     try:
-        rc = compute_reference_class(
-            sym=sym, pivot=pivot, horizon=horizon,
-            rule=rule, volume_pct=volume,
-            universe='sp100',   # يشمل V وMA وكبار القطاع
-            near_pct=4.0,
-        )
-        rc_text = reference_class_to_text(rc, sym, pivot, horizon)
+        if turtle:
+            rc_text = turtle_reference_text(sym, pivot, stock_data['price'], stock_data['N_atr20'],
+                                            direction, horizon, rule, volume)
+        else:
+            rc = compute_reference_class(
+                sym=sym, pivot=pivot, horizon=horizon,
+                rule=rule, volume_pct=volume,
+                universe='sp100',   # يشمل V وMA وكبار القطاع
+                near_pct=4.0,
+            )
+            rc_text = reference_class_to_text(rc, sym, pivot, horizon)
     except Exception as _rc_err:
         rc_text = f'\n\n── الفئة المرجعية ──\nتعذّر الحساب: {_rc_err}\n'
 
     question = (
-        f'هل يخترق {sym} مستوى {pivot:.2f} خلال {horizon} جلسة تداول؟\n'
+        f'{"هل يكسر" if direction < 0 else "هل يخترق"} {sym} مستوى {pivot:.2f}{" نزولاً" if direction < 0 else ""} خلال {horizon} جلسة تداول؟\n'
         f'شروط الحسم: {rules[rule]}.{volume_rule} '
         f'تبدأ النافذة بأول جلسة بعد {stock_data["latest_session"]} وتغلق بنهاية الجلسة رقم {horizon}. '
         'تُحسم بنعم عند تحقق الشرط داخل النافذة، وإلا فلا. '
         'في شرط الإغلاق مرتين يجب أن يقع الإغلاقان داخل النافذة وفي جلستين متتاليتين. '
         'الجلسات المغلقة رسميًا لا تُعد. يُرجع إلى سجل OHLCV اليومي في Yahoo Finance، '
         'مع تعديل مستوى الحسم وسلسلة الأسعار على أساس متسق في حال تجزئة السهم.\n'
-        f'لقطة SEPA عند البدء (Yahoo Finance): {json.dumps(stock_data, ensure_ascii=False)}'
+        f'لقطة {"السلاحف" if turtle else "SEPA"} عند البدء (Yahoo Finance): {json.dumps(stock_data, ensure_ascii=False)}'
         f'{rc_text}'
     )
     jid, error = pipeline.start_job(
