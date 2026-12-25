@@ -296,7 +296,7 @@ function swHedgeDec(){
 }
 function swSummary(){
   const el=$t('swDetail'), d=SW.data, h=swHedgeDec(), c=swContracts();
-  const hedge=tCard(T('🛡️ الحماية','🛡️ The protection','🛡️ La protection')+swTip('put'),h?swDec(h,true)+(SW.risk?swRow(T('هل بدأ الضعف؟','Weakness signs','Signaux de faiblesse'),T(`${SW.risk.weak.filter(x=>x.on).length} من 3`,`${SW.risk.weak.filter(x=>x.on).length} of 3`,`${SW.risk.weak.filter(x=>x.on).length} sur 3`)):'')+(c?swRow(T('عقد هذا الشهر','This month’s contract','Contrat du mois'),B(`SPY ${usd(c.q.strike)} · ${c.q.expiry}`))+swRow(T('ثمن العقد','Price of one contract','Prix d’un contrat'),B(usd(c.one))):`<p class="fine">${T('لم يصل سعر SPY الآن.','The SPY price is not available now.','Le prix de SPY n’est pas disponible.')}</p>`)+
+  const hedge=tCard(T('🛡️ الحماية','🛡️ The protection','🛡️ La protection')+swTip('put'),h?swDec(h,true)+(SW.risk?swRow(T('هل بدأ الضعف؟','Weakness signs','Signaux de faiblesse'),`<bdi>${T(`${SW.risk.weak.filter(x=>x.on).length} من 3`,`${SW.risk.weak.filter(x=>x.on).length} of 3`,`${SW.risk.weak.filter(x=>x.on).length} sur 3`)}</bdi>`):'')+(c?swRow(T('عقد هذا الشهر','This month’s contract','Contrat du mois'),B(`SPY ${usd(c.q.strike)} · ${c.q.expiry}`))+swRow(T('ثمن العقد','Price of one contract','Prix d’un contrat'),B(usd(c.one))):`<p class="fine">${T('لم يصل سعر SPY الآن.','The SPY price is not available now.','Le prix de SPY n’est pas disponible.')}</p>`)+
     `<div class="sum-actions"><button class="trade-btn" onclick="setGate('trade')">🎯 ${T('خطة التحوّط','Hedging plan','Plan de couverture')}</button></div>`:`<p>${swWait()}</p>`);
   if(!d){
     const st=(n,t,s)=>`<li class="step"><div class="step-n">${n}</div><div class="step-t">${t}</div><div class="step-s">${s}</div></li>`;
