@@ -257,6 +257,55 @@ def distortion():
     return _cached(('ms_stored',), 24 * 3600, lambda: {**SW.ms_index(*_q_snapshot()), 'source': 'stored'})
 
 
+CAPE_URL = 'https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv'   # نسخة عامة من بيانات روبرت شيلر
+
+
+def _cape():
+    r = requests.get(CAPE_URL, timeout=20)
+    r.raise_for_status()
+    out = {}
+    for row in csv.DictReader(r.text.splitlines()):
+        try:
+            v = float(row['PE10'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if v > 0:
+            out[row['Date'][:7] + '-01'] = v
+    if len(out) < 1000:
+        raise ValueError('بيانات شيلر ناقصة')
+    return out
+
+
+def _risk_snapshot():
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'risk_data.csv')
+    with open(path, encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    return {k: {r['month']: float(r[k]) for r in rows if r[k]} for k in ('GDP', 'PE10', 'GS10', 'TB3MS', 'BAA')}
+
+
+def risk():
+    """غلاء السوق وعلامات الضعف. كل سلسلة تعذّر جلبها تُؤخذ من النسخة المخزّنة، ويُذكر اسمها في stored."""
+    def load():
+        index = history('^GSPC', 'max')
+        if not index:
+            return None
+        snap, (eq, nw), stored = _risk_snapshot(), _q_snapshot(), []
+        def live(name, fn, old):
+            try:
+                return fn() or old
+            except Exception as e:
+                print(f'تعذّر جلب {name}: {e}')
+                stored.append(name)
+                return old
+        jobs = [(s, lambda s=s: _fred(s), old) for s, old in zip(Q_SERIES, (eq, nw))]
+        jobs += [(s, lambda s=s: _fred(s), snap[s]) for s in ('GDP', 'GS10', 'TB3MS', 'BAA')] + [('PE10', _cape, snap['PE10'])]
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            eq, nw, gdp, gs10, tb3, baa, cape = ex.map(lambda j: live(*j), jobs)
+        r = SW.risk_gauges(eq, nw, gdp, cape, gs10, tb3, baa, index)
+        return {**r, 'stored': stored} if r else None
+    return _cached(('risk',), 6 * 3600, load)
+
+
 def _puts(expiry):
     def load():
         try:

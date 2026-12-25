@@ -16,8 +16,10 @@
 من عندنا (ومذكور في الواجهة):
   - «الأقل» = أرخص ربع من الأسهم التي تجاوزت 100% داخل القائمة الممسوحة.
   - حد السيولة، وقائمة الشركات المالية المستبعدة، وتقريب رأس المال المستثمر من قوائم Yahoo.
+  - مقاييس بافيت وشيلر وعلامات الضعف الثلاث: للتنبيه فقط، ولا تغيّر قاعدة التحوّط.
   - تسعير العقود في السيناريوهات والاختبار بمعادلة بلاك-شولز ومنحنى تقلب تقريبي.
 """
+from bisect import bisect_right, insort
 from datetime import date, timedelta
 from math import erf, exp, log, sqrt
 
@@ -72,6 +74,104 @@ def quartile_known(ms, day):
     cut = (date.fromisoformat(day) - timedelta(days=92 + 75)).isoformat()
     past = [r for r in ms['rows'] if r['t'] <= cut]
     return past[-1]['quartile'] if past else None
+
+
+# ═══════════════════════════════════════════════════════════
+# غلاء السوق وعلامات الضعف (من عندنا، لا من كتابي سبيتزناغل)
+# ═══════════════════════════════════════════════════════════
+DEAR_PCT = 75.0             # المقياس «غالٍ» إذا دخل الربع الأعلى من تاريخه المعروف يومها
+CREDIT_RISE = 0.5           # نقطة مئوية فوق أدنى فرق في 12 شهراً
+TREND_MONTHS = 10           # نحو 200 جلسة
+LEVELS = ('calm', 'weak', 'dear', 'high')
+
+
+def _percentiles(series):
+    """موضع كل قراءة بين القراءات السابقة لها وحدها."""
+    out, seen = [], []
+    for t in sorted(series):
+        insort(seen, series[t])
+        out.append((t, bisect_right(seen, series[t]) / len(seen) * 100))
+    return out
+
+
+def _known(rows, cut):
+    i = bisect_right(rows, (cut, 1e9))
+    return rows[i - 1] if i else None
+
+
+def _month(t, k=0):
+    n = int(t[:4]) * 12 + int(t[5:7]) - 1 + k
+    return f'{n // 12}-{n % 12 + 1:02d}-01'
+
+
+def _year_before(series, day):
+    """قراءات آخر 12 شهراً حتى آخر شهر منشور، من الأحدث إلى الأقدم."""
+    last = next((m for m in (_month(day, -k) for k in range(3)) if m in series), None)
+    return last, [series[m] for m in (_month(last, -k) for k in range(12)) if m in series] if last else []
+
+
+def risk_gauges(equity, networth, gdp, cape, gs10, tb3, baa, index):
+    """
+    مجموعتان. الغلاء: بافيت (قيمة الأسهم ÷ الناتج المحلي)، وشيلر (CAPE)، وQ لتوبن. السوق غالٍ إذا كان اثنان منها في الربع الأعلى.
+    الضعف: انقلاب منحنى العائد في آخر 12 شهراً، واتساع فرق الائتمان، ومؤشر تحت متوسط 10 أشهر. الضعف قائم إذا ظهر اثنان.
+    ثم نعدّ ما حدث بعد كل درجة منذ 1953. العتبات وُضعت قبل رؤية النتائج، ولم تُضبط عليها.
+    """
+    both = [t for t in equity if networth.get(t) and equity[t]]
+    q = {t: equity[t] / networth[t] for t in both}
+    buffett = {t: equity[t] / 1000 / gdp[t] * 100 for t in equity if equity[t] and gdp.get(t)}
+    curve = {t: gs10[t] - tb3[t] for t in gs10 if t in tb3}
+    credit = {t: baa[t] - gs10[t] for t in gs10 if t in baa}
+    if not (q and buffett and cape and curve and credit and index):
+        return None
+    ranks = {'buffett': _percentiles(buffett), 'cape': _percentiles(cape), 'tobin': _percentiles(q)}
+    values = {'buffett': buffett, 'cape': cape, 'tobin': q}
+    ends = month_ends(index)
+    closes = [b['c'] for b in index]
+
+    def at(n):
+        day, c = index[ends[n]]['t'], closes[ends[n]]
+        lag = (date.fromisoformat(day) - timedelta(days=92 + 75)).isoformat()      # صدور البيانات الفصلية
+        dear = []
+        for k, rows in ranks.items():
+            r = _known(rows, day if k == 'cape' else lag)
+            if r:
+                dear.append({'k': k, 't': r[0], 'value': round(values[k][r[0]], 2), 'pct': round(r[1], 1), 'on': r[1] >= DEAR_PCT})
+        cm, cv = _year_before(curve, day)
+        sm, sp = _year_before(credit, day)
+        if len(dear) < 3 or not cv or not sp or n < TREND_MONTHS - 1:
+            return None
+        avg = sum(closes[i] for i in ends[n - TREND_MONTHS + 1:n + 1]) / TREND_MONTHS
+        weak = [{'k': 'curve', 't': cm, 'value': round(cv[0], 2), 'low': round(min(cv), 2), 'on': min(cv) < 0},
+                {'k': 'credit', 't': sm, 'value': round(sp[0], 2), 'low': round(min(sp), 2), 'on': sp[0] - min(sp) >= CREDIT_RISE},
+                {'k': 'trend', 't': day, 'value': round((c / avg - 1) * 100, 1), 'on': c < avg}]
+        a, b = sum(x['on'] for x in dear) >= 2, sum(x['on'] for x in weak) >= 2
+        return {'t': day, 'dear': dear, 'weak': weak, 'level': LEVELS[2 * a + b]}
+
+    now, past = None, []
+    for n in range(len(ends)):
+        r = at(n)
+        if not r:
+            continue
+        now, i = r, ends[n]
+        fut = closes[i + 1:i + 253]
+        if len(fut) == 252:
+            past.append((r['t'], r['level'], min(fut) / closes[i] - 1, fut[-1] / closes[i] - 1))
+    if not now:
+        return None
+
+    def count(x):
+        if not x:
+            return None
+        hit = [r[0] for r in x if r[2] <= -.20]         # أشهر متتالية قبل الانهيار نفسه تُعدّ انهياراً واحداً
+        crashes = bool(hit) + sum((date.fromisoformat(b) - date.fromisoformat(a)).days > 400 for a, b in zip(hit, hit[1:]))
+        share = lambda d: round(sum(r[2] <= d for r in x) / len(x) * 100, 1)
+        return {'months': len(x), 'crashes': crashes, 'drop20': share(-.20), 'drop10': share(-.10),
+                'ret': round(sum(r[3] for r in x) / len(x) * 100, 1)}
+
+    since = [r for r in past if r[0] >= '2010']
+    return {**now, 'since': past[0][0] if past else None,
+            'history': [{'level': k, **c} for k in LEVELS if (c := count([r for r in past if r[1] == k]))],
+            'all': count(past), 'high_since_2010': count([r for r in since if r[1] == 'high'])}
 
 
 # ═══════════════════════════════════════════════════════════

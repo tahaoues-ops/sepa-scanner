@@ -200,3 +200,62 @@ def test_stored_q_ratio_file():
     assert ms['since'].startswith('1945') and ms['n'] == len(rows)
     q = {r['t'][:7]: r['quartile'] for r in ms['rows']}
     assert q['2000-01'] == 4 and q['1982-04'] == 1
+
+
+# ── الغلاء وعلامات الضعف ──
+def risk_inputs(years=12, start=1990, q=lambda i: 1.0, spread=lambda i: 1.0, credit=lambda i: 2.0, price=lambda i: 100.0):
+    """سلاسل شهرية وفصلية، ومؤشر يومي سعره يتبع رقم الشهر."""
+    months = [f'{start + i // 12}-{i % 12 + 1:02d}-01' for i in range(years * 12)]
+    qs = months[::3]
+    eq, one = {t: q(i) * 1000 for i, t in enumerate(qs)}, {t: 1000.0 for t in qs}
+    n = {m: i for i, m in enumerate(months)}
+    days, d = [], date(start, 1, 1)
+    while d < date(start + years, 1, 1):
+        if d.weekday() < 5:
+            days.append(d.isoformat())
+        d += timedelta(days=1)
+    index = [{'t': t, 'c': price(n[t[:7] + '-01'])} for t in days]
+    return dict(equity=eq, networth=one, gdp={t: 1.0 for t in qs}, cape={m: q(i // 3) * 15 for m, i in n.items()},
+                gs10={m: 5.0 for m in months}, tb3={m: 5.0 - spread(i) for m, i in n.items()}, baa={m: 5.0 + credit(i) for m, i in n.items()}, index=index)
+
+
+def on(r, group):
+    return {x['k'] for x in r[group] if x['on']}
+
+
+def test_risk_levels():
+    up, down = lambda i: 1 + i / 100, lambda i: 2 - i / 200
+    r = S.risk_gauges(**risk_inputs(q=up, price=lambda i: 100 + i))
+    assert r['level'] == 'dear' and on(r, 'dear') == {'buffett', 'cape', 'tobin'} and not on(r, 'weak')
+    r = S.risk_gauges(**risk_inputs(q=up, price=lambda i: 300 - i, credit=lambda i: 2.0 if i < 140 else 2.6))
+    assert r['level'] == 'high' and on(r, 'weak') == {'credit', 'trend'}
+    r = S.risk_gauges(**risk_inputs(q=down, price=lambda i: 300 - i, spread=lambda i: -.1 if i == 136 else 1.0))
+    assert r['level'] == 'weak' and on(r, 'weak') == {'curve', 'trend'}
+    assert S.risk_gauges(**risk_inputs(q=down, price=lambda i: 100 + i))['level'] == 'calm'
+
+
+def test_one_sign_is_not_weakness():
+    r = S.risk_gauges(**risk_inputs(q=lambda i: 1 + i / 100, price=lambda i: 300 - i))
+    assert on(r, 'weak') == {'trend'} and r['level'] == 'dear'
+
+
+def test_curve_sign_expires_after_a_year():
+    r = S.risk_gauges(**risk_inputs(spread=lambda i: -.1 if i == 131 else 1.0))
+    assert 'curve' not in on(r, 'weak')
+    assert 'curve' in on(S.risk_gauges(**risk_inputs(spread=lambda i: -.1 if i == 132 else 1.0)), 'weak')
+
+
+def test_quarterly_gauges_wait_for_publication():
+    r = S.risk_gauges(**risk_inputs(q=lambda i: 1 + i / 100))
+    assert {x['k']: x['t'] for x in r['dear']} == {'buffett': '2001-07-01', 'tobin': '2001-07-01', 'cape': '2001-12-01'}
+
+
+def test_history_counts_one_crash_once():
+    r = S.risk_gauges(**risk_inputs(price=lambda i: 100.0 if i < 60 else 70.0))
+    assert r['all']['crashes'] == 1
+    assert r['all']['drop20'] == round(12 / r['all']['months'] * 100, 1)
+    assert sum(x['months'] for x in r['history']) == r['all']['months']
+
+
+def test_risk_needs_every_series():
+    assert S.risk_gauges(**{**risk_inputs(), 'cape': {}}) is None
