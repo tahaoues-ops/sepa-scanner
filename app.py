@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import futuribles_pipeline as pipeline
 import sepa_engine as E
 import turtle_engine as TT
+import swan_engine as SW
 import market_data as D
 import yfinance as yf
 import pandas as pd
@@ -113,11 +114,49 @@ def analyze_stock(sym, raw_data, with_fundamentals=True):
 
 
 # ═══════════════════════════════════════════════════════════
-# اختيار النظام: مينرفيني (الافتراضي) أو السلاحف
-# كل مسار يقبل system=turtle. وبدونه يبقى سلوك مينرفيني كما كان.
+# اختيار النظام: مينرفيني (الافتراضي) أو السلاحف أو البجعات السوداء
+# كل مسار يقبل system=turtle أو system=swan. وبدونه يبقى سلوك مينرفيني كما كان.
 # ═══════════════════════════════════════════════════════════
 def is_turtle(args):
     return args.get('system') == 'turtle'
+
+
+def is_swan(args):
+    return args.get('system') == 'swan'
+
+
+_swan_ratios = {}      # نسب فاوستمان لمن تجاوز 100% في آخر مسح، لترتيب سهم يُطلب وحده
+
+
+def swan_scan(list_id, progress=lambda x: None):
+    """عائد رأس المال ونسبة فاوستمان لكل سهم في القائمة، ثم الترتيب. ما فشل جلبه يُعدّ ولا يُخفى."""
+    tickers = list(dict.fromkeys(LISTS.get(list_id, LISTS['sp100'])))
+    data = D.history_many(tickers, '2y')
+    progress(0.25)
+    need = [s for s in data if s not in SW.FINANCIALS]
+    fund = {}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        for k, (sym, f) in enumerate(zip(need, ex.map(D.balance, need)), 1):
+            fund[sym] = f
+            progress(0.25 + 0.75 * k / len(need))
+    items = [d for d in (SW.analyze(sym, bars, fund.get(sym)) for sym, bars in data.items()) if d]
+    out = SW.rank(items)
+    ratios = {d['sym']: d['faustmann'] for d in out if d['rank']}
+    if ratios:
+        _swan_ratios.clear()
+        _swan_ratios.update(ratios)
+    return {'items': out, 'scanned': len(tickers), 'missing': [t for t in tickers if t not in data or (t in fund and not fund[t])]}
+
+
+def swan_analyze(sym):
+    bars = D.history(sym, '2y')
+    if not bars:
+        return None
+    f = None if sym in SW.FINANCIALS else D.balance(sym, check_currency=True)
+    d = SW.analyze(sym, bars, f)
+    if d and f and f.get('currency'):
+        d['why'] = 'currency'
+    return SW.place(d, [v for s, v in _swan_ratios.items() if s != sym]) if d else None
 
 
 def turtle_scan(list_id, allow_short):
@@ -137,6 +176,9 @@ def turtle_scan(list_id, allow_short):
 @app.route('/api/analyze/<sym>')
 def api_analyze(sym):
     sym = sym.upper()
+    if is_swan(request.args):
+        d = swan_analyze(sym)
+        return jsonify(d) if d else (jsonify({'error': f'فشل جلب بيانات {sym}'}), 404)
     if is_turtle(request.args):
         bars = D.history(sym, '2y')
         if not bars:
@@ -185,6 +227,50 @@ def api_scan():
         results.append(d)
     results.sort(key=lambda x: (x['qualified'], x['sepa_score']), reverse=True)
     return jsonify(results)
+
+
+@app.route('/api/swan/market')
+def api_swan_market():
+    """مقياس التشوّه وعقد التحوّط اليوم. كل جزء قد يغيب وحده."""
+    ms = D.distortion()
+    return jsonify({'ms': {**ms, 'rows': [[r['t'], r['ms'], r['quartile']] for r in ms['rows']]}, 'hedge': D.hedge_market()})
+
+
+@app.route('/api/swan/put')
+def api_swan_put():
+    try:
+        strike, expiry = float(request.args['strike']), datetime.strptime(request.args['expiry'], '%Y-%m-%d').date().isoformat()
+        if not 0 < strike < 1e6:
+            raise ValueError
+    except (KeyError, ValueError):
+        return jsonify({'error': 'عقد غير صالح'}), 400
+    v = D.put_value(strike, expiry)
+    return jsonify(v) if v else (jsonify({'error': 'تعذّر جلب السعر'}), 503)
+
+
+@app.route('/api/swan/scan/start', methods=['POST'])
+def api_swan_scan():
+    """قراءة الميزانيات بطيئة، فيعمل المسح في الخلفية. تُقرأ حالته من مسار حالة الاختبار نفسه."""
+    import uuid
+    list_id = (request.get_json(silent=True) or {}).get('list')
+    list_id = list_id if list_id in LISTS else 'sp100'
+    with _bt_lock:
+        busy = next((k for k, j in _BT_JOBS.items() if j.get('scan') == list_id and j['status'] == 'computing'), None)
+        if busy:
+            return jsonify({'job': busy})
+        jid = uuid.uuid4().hex[:12]
+        job = _BT_JOBS[jid] = {'status': 'computing', 'progress': 0, 'scan': list_id}
+
+    def work():
+        try:
+            job.update(result=swan_scan(list_id, lambda x: job.update(progress=x)), progress=1)
+            job['status'] = 'done'
+        except Exception as e:
+            print(f'فشل مسح البجعات: {e}')
+            job.update(status='error', error=str(e)[:200])
+
+    threading.Thread(target=work, daemon=True).start()
+    return jsonify({'job': jid})
 
 
 @app.route('/api/market')
@@ -279,6 +365,9 @@ def _bt_cfg(args):
             return max(lo, min(hi, float(args.get(k, d))))
         except (TypeError, ValueError):
             return d
+    if is_swan(args):
+        return {'system': 'swan', 'budget': f('budget', 0.1, 3, 0.5), 'otm': f('otm', 10, 40, 30),
+                'iv_shift': f('iv_shift', -10, 20, 0), 'cost': f('cost', 0, 50, 10)}
     if is_turtle(args):
         return {
             'system': 'turtle', 'list': args.get('list') if args.get('list') in LISTS else 'leaders30',
@@ -292,6 +381,21 @@ def _bt_cfg(args):
         'horizon': int(f('horizon', 5, 60, 20)), 'cost': f('cost', 0, 2, 0.2),
         'trail_pct': f('trail_pct', 5, 25, 10),
     }
+
+
+def swan_backtest(cfg, job):
+    """المؤشر وحده مقابل المؤشر المتحوّط. SPY بالتوزيعات منذ 1993، ومؤشر S&P 500 الأقدم لاختبار الكتاب."""
+    ms = D.distortion()
+    spy, vix = D.history('SPY', 'max'), D.history('^VIX', 'max')
+    job.update(progress=0.3)
+    havens = {k: D.history(t, 'max') for k, (t, _) in SW.HAVENS.items()}
+    old = D.history('^GSPC', 'max')
+    job.update(status='computing', progress=0.6)
+    res = SW.run_backtest(spy, vix, havens, ms, cfg)
+    res['book'] = SW.book_test([b for b in old or [] if b['t'] >= '1945-10-01'], ms, cfg)
+    res['ms_source'] = ms['source']
+    res['run_at'] = datetime.utcnow().strftime('%Y-%m-%dT%H:%MZ')
+    return res
 
 
 @app.route('/api/backtest/start', methods=['POST'])
@@ -312,6 +416,13 @@ def api_backtest_start():
     def work():
         job = _BT_JOBS[jid]
         try:
+            if is_swan(cfg):
+                res = swan_backtest({k: v for k, v in cfg.items() if k != 'system'}, job)
+                if not res.get('error'):
+                    with _bt_lock:
+                        _BT_CACHE[key] = (time.time(), res)
+                job.update(status='done', progress=1, result=res)
+                return
             tickers = list(dict.fromkeys(LISTS[cfg['list']]))
             data = D.history_many(tickers, f"{cfg['years']}y")
             job.update(status='computing', progress=0.3)
@@ -349,8 +460,9 @@ def api_lists():
 
 @app.route('/i18n.js')
 @app.route('/turtle.js')
+@app.route('/swan.js')
 def i18n_js():
-    # قاموس الترجمة (الإنجليزية والفرنسية)، وواجهة نظام السلاحف
+    # قاموس الترجمة (الإنجليزية والفرنسية)، وواجهتا السلاحف والبجعات السوداء
     from flask import send_file
     name = request.path.strip('/')
     resp = send_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), mimetype='application/javascript')
@@ -812,6 +924,38 @@ def turtle_reference_text(sym, level, cur, n, direction, horizon, rule, volume):
     return '\n'.join(lines)
 
 
+def swan_snapshot():
+    """لقطة المؤشر لسؤال الهبوط: السعر وVIX ومقياس التشوّه."""
+    bars, vix, ms = D.bench_bars(), D.history('^VIX', '2y'), D.distortion()
+    if not bars:
+        return None
+    c = [b['c'] for b in bars]
+    return {
+        'symbol': 'SPY', 'latest_session': bars[-1]['t'], 'price': c[-1], 'method': 'Spitznagel tail hedging (index drop)',
+        'direction': 'down', 'VIX': vix[-1]['c'] if vix else None,
+        'high_52w': max(b['h'] for b in bars[-252:]), 'low_52w': min(b['l'] for b in bars[-252:]),
+        'ma200': round(sum(c[-200:]) / len(c[-200:]), 2), 'change_1y_pct': round((c[-1] / c[-252 if len(c) >= 252 else 0] - 1) * 100, 1),
+        'tobin_q': ms['last']['q'], 'distortion_index': ms['last']['ms'], 'distortion_quartile': ms['last']['quartile'],
+        'q_quarter': ms['last']['t'],
+    }
+
+
+def swan_reference_text(level, price, horizon, rule):
+    """كم مرة هبط SPY بهذا القدر خلال المدة، منذ 1993، ومنذ 2010."""
+    bars, ratio = D.history('SPY', 'max') or [], level / price
+    check = lambda c, l, lv: _check_breakout([-x for x in c], [-x for x in l], [0] * len(c), -lv, rule, 0, 0)
+    lines = [f'\n\n══ الفئة المرجعية المحسوبة آلياً — SPY @ {level:.2f} (هبوط {(1 - ratio) * 100:.1f}%) ══',
+             f'هل بلغ المؤشر هذا الهبوط من نقطة البداية خلال {horizon} جلسة؟ نوافذ متتابعة غير متداخلة:']
+    rows = [SW.drop_base_rate(bars, ratio, horizon, check, since) for since in (None, '2010-01-01')] if len(bars) > horizon + 1 else []
+    for r in rows:
+        lines.append(f"  • منذ {r['from']}: {r['rate']}%  (نحو {r['hits']} من {r['windows']} نافذة)")
+    if rows:
+        lines.append(f"★ نقطة الانطلاق الإلزامية: {rows[0]['rate']}%")
+        lines.append('  الحد الأقصى للتعديل: ±8 نقاط بدليل ملموس، مثل VIX مرتفع جداً أو هبوط بدأ فعلاً.')
+        lines.append('⚠ الحدث نادر، فالنسبة الصغيرة هي الأصل. وارتفاع مقياس التشوّه لا يحدد التوقيت.')
+    return '\n'.join(lines)
+
+
 def _ai_result_path(sym):
     d = os.path.join(os.path.dirname(__file__), '_ai_results')
     os.makedirs(d, exist_ok=True)
@@ -988,8 +1132,10 @@ def ai_forecast(sym):
         return jsonify(error='خيارات التنبؤ خارج النطاق المسموح.'), 400
 
     sym = sym.upper()
-    turtle = is_turtle(options)
-    direction = -1 if turtle and options.get('direction') == -1 else 1
+    turtle, swan = is_turtle(options), is_swan(options)
+    if swan:
+        sym, volume = 'SPY', 0.0      # السؤال عن المؤشر دائماً، ولا شرط على الحجم
+    direction = -1 if swan or (turtle and options.get('direction') == -1) else 1
     if direction < 0:
         rules = {
             'touch': 'أدنى سعر أثناء الجلسة يساوي المستوى أو ينزل تحته',
@@ -1003,11 +1149,13 @@ def ai_forecast(sym):
         return jsonify(error='مفتاح OpenRouter غير مضبوط على الخادم.'), 503
 
     try:
-        stock_data = turtle_snapshot(sym, direction) if turtle else get_ai_stock_data(sym)
+        stock_data = swan_snapshot() if swan else turtle_snapshot(sym, direction) if turtle else get_ai_stock_data(sym)
     except Exception:
         return jsonify(error='تعذّر جلب بيانات السهم.'), 502
     if stock_data is None:
         return jsonify(error='بيانات السهم غير متاحة.'), 404
+    if swan and pivot >= stock_data['price']:
+        return jsonify(error='مستوى الهبوط يجب أن يكون تحت سعر المؤشر الآن.'), 400
 
     volume_rule = (
         f' في جلسة التأكيد يجب أن يتجاوز الحجم متوسط الجلسات الخمسين السابقة بنسبة {volume:g}٪.'
@@ -1016,7 +1164,9 @@ def ai_forecast(sym):
 
     # ── حساب الفئة المرجعية آلياً من بيانات SEPA ──
     try:
-        if turtle:
+        if swan:
+            rc_text = swan_reference_text(pivot, stock_data['price'], horizon, rule)
+        elif turtle:
             rc_text = turtle_reference_text(sym, pivot, stock_data['price'], stock_data['N_atr20'],
                                             direction, horizon, rule, volume)
         else:
@@ -1038,7 +1188,7 @@ def ai_forecast(sym):
         'في شرط الإغلاق مرتين يجب أن يقع الإغلاقان داخل النافذة وفي جلستين متتاليتين. '
         'الجلسات المغلقة رسميًا لا تُعد. يُرجع إلى سجل OHLCV اليومي في Yahoo Finance، '
         'مع تعديل مستوى الحسم وسلسلة الأسعار على أساس متسق في حال تجزئة السهم.\n'
-        f'لقطة {"السلاحف" if turtle else "SEPA"} عند البدء (Yahoo Finance): {json.dumps(stock_data, ensure_ascii=False)}'
+        f'لقطة {"المؤشر" if swan else "السلاحف" if turtle else "SEPA"} عند البدء (Yahoo Finance): {json.dumps(stock_data, ensure_ascii=False)}'
         f'{rc_text}'
     )
     jid, error = pipeline.start_job(
