@@ -461,8 +461,9 @@ def api_lists():
 @app.route('/i18n.js')
 @app.route('/turtle.js')
 @app.route('/swan.js')
+@app.route('/reports.js')
 def i18n_js():
-    # قاموس الترجمة (الإنجليزية والفرنسية)، وواجهتا السلاحف والبجعات السوداء
+    # قاموس الترجمة (الإنجليزية والفرنسية)، وواجهتا السلاحف والبجعات السوداء، والتقارير
     from flask import send_file
     name = request.path.strip('/')
     resp = send_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), name), mimetype='application/javascript')

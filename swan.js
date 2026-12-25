@@ -565,57 +565,7 @@ function swRepBox(k){
     <span class="rep-note">${miss&&k==='forecast'?T('شغّل التنبؤ أولاً.','Run the forecast first.','Lancez d’abord la prévision.'):T('تكتبه المنصة من الأرقام مباشرة، بلا ذكاء اصطناعي ولا كلفة.','Written by the platform straight from the numbers, with no AI and no cost.','Rédigé par la plateforme à partir des chiffres, sans IA ni coût.')}</span></div>
     ${SW.rep[k]&&!miss?`<article class="rep-out" lang="${L}">${repHtml(swReport(k))}</article>`:''}</div>`;
 }
-function swReport(k){
-  const out=[], H=(...a)=>out.push('## '+T(...a)), P=(...a)=>out.push(T(...a)), X=x=>out.push(ttPlain(x));
-  ({analysis:swRepAnalysis,forecast:swRepForecast,trade:swRepTrade,monitor:swRepMonitor,learn:swRepLearn}[k])(H,P,X);
-  out.push(DISC[repL()]); return out.join('\n\n');
-}
-function swRepAnalysis(H,P,X){
-  const d=SW.data, x=d.history[0], dec=swDecision(d);
-  H('الخلاصة','The short version','L’essentiel'); X(`${d.sym}: ${usd(d.cur)}. ${dec.t}. ${dec.s}`);
-  if(!x||d.roic==null)return;
-  H('كم تربح الشركة من مالها؟','What does it earn on its money?','Que rapporte son argent ?');
-  P(`يحتاج نشاطها إلى ${swBig(x.ic)}، وربحت منه ${swBig(x.ebit)} في سنة ${x.year}. فالعائد ${tN(d.roic,0)}%. والمعيار في الكتاب 100%.`,`The business needs ${swBig(x.ic)} and earned ${swBig(x.ebit)} on it in ${x.year}. That is a ${tN(d.roic,0)}% return. The book’s bar is 100%.`,`L’activité demande ${swBig(x.ic)} et a rapporté ${swBig(x.ebit)} en ${x.year}, soit ${tN(d.roic,0)} %. Le seuil du livre est 100 %.`);
-  if(d.faustmann!=null){H('كم أدفع مقابل ما تملكه؟','What do I pay for what it owns?','Combien payer ce qu’elle possède ?');
-    P(`قيمتها في البورصة ${swBig(d.cap)}، أي ${swX(d.faustmann)} من صافي أصولها الملموسة.${d.cut?` وحد أرخص ربع في قائمتك ${swX(d.cut)}.`:''}`,`The market values it at ${swBig(d.cap)}, or ${swX(d.faustmann)} its tangible net worth.${d.cut?` The cheapest-quarter limit in your list is ${swX(d.cut)}.`:''}`,`La Bourse la valorise ${swBig(d.cap)}, soit ${swX(d.faustmann)} son actif net tangible.${d.cut?` La limite du quart le moins cher de votre liste est ${swX(d.cut)}.`:''}`);}
-  H('ما الذي لا تقوله الأرقام؟','What the numbers do not say','Ce que les chiffres ne disent pas');
-  P('لا تقول لماذا يهملها السوق. اقرأ أخبارها ودعاواها قبل الشراء، وتوقّع أن تنتظر سنوات.','They do not say why the market neglects it. Read its news and lawsuits before buying, and expect to wait for years.','Ils ne disent pas pourquoi le marché la néglige. Lisez ses actualités et ses litiges avant d’acheter, et attendez-vous à patienter des années.');
-}
-function swRepTrade(H,P,X){
-  const s=swSet(), c=swContracts(s), h=swHedgeDec(), hg=swHedge(), x=swAt(-20), all=c.n*x.value*100-c.cost-(s.eq-c.cost)*.2;
-  H('الخلاصة','The short version','L’essentiel'); if(h)X(`${h.t}. ${h.s}`);
-  H('ماذا أشتري؟','What do I buy?','Qu’est-ce que j’achète ?');
-  if(c.n<1)P(`ميزانية التأمين ${usd(c.cash)}، وثمن العقد الواحد ${usd(c.one)}. فمحفظتك أصغر من أن تتحوّط بهذه الطريقة. وأبسط بديل في الكتاب هو أن تخفف الأسهم حين يعلو التشوّه.`,`The insurance budget is ${usd(c.cash)} and one contract costs ${usd(c.one)}, so your portfolio is too small to hedge this way. The book’s simplest alternative is to hold fewer shares when distortion is high.`,`Le budget d’assurance est de ${usd(c.cash)} et un contrat coûte ${usd(c.one)} : votre portefeuille est trop petit pour cette couverture. L’alternative la plus simple du livre est de réduire les actions quand la distorsion est forte.`);
-  else{P(`عدد العقود ${c.n}، على SPY، بسعر تنفيذ ${usd(c.q.strike)} واستحقاق ${c.q.expiry}. والتكلفة ${usd(c.cost)}. بعها في ${swMonthLater(hg.today)} واشترِ غيرها.`,`${c.n} SPY put contract${c.n>1?'s':''}, strike ${usd(c.q.strike)}, expiry ${c.q.expiry}, for ${usd(c.cost)}. Sell on ${swMonthLater(hg.today)} and buy new ones.`,`${c.n} contrat${c.n>1?'s':''} put SPY, prix d’exercice ${usd(c.q.strike)}, échéance ${c.q.expiry}, pour ${usd(c.cost)}. À vendre le ${swMonthLater(hg.today)} et à remplacer.`);
-    H('ماذا يحدث لو هبط السوق 20%؟','What if the market falls 20%?','Et si le marché chute de 20 % ?');
-    P(`يقدّر الحساب أن العقد يصير ${usd(x.value*100)}. فتنتهي المحفظة كلها ${all>=0?'رابحة':'خاسرة'} نحو ${usd(Math.abs(Math.round(all)))}، بدل خسارة ${usd(Math.round(s.eq*.2))} بلا حماية.`,`The estimate puts each contract at ${usd(x.value*100)}. The whole portfolio would ${all>=0?'gain':'lose'} about ${usd(Math.abs(Math.round(all)))}, against a loss of ${usd(Math.round(s.eq*.2))} with no protection.`,`L’estimation donne ${usd(x.value*100)} par contrat. Le portefeuille entier ${all>=0?'gagnerait':'perdrait'} environ ${usd(Math.abs(Math.round(all)))}, contre une perte de ${usd(Math.round(s.eq*.2))} sans protection.`);}
-  H('ما الثمن؟','What does it cost?','Quel est le prix ?');
-  P(`إذا لم يقع انهيار ستخسر أكثر ما تدفعه، حتى ${tN(s.budget*12)}% في السنة. راجع بوابة الاختبار قبل أن تقرر.`,`Without a crash you lose most of what you pay, up to ${tN(s.budget*12)}% a year. Look at the test gate before you decide.`,`Sans krach, vous perdez l’essentiel de ce que vous payez, jusqu’à ${tN(s.budget*12)} % par an. Consultez la porte de test avant de décider.`);
-}
-function swRepForecast(H,P){
-  const pts=fcCurve('SPY').points, x=pts.find(p=>p.h===+$t('forecastForm').elements.horizon.value)||pts.at(-1);
-  H('ماذا قال التنبؤ؟','What did the forecast say?','Que dit la prévision ?');
-  P(`احتمال أن يبلغ SPY مستوى ${usd(x.pivot)} خلال ${x.h} جلسة هو ${x.p}%.${x.partial?' وهو تقدير جزئي، لأن بعض النماذج لم يجب.':''}`,`The chance that SPY reaches ${usd(x.pivot)} within ${x.h} sessions is ${x.p}%.${x.partial?' It is a partial estimate because some models did not answer.':''}`,`La probabilité que SPY atteigne ${usd(x.pivot)} en ${x.h} séances est de ${x.p} %.${x.partial?' Estimation partielle : certains modèles n’ont pas répondu.':''}`);
-  H('ماذا أفعل به؟','What do I do with it?','Qu’en faire ?');
-  P('لا تغيّر به خطة التحوّط. الاحتمال الصغير لا يعني الأمان، لأن الضرر كبير إذا وقع الحدث. والتأمين يُشترى قبل الحريق.','Do not change the hedge because of it. A small chance is not safety, because the damage is large if it happens. Insurance is bought before the fire.','Ne changez pas la couverture pour autant. Une petite probabilité n’est pas la sécurité, car le dommage est grand si l’événement survient. L’assurance s’achète avant l’incendie.');
-}
-function swRepMonitor(H,P){
-  const j=swJr(), roll=j.puts.filter(p=>swPutState(p,SW.putv[swPutKey(p)])!=='hold'), sell=j.stocks.filter(p=>swStockState(p,SW.rev[p.sym])==='sell').map(p=>p.sym);
-  H('العقود','The contracts','Les contrats');
-  if(!j.puts.length)P('لا عقود مسجّلة عندك.','You have no contracts logged.','Aucun contrat noté.');
-  else if(roll.length)P(`حان موعد ${roll.length===1?'عقد واحد':roll.length+' من المراكز'}. بع القديم واشترِ الجديد في اليوم نفسه، ربحت أو خسرت.`,`${roll.length} position${roll.length>1?'s are':' is'} due. Sell the old and buy the new on the same day, win or lose.`,`${roll.length} position${roll.length>1?'s arrivent':' arrive'} à terme. Vendez l’ancien et achetez le nouveau le même jour, gain ou perte.`);
-  else P('لا شيء قبل موعد التجديد.','Nothing to do before the roll date.','Rien à faire avant le renouvellement.');
-  if(j.stocks.length){H('الشركات','The companies','Les entreprises');
-    sell.length?P(`فقدت أحد الشرطين: ${sell.join('، ')}. القاعدة تقول: بع.`,`Failed one of the tests: ${sell.join(', ')}. The rule says sell.`,`Un critère perdu : ${sell.join(', ')}. La règle dit de vendre.`):P('لا بيع الآن. لا تنظر إلى السعر كل يوم، فالمراجعة مرة في السنة.','Nothing to sell now. Do not watch the price daily; the review is once a year.','Rien à vendre. Ne suivez pas le prix chaque jour ; la révision est annuelle.');}
-}
-function swRepLearn(H,P,X){
-  const r=SW.bt, a=r.results.always, q=r.results.q4, w=r.worst[0];
-  H('الخلاصة','The short version','L’essentiel');
-  P(`من ${r.period[0]} إلى ${r.period[1]} نما المؤشر وحده ${tP(a.spy.cagr)} سنوياً. ومع تحوّط دائم ${tP(a.cagr)}.${q?` ومع التحوّط في الربع الأعلى فقط ${tP(q.cagr)}.`:''}`,`From ${r.period[0]} to ${r.period[1]} the index alone grew ${tP(a.spy.cagr)} a year; always hedged, ${tP(a.cagr)}.${q?` Hedged only in the top quarter, ${tP(q.cagr)}.`:''}`,`Du ${r.period[0]} au ${r.period[1]}, l’indice seul a crû de ${tP(a.spy.cagr)} par an ; toujours couvert, ${tP(a.cagr)}.${q?` Couvert dans le quart supérieur seulement, ${tP(q.cagr)}.`:''}`);
-  H('هل حمى في الانهيار؟','Did it protect in the crash?','A-t-elle protégé lors du krach ?');
-  P(`في أسوأ شهر هبط المؤشر ${tP(w.spy)}، وهبطت المحفظة المتحوّطة ${tP(w.mix)}. الحماية تنفع حين يأتي الهبوط فجأة والعقود رخيصة. أما الهبوط البطيء فلا تنفع فيه كثيراً.`,`In the worst month the index moved ${tP(w.spy)} and the hedged portfolio ${tP(w.mix)}. The protection helps when the fall is sudden and contracts are cheap. In a slow decline it helps little.`,`Le pire mois, l’indice a fait ${tP(w.spy)} et le portefeuille couvert ${tP(w.mix)}. La protection aide quand la chute est soudaine et les contrats bon marché. Dans une baisse lente, elle aide peu.`);
-  H('الحدود','Limits','Limites'); X(r.warnings.map(swWarn).join(' '));
-}
+// نصوص التقارير في reports.js
 
 // ═══ قائمة المراقبة والتنبيهات ═══
 const swSnap=d=>({status:d.status,roic:d.roic,f:d.faustmann,at:new Date().toISOString()});
