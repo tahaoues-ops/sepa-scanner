@@ -211,7 +211,9 @@ function swRender(){
 
 // ─── 1. الماسح ───
 function swScanner(){
-  const chip=(id,t)=>`<button class="fc${SW.filter===id?' on':''}" onclick="SW.filter='${id}';swScanner()">${t}</button>`;
+  // العدد بجانب كل تصفية، حتى يُعرف كم سهماً فيها قبل فتحها
+  const n=id=>SW.scanned&&id!=='star'?' '+B(SW.list.filter(d=>id==='all'||d.status===id).length):'';
+  const chip=(id,t)=>`<button class="fc${SW.filter===id?' on':''}" onclick="SW.filter='${id}';swScanner()">${t}${n(id)}</button>`;
   const sorts=[['rank',T('المختارة أولاً','Picks first','Retenues d’abord')],['roic',T('أعلى عائد على رأس المال','Highest return on capital','Meilleur rendement du capital')],['faust',T('أصغر نسبة فاوستمان','Lowest Faustmann ratio','Ratio de Faustmann le plus bas')],['chg',T('الأضعف أداءً في سنة','Weakest over 1 year','Moins bonne sur 1 an')]];
   $t('sw-scanner').innerHTML=`<div class="scan-grid">
     <aside class="sidebar">
@@ -294,17 +296,25 @@ function swHedgeDec(){
   return s.when==='always'?{kind:'go',ico:'🛡️',t:T('تحوّط دائم حسب اختيارك','Always hedged, as you chose','Couverture permanente, selon votre choix'),s:T(`المقياس ${B(tN(m.last.ms,2))} ليس في الربع الأعلى، لكنك اخترت التحوّط الدائم.`,`The gauge is ${tN(m.last.ms,2)}, not in the top quarter, but you chose to hedge at all times.`,`L’indice est à ${tN(m.last.ms,2)}, hors du quart supérieur, mais vous avez choisi une couverture permanente.`)}
     :{kind:'wait',ico:'⏸️',t:T('لا حاجة إلى التحوّط الآن','No hedge needed now','Pas de couverture nécessaire'),s:T(`المقياس ${B(tN(m.last.ms,2))}، تحت الربع الأعلى الذي يبدأ عند ${B(tN(m.q_level,2))}.`,`The gauge is ${tN(m.last.ms,2)}, below the top quarter, which starts at ${tN(m.q_level,2)}.`,`L’indice est à ${tN(m.last.ms,2)}, sous le quart supérieur qui commence à ${tN(m.q_level,2)}.`)};
 }
+// كل الشركات المختارة ظاهرة فوق التفاصيل، مهما كان طول القائمة
+function swPicks(){
+  if(!SW.scanned)return '';
+  const p=SW.list.filter(d=>d.status==='pick'), over=SW.list.find(d=>d.peers)?.peers||0, more=activeList!=='broad';
+  return `<div class="card" style="margin-bottom:16px"><div class="card-body"><div class="tt-pick" style="margin:0"><b>${T('الشركات المختارة','The picks','Les retenues')} (${p.length})</b>${
+    p.map(d=>`<button class="per-btn${SW.data?.sym===d.sym?' on':''}" onclick="swSelect('${esc(d.sym)}')">${esc(d.sym)}</button>`).join('')}</div>
+    <p class="fine" style="margin-bottom:0">${over?T(`من ${SW.scanned} شركة، تجاوزت ${over} عائد 100%. والمختارة أرخص ربع منها.${more?' لمزيد من الشركات اختر قائمة S&P 500.':''}`,`Of ${SW.scanned} companies, ${over} have a return above 100%. The picks are the cheapest quarter of those.${more?' For more, choose the S&P 500 list.':''}`,`Sur ${SW.scanned} entreprises, ${over} dépassent 100 % de rendement. Les retenues sont le quart le moins cher.${more?' Pour en voir plus, choisissez la liste S&P 500.':''}`):T('لم تتجاوز أي شركة عائد 100% في هذه القائمة. جرّب قائمة أوسع.','No company in this list has a return above 100%. Try a wider list.','Aucune entreprise de cette liste ne dépasse 100 %. Essayez une liste plus large.')}</p></div></div>`;
+}
 function swSummary(){
   const el=$t('swDetail'), d=SW.data, h=swHedgeDec(), c=swContracts();
   const hedge=tCard(T('🛡️ الحماية','🛡️ The protection','🛡️ La protection')+swTip('put'),h?swDec(h,true)+(SW.risk?swRow(T('هل بدأ الضعف؟','Weakness signs','Signaux de faiblesse'),`<bdi>${T(`${SW.risk.weak.filter(x=>x.on).length} من 3`,`${SW.risk.weak.filter(x=>x.on).length} of 3`,`${SW.risk.weak.filter(x=>x.on).length} sur 3`)}</bdi>`):'')+(c?swRow(T('عقد هذا الشهر','This month’s contract','Contrat du mois'),B(`SPY ${usd(c.q.strike)} · ${c.q.expiry}`))+swRow(T('ثمن العقد','Price of one contract','Prix d’un contrat'),B(usd(c.one))):`<p class="fine">${T('لم يصل سعر SPY الآن.','The SPY price is not available now.','Le prix de SPY n’est pas disponible.')}</p>`)+
     `<div class="sum-actions"><button class="trade-btn" onclick="setGate('trade')">🎯 ${T('خطة التحوّط','Hedging plan','Plan de couverture')}</button></div>`:`<p>${swWait()}</p>`);
   if(!d){
     const st=(n,t,s)=>`<li class="step"><div class="step-n">${n}</div><div class="step-t">${t}</div><div class="step-s">${s}</div></li>`;
-    el.innerHTML=`<div class="empty-hero"><div style="font-size:44px">🦢</div><h2>${T('البجعات السوداء: احمِ مالك من الانهيار','Black Swans: protect your money from the crash','Cygnes noirs : protégez votre argent du krach')}</h2>
+    el.innerHTML=swPicks()+`<div class="empty-hero"><div style="font-size:44px">🦢</div><h2>${T('البجعات السوداء: احمِ مالك من الانهيار','Black Swans: protect your money from the crash','Cygnes noirs : protégez votre argent du krach')}</h2>
       <p>${T('هذا منهج مارك سبيتزناغل. تبقى مستثمراً، وتدفع كل شهر مبلغاً صغيراً لتأمين المحفظة حين يغلو السوق كثيراً. ثم تشتري شركات كفؤة يهملها السوق وتصبر عليها.','This is Mark Spitznagel’s method. You stay invested and, when the market is very dear, pay a small sum each month to insure the portfolio. Then you buy productive companies the market neglects, and wait.','C’est la méthode de Mark Spitznagel. Vous restez investi et, quand le marché est très cher, vous payez chaque mois une petite somme pour assurer le portefeuille. Puis vous achetez des entreprises productives que le marché néglige, et vous patientez.')}</p>
       <ol class="steps">${st(1,T('التشوّه','Distortion','Distorsion'),T('هل السوق غالٍ جداً؟','Is the market very dear?','Le marché est-il très cher ?'))+st(2,T('التأمين','Insurance','Assurance'),T('0.5% كل شهر','0.5% a month','0,5 % par mois'))+st(3,T('الشركات','Companies','Entreprises'),T('عائد مرتفع وسعر منخفض','High return, low price','Fort rendement, bas prix'))+st(4,T('الصبر','Patience','Patience'),T('مراجعة كل سنة','Review once a year','Révision annuelle'))}</ol></div>
       <div class="sum-grid" style="margin-top:16px">${hedge}${tCard(T('🌡️ مقياس التشوّه','🌡️ Distortion gauge','🌡️ Indice de distorsion')+swTip('ms'),swGauge())}</div>`;return;}
-  el.innerHTML=`<div class="sum-grid">
+  el.innerHTML=swPicks()+`<div class="sum-grid">
     ${tCard(T('🏭 هل تستحق هذه الشركة؟','🏭 Is this company worth it?','🏭 Cette entreprise vaut-elle le coup ?')+swTip('sieg'),swDec(swDecision(d),true)+swRow(T('العائد على رأس المال','Return on capital','Rendement du capital'),B(d.roic!=null?tN(d.roic,0)+'%':'—'))+swRow(T('نسبة فاوستمان','Faustmann ratio','Ratio de Faustmann'),B(swX(d.faustmann)))+swRow(T('حد أرخص ربع','Cheapest-quarter limit','Limite du quart le moins cher'),B(swX(d.cut))),'',`<button class="link-btn" onclick="setGate('analysis')">${T('التحليل الكامل ←','Full analysis →','Analyse complète →')}</button>`)}
     ${tCard(T('🔎 ما وراء الأرقام','🔎 Behind the numbers','🔎 Derrière les chiffres'),`<ul class="why-list">${swChecks(d)}</ul>`)}
     ${hedge}
