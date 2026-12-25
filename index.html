@@ -610,7 +610,7 @@ html[dir=ltr] .tip{font-size:0}html[dir=ltr] .tip::after{content:'?';font-size:1
 .gate[hidden]{display:none}
 .gate-empty{padding:48px 20px;text-align:center;color:var(--main-txt2);font-size:var(--detail-text)}
 body.has-stock .gate-empty{display:none}
-body:not(.has-stock) [data-stock-only]{display:none!important}
+body:not(.has-stock):not(.sys-swan) [data-stock-only]{display:none!important}
 .card-count{font-size:var(--t-sm);font-weight:700;color:var(--main-txt2)}
 .sub-h{font-size:var(--t-sm);font-weight:700;color:var(--main-txt2);margin:14px 0 8px}
 .sub-h.up{color:#00954e}.sub-h.down{color:var(--red)}
@@ -995,23 +995,31 @@ body.gate-market .stock-hdr{display:none!important}
 @media(max-width:1280px){.gate-btn{font-size:var(--t-sm)}.gate-ico{font-size:var(--detail-text)}}
 @media(max-width:860px){.gates{grid-template-columns:repeat(4,minmax(0,1fr))}.cal-row{grid-template-columns:56px 1fr 40px}}
 
-/* ═══ اختيار النظام: مينرفيني أو السلاحف ═══ */
+/* ═══ اختيار النظام: مينرفيني أو السلاحف أو البجعات السوداء ═══ */
 .sys-pick{display:flex;gap:4px;padding:4px;border:1.5px solid var(--main-border);border-radius:var(--radius);background:var(--main-bg)}
 .sys-btn{border:0;border-radius:8px;padding:8px 18px;background:none;color:var(--main-txt2);font:700 var(--fs-sm) var(--font);cursor:pointer;white-space:nowrap}
 .sys-btn.on{background:var(--green);color:#fff}
 .sys-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 body:not(.sys-turtle) :is(.tt-host,.tt-hdr){display:none!important}
 body.sys-turtle .gate:not(#gate-forecast)>:not(.tt-host),body.sys-turtle #rep-forecast,body.sys-turtle #stockHdr,body.sys-turtle #mktChip,body.sys-turtle #sbMkt,body.sys-turtle #sbMktDot{display:none!important}
-body:not(.has-stock) .tt-hdr{display:none!important}
-.tt-host .gate-empty{display:block!important}
+body:not(.sys-swan) :is(.sw-host,.sw-hdr){display:none!important}
+body.sys-swan .gate:not(#gate-forecast)>:not(.sw-host),body.sys-swan #gate-forecast>:is(.gate-empty,.tt-host),body.sys-swan #rep-forecast,body.sys-swan #stockHdr,body.sys-swan #mktChip,body.sys-swan #sbMkt,body.sys-swan #sbMktDot{display:none!important}
+body.sys-swan #forecastForm label:has([name=volume]),body.sys-swan .fc-tile:has(:is(#fcTarget,#fcSuccess)){display:none}
+body.sys-swan.gate-forecast .sw-hdr{display:none!important}
+body:not(.has-stock) :is(.tt-hdr,.sw-hdr){display:none!important}
+:is(.tt-host,.sw-host) .gate-empty{display:block!important}
+.src-tag{display:inline-block;font-size:var(--fs-xs);font-weight:700;border-radius:999px;padding:2px 9px;margin-inline-start:6px;background:var(--green2);color:#00954e;white-space:nowrap}
+.src-tag.ours{background:var(--amber2);color:#b77900}
+.sw-host tr.hl td{background:var(--amber2)}
 body.sys-turtle .fc-tile:has(#fcTarget){display:none}
-html[dir=ltr] :is(.tt-host .pv strong,.tt-host td.num,.tt-hdr .kpi-val){text-align:left}
+html[dir=ltr] :is(.tt-host .pv strong,.tt-host td.num,.tt-hdr .kpi-val,.sw-host .pv strong,.sw-host td.num,.sw-hdr .kpi-val){text-align:left}
 @media(min-width:861px){.top{gap:10px}.tiles{gap:8px}.top .tile{min-width:0;padding:6px 10px}.sys-pick{padding:3px;gap:2px}.sys-btn{padding:8px 10px}}
+@media(min-width:861px) and (max-width:1600px){.top{gap:8px}.sys-btn{padding:8px 7px}.ticker-box input{width:92px}.lang-pick{padding:0 6px}}
 .tt-side{flex-basis:100%!important}
 .tt-pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .tt-act{display:flex;gap:4px;align-items:center;white-space:nowrap}
 .tt-act input{width:96px;padding:5px 8px;border:1px solid var(--main-border);border-radius:8px;font:inherit;font-size:var(--t-sm);background:#fff;color:var(--main-txt)}
-.tt-host .calc select{font:inherit;font-size:var(--detail-text);padding:8px;border:1px solid var(--main-border);border-radius:8px;color:var(--main-txt);background:#fff;width:100%}
+:is(.tt-host,.sw-host) .calc select{font:inherit;font-size:var(--detail-text);padding:8px;border:1px solid var(--main-border);border-radius:8px;color:var(--main-txt);background:#fff;width:100%}
 @media(max-width:860px){.sys-pick{order:2;width:100%}.sys-btn{flex:1}}
 </style>
 
@@ -1027,8 +1035,9 @@ html[dir=ltr] :is(.tt-host .pv strong,.tt-host td.num,.tt-hdr .kpi-val){text-ali
     </div>
   </div>
   <div class="sys-pick" role="group" aria-label="نظام التداول">
-    <button class="sys-btn on" data-sys="minervini" aria-pressed="true" onclick="ttSwitch(false)">مينرفيني</button>
-    <button class="sys-btn" data-sys="turtle" aria-pressed="false" onclick="ttSwitch(true)">السلاحف</button>
+    <button class="sys-btn on" data-sys="minervini" aria-pressed="true" onclick="sysSwitch('minervini')">مينرفيني</button>
+    <button class="sys-btn" data-sys="turtle" aria-pressed="false" onclick="sysSwitch('turtle')">السلاحف</button>
+    <button class="sys-btn" data-sys="swan" aria-pressed="false" onclick="sysSwitch('swan')">البجعات السوداء</button>
   </div>
   <div class="tiles">
     <div class="tile tile-bal">
@@ -1752,8 +1761,9 @@ html[dir=ltr] :is(.tt-host .pv strong,.tt-host td.num,.tt-hdr .kpi-val){text-ali
 // يترجم النصوص الظاهرة عبر قاموس؛ الأرقام والرموز اللاتينية تُستبدل بخانات {0} {1}…
 // ═══════════════════════════════════════════════════════
 const I18N={lang:localStorage.getItem('sepa_lang')||'ar',dict:{}};
-// هل نظام السلاحف هو المختار؟ واجهته في turtle.js، ومنطقه في turtle_engine.py
-const ttOn=()=>document.body.classList.contains('sys-turtle'), ttSys=()=>ttOn()?'turtle':'';
+// أي نظام هو المختار؟ واجهة السلاحف في turtle.js، وواجهة البجعات السوداء في swan.js
+const ttOn=()=>document.body.classList.contains('sys-turtle'), swOn=()=>document.body.classList.contains('sys-swan');
+const ttSys=()=>swOn()?'swan':ttOn()?'turtle':'', sysName=()=>ttSys()||'minervini';
 const LOC=()=>({en:'en-US',fr:'fr-FR'}[I18N.lang]||'ar');
 const AR_RE=/[؀-ۿ]/;
 const TOK_RE=/[A-Za-z0-9$%][A-Za-z0-9$%.,:+\-\/&×'’]*|[+\-−]?\d[\d.,:]*%?/g;
@@ -1806,6 +1816,7 @@ function setLang(l){
   if(typeof refreshTips==='function'){refreshTips(); const gp=document.getElementById('glossPanel'); if(gp&&!gp.hidden)openGloss(gp.querySelector('.gl-item.on')?.id.slice(3));}
   i18nBusy=true; try{i18nNode(document.body);}finally{i18nBusy=false;}
   document.title='SEPA Scanner';
+  if(swOn()){swLang();return;}
   if(ttOn()){ttLang();return;}
   try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
   try{ if(typeof renderEnvAll==='function' && ENV) renderEnvAll(); }catch(e){}
@@ -2487,12 +2498,13 @@ function addTips(root){
   });
   refreshTips();
 }
+const sysGloss=()=>swOn()?swGloss():ttOn()?ttGloss():GLOSS;
 function refreshTips(){
   const L=glossLang();
-  document.querySelectorAll('.tip').forEach(b=>{const g=(ttOn()?ttGloss():GLOSS)[b.dataset.term]?.[L]; if(g){b.title=g[0]+': '+g[1]; b.setAttribute('aria-label',g[0]);}});
+  document.querySelectorAll('.tip').forEach(b=>{const g=sysGloss()[b.dataset.term]?.[L]; if(g){b.title=g[0]+': '+g[1]; b.setAttribute('aria-label',g[0]);}});
 }
 function openGloss(term){
-  const L=glossLang(), u=GLOSS_UI[L], p=document.getElementById('glossPanel'), dict=ttOn()?ttGloss():GLOSS;
+  const L=glossLang(), u=GLOSS_UI[L], p=document.getElementById('glossPanel'), dict=sysGloss();
   if(ttOn()&&term==='pivot')term='breakout';
   p.querySelector('.gl-h').textContent=u[0]; p.querySelector('.gl-sub').textContent=u[1]; p.querySelector('.gl-x').textContent='✕ '+u[2];
   p.querySelector('.gl-list').innerHTML=Object.entries(dict).map(([k,v])=>
@@ -2723,7 +2735,7 @@ function showReport(kind,text){
   out.dataset.text=text.replace(/^## /gm,''); out.hidden=false;
 }
 function refreshReports(){
-  if(ttOn())return;
+  if(ttSys())return;
   for(const kind of ['analysis','forecast','trade','monitor','learn']){
     const out=document.getElementById('repOut-'+kind), st=document.getElementById('repSt-'+kind), btn=document.getElementById('repBtn-'+kind);
     if(!out)continue;
@@ -2747,6 +2759,7 @@ function makeReport(kind){
 </script>
 <script src="/i18n.js"></script>
 <script src="/turtle.js"></script>
+<script src="/swan.js"></script>
 <script>
 // ─── رمز الدخول (اختياري): افتح الصفحة مرة بـ ?token=XXX فيُحفظ ويُرسل مع كل طلب /api ───
 (function(){
@@ -3039,6 +3052,7 @@ function rowKey(e,sym){
 // SELECT STOCK
 // ═══════════════════════════════════
 async function selectStock(sym){
+  if(swOn())return swSelect(sym);
   if(ttOn())return ttSelect(sym);
   selectedSym=sym;
   document.querySelectorAll('.srow').forEach(r=>r.classList.toggle('sel',r.dataset.sym===sym));
@@ -3053,7 +3067,7 @@ async function selectStock(sym){
     }catch(e){}
     document.getElementById('prog').style.display='none';
   }
-  if(!d)return;
+  if(!d||ttSys())return;          // بُدّل النظام أثناء الجلب
   currentData=d;
   showDetail(d);
 }
@@ -3061,6 +3075,7 @@ async function selectStock(sym){
 async function quickAnalyze(){
   const sym=document.getElementById('tickerIn').value.trim().toUpperCase();
   if(!sym)return;
+  if(swOn())return swSelect(sym);
   if(ttOn())return ttSelect(sym);
   document.getElementById('prog').style.display='flex';
   document.getElementById('progTxt').textContent='جاري تحليل '+sym+'…';
@@ -3492,7 +3507,8 @@ function setGate(g){
   document.body.classList.toggle('gate-market',g==='market'||g==='learn');
   if(g==='market')renderEnvGate();
   if(g==='learn')renderBacktest();
-  if(currentData||ttOn())renderGate(currentData);
+  document.body.classList.toggle('gate-forecast',g==='forecast');
+  if(currentData||ttSys())renderGate(currentData);
   document.querySelector('.main').scrollTop=0;
   if(window.matchMedia('(max-width:860px)').matches){
     const y=document.querySelector('.gates').getBoundingClientRect().top+window.scrollY;
@@ -3500,6 +3516,7 @@ function setGate(g){
   }
 }
 function renderGate(d){
+  if(swOn())return swRender();
   if(ttOn())return ttRender();
   if(currentGate==='scanner')renderScanSummary(d);
   if(currentGate==='analysis')renderCurrentTab(d);
@@ -3573,7 +3590,7 @@ function renderScanSummary(d){
 // لا أرقام مختلقة: المنحنى يتكون فقط من تشغيلات حقيقية للمحرك على هذا السهم.
 let forecastCtx=null;
 // تنبؤات كل نظام منفصلة، لأن المستوى والشرط والاتجاه تختلف
-const fcKey=()=>!ttOn()?'sepa_fc':TT.data?.dir<0?'turtle_fc_short':'turtle_fc';
+const fcKey=()=>swOn()?'swan_fc':!ttOn()?'sepa_fc':TT.data?.dir<0?'turtle_fc_short':'turtle_fc';
 function saveForecast(data){
   const ctx=forecastCtx; if(!ctx)return;
   const p=Number.isFinite(data.median_final)?data.median_final:data.partial_median;
@@ -3591,7 +3608,7 @@ function saveForecast(data){
     up:[...new Set(up)].slice(0,6),down:[...new Set(down)].slice(0,6),
     agents:Object.entries(data.forecasters||{}).map(([k,a])=>({k,role:a.role_ar,final:a.final}))};
   all[ctx.symbol]=rec; LS.set(fcKey(),all);
-  if(prev&&!ttOn()&&Math.abs(prev.p-rec[ctx.horizon].p)>=10)
+  if(prev&&!ttSys()&&Math.abs(prev.p-rec[ctx.horizon].p)>=10)
     pushAlert(ctx.symbol,'fc',`تغيّر احتمال الاختراق خلال ${ctx.horizon} جلسة من ${prev.p}% إلى ${rec[ctx.horizon].p}%`);
 }
 // جلسات NYSE: عطل 2026–2027 (عطلة السبت تُرحّل للجمعة والأحد للاثنين)
@@ -3654,6 +3671,7 @@ function renderForecastGate(d){
   if(!agentsLive)renderAgents(sel);
 }
 function engineFactors(d){
+  if(swOn())return swFactors();
   if(ttOn())return ttFactors(d);
   const up=[],down=[];
   if(d.volDryup)up.push(`التداول هادئ: ${d.volPct}% من المعتاد`);
@@ -3824,13 +3842,14 @@ function renderCalc(){
 }
 
 // ─── قائمة المراقبة والتنبيهات (في هذا المتصفح) ───
-const watchKey=()=>ttOn()?'turtle_watch':'sepa_watch', alertKey=()=>ttOn()?'turtle_alerts':'sepa_alerts';
+const watchKey=()=>(ttSys()||'sepa')+'_watch', alertKey=()=>(ttSys()||'sepa')+'_alerts';
 function watchSet(){return LS.get(watchKey(),{});}
 function toggleWatch(){
   if(!currentData)return;
   const w=watchSet(),s=currentData.sym;
-  if(w[s])delete w[s];else w[s]={added:new Date().toISOString(),last:ttOn()?ttSnap(currentData):snap(currentData)};
+  if(w[s])delete w[s];else w[s]={added:new Date().toISOString(),last:(swOn()?swSnap:ttOn()?ttSnap:snap)(currentData)};
   LS.set(watchKey(),w); renderAlertPanel();
+  if(swOn()){swHeader();swRows();return;}
   if(ttOn()){ttHeader();ttRows();return;}
   syncWatchUI(); renderList();
 }
@@ -3868,6 +3887,7 @@ function toggleAlerts(force){
 }
 function clearAlerts(){LS.set(alertKey(),[]);renderAlertPanel();}
 function renderAlertPanel(){
+  if(swOn())return swAlertPanel();
   if(ttOn())return ttAlertPanel();
   const w=watchSet(),a=LS.get('sepa_alerts',[]);
   const unseen=a.filter(x=>!x.seen).length;
@@ -3965,6 +3985,7 @@ function closeD(){
 }
 
 function updateForecastQuestion(){
+  if(swOn())return swQuestion();
   if(ttOn())return ttQuestion();
   const form = document.getElementById('forecastForm');
   const fields = form.elements;
@@ -4111,11 +4132,12 @@ async function runAIAnalysis(event){
     stable: fields.stable.checked,
     review: fields.review.checked,
     ...(ttOn() && {system: 'turtle', direction: currentData.dir}),
+    ...(swOn() && {system: 'swan', direction: -1}),
   };
   const result = document.getElementById('aiResult');
   forecastCtx = {symbol, horizon: options.horizon, rule: options.rule, pivot: options.pivot, session: null};
   agentsLive = true;
-  if (currentData) renderAgents(null, {nodes:{}});
+  if (currentData || swOn()) renderAgents(null, {nodes:{}});
   btn.disabled = true;
   btn.textContent = 'جارٍ التنبؤ…';
   const gb = document.getElementById('fcStartBtn'); gb.disabled = true; gb.firstChild.textContent = '⏳ جارٍ التنبؤ… ';
@@ -4368,7 +4390,7 @@ async function resumeForecast(){
   } catch(e){}
 })()
 
-ttInit();
+ttInit(); swInit(); sysStart();
 addTips(); setInterval(()=>addTips(),1500);
 i18nStart();
 </script>

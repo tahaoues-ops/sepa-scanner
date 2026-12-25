@@ -141,28 +141,36 @@ function ttInit(){
   }
   const hdr=document.createElement('div'); hdr.className='stock-hdr tt-hdr'; hdr.id='ttHdr'; hdr.setAttribute('data-no-i18n','');
   $t('stockHdr').after(hdr);
-  if(localStorage.getItem('sepa_system')==='turtle')ttSwitch(true);
 }
-function ttSwitch(on){
-  if(on===ttOn())return;
-  if(scanRunning||TT.scanning||$t('aiBtn').disabled||$t('aiResumeBtn').disabled){
+function sysStart(){const s=localStorage.getItem('sepa_system'); if(s==='turtle'||s==='swan')sysSwitch(s);}
+function sysSwitch(to){
+  const from=sysName();
+  if(to===from)return;
+  if(scanRunning||TT.scanning||SW.scanning||$t('aiBtn').disabled||$t('aiResumeBtn').disabled){
     _alert(T('انتظر حتى ينتهي المسح أو التنبؤ الجاري، ثم بدّل النظام.','Wait for the running scan or forecast to finish, then switch.','Attendez la fin du scan ou de la prévision en cours, puis changez de système.'));return;}
-  localStorage.setItem('sepa_system',on?'turtle':'minervini');
+  localStorage.setItem('sepa_system',to);
   const sym=currentData?.sym;
-  if(on)TT.mini=currentData;
-  document.body.classList.toggle('sys-turtle',on);
-  document.querySelectorAll('.sys-btn').forEach(b=>{const x=(b.dataset.sys==='turtle')===on;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x);});
+  if(from==='minervini')TT.mini=currentData;
+  document.body.classList.toggle('sys-turtle',to==='turtle');
+  document.body.classList.toggle('sys-swan',to==='swan');
+  document.querySelectorAll('.sys-btn').forEach(b=>{const x=b.dataset.sys===to;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x);});
+  if(to!=='swan'&&!LISTS[activeList])setList('sp100');   // القائمة الواسعة خاصة بالبجعات
   toggleAlerts(false);
   const form=$t('forecastForm');
   form.dataset.symbol=''; $t('aiResult').replaceChildren(); agentsLive=false;
   const rb=$t('aiResumeBtn'); rb.style.display=(rb.dataset.runId||rb.dataset.jobId)&&(rb.dataset.sys||'')===ttSys()?'':'none';
-  ttSwap(on);
+  sysSwap(to==='swan'?swSwapList():to==='turtle'?ttSwapList():null);
   currentData=null; document.body.classList.remove('has-stock');
-  if(on){
+  if(to==='turtle'){
+    ttTiles();
     if(TT.data&&(!sym||TT.data.sym===sym))ttShow(TT.data,true);
     else if(sym)ttSelect(sym);
+  }else if(to==='swan'){
+    swEnter(sym);
   }else{
     form.elements.rule.value='close';
+    $t('tileScanned').textContent=scanResults.length?new Set(LISTS[activeList]).size:'—';
+    $t('tileCand').textContent=scanResults.length?scanResults.filter(d=>d.qualified).length:'—';
     $t('sb1').textContent='مسح: '+(scanResults.length||'—');
     $t('sb2').textContent='مؤهل 8/8: '+(scanResults.length?scanResults.filter(d=>d.qualified).length:'—');
     if(TT.mini&&(!sym||TT.mini.sym===sym)){selectedSym=TT.mini.sym;currentData=TT.mini;showDetail(TT.mini);}
@@ -191,12 +199,11 @@ function ttSwapList(){
     [q('.factors .down').firstChild,T('↓ ما قد يؤخّر الكسر','↓ What may delay the breakout','↓ Ce qui peut retarder la cassure')],
   ];
 }
-function ttSwap(on){
-  const list=ttSwapList();
-  if(!TT.swaps)TT.swaps=list.map(([n])=>{const t=n.nodeType===3?n:n.firstChild;return t?.__ar??t?.nodeValue??'';});
-  list.forEach(([n,txt],i)=>{n.textContent=on?txt:TT.swaps[i];});
-  if(on)ttTiles();
-  else{$t('tileScanned').textContent=scanResults.length?new Set(LISTS[activeList]).size:'—';$t('tileCand').textContent=scanResults.length?scanResults.filter(d=>d.qualified).length:'—';}
+// list: كلمات النظام المختار، أو null لإعادة الأصل. القوائم كلها على العناصر نفسها وبالترتيب نفسه
+function sysSwap(list){
+  const nodes=ttSwapList().map(([n])=>n);
+  if(!TT.swaps)TT.swaps=nodes.map(n=>{const t=n.nodeType===3?n:n.firstChild;return t?.__ar??t?.nodeValue??'';});
+  nodes.forEach((n,i)=>{n.textContent=list?list[i][1]:TT.swaps[i];});
 }
 function ttTiles(){
   const sig=TT.scanned?TT.list.filter(d=>d.status==='signal').length:'—';
@@ -205,7 +212,7 @@ function ttTiles(){
   $t('sb2').textContent=T('إشارات اليوم: ','Signals today: ','Signaux du jour : ')+sig;
 }
 // تغيّرت اللغة
-function ttLang(){ttSwap(true);ttHeader();ttRender();updateForecastQuestion();renderAlertPanel();}
+function ttLang(){sysSwap(ttSwapList());ttTiles();ttHeader();ttRender();updateForecastQuestion();renderAlertPanel();}
 
 // ═══ جلب البيانات واختيار السهم ═══
 async function ttFetch(sym){
@@ -237,7 +244,7 @@ function ttShow(d,silent){
     form.elements.pivot.value=d.fc_level; form.elements.rule.value='touch';
     $t('aiResult').replaceChildren(); agentsLive=false;
   }
-  ttSwap(true); updateForecastQuestion(); ttHeader();
+  sysSwap(ttSwapList()); ttTiles(); updateForecastQuestion(); ttHeader();
   $t('sbDate').textContent=T('بيانات حتى: ','Data through: ','Données au : ')+d.last_date;
   if(silent)return;
   ttRender();
