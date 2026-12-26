@@ -127,6 +127,39 @@ def bench_bars():
     return history(BENCH, '2y')
 
 
+def raw_history(tickers, start):
+    """أسعار كما تُداول (معدّلة للتجزئة فقط) مع التوزيعات والتجزئة، من start إلى الآن. {sym: bars}، وما فشل يغيب."""
+    out, missing = {}, []
+    with _lock:
+        for t in tickers:
+            hit = _cache.get(('raw', t, start))
+            if hit and time.time() - hit[0] < 900:
+                out[t] = hit[1]
+            else:
+                missing.append(t)
+    if not missing:
+        return out
+    try:
+        df = yf.download(missing, start=start, interval='1d', auto_adjust=False, actions=True,
+                         group_by='ticker', threads=True, progress=False)
+    except Exception as e:
+        print(f'خطأ في جلب الأسعار للمقارنة: {e}')
+        return out
+    num = lambda v: 0.0 if v is None or pd.isna(v) else float(v)
+    for t in missing:
+        try:
+            sub = (df[t] if isinstance(df.columns, pd.MultiIndex) else df).dropna(subset=['Close'])
+            bars = [{'t': i.strftime('%Y-%m-%d'), 'h': float(r['High']), 'l': float(r['Low']), 'c': float(r['Close']),
+                     'div': num(r.get('Dividends')), 'split': num(r.get('Stock Splits'))} for i, r in sub.iterrows()]
+        except Exception:
+            bars = []
+        if bars:
+            out[t] = bars
+            with _lock:
+                _cache[('raw', t, start)] = (time.time(), bars)
+    return out
+
+
 def aligned_bench(bars, bench):
     """إغلاقات SPY بمحاذاة تواريخ السهم (لحساب خط RS)."""
     if not bench:

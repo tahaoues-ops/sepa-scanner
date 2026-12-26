@@ -580,7 +580,7 @@ function ttAct(id,what){
   }
   const pnl=p.units.reduce((a,u)=>a+p.dir*(price-u.price)*u.shares,0), r=p.units.reduce((a,u)=>a+p.dir*(price-u.price)/(2*u.n),0);
   j.open=j.open.filter(x=>x.id!==id);
-  j.closed.unshift({sym:p.sym,dir:p.dir,sys:p.sys,from:p.units[0].date,to:ttToday(),entry:p.units[0].price,exit:price,units:p.units.length,pnl,r});
+  j.closed.unshift({sym:p.sym,at:p.id,lots:p.units,dir:p.dir,sys:p.sys,from:p.units[0].date,to:ttToday(),entry:p.units[0].price,exit:price,units:p.units.length,pnl,r});
   tJrSave(j); tSetSave({eq:Math.max(0,Math.round((tSet().eq+pnl)*100)/100)});
   say(T(`أُغلق ${p.sym} بنتيجة ${tR(r)}. وعدّلنا رأس المال بالربح أو الخسارة.`,`${p.sym} closed at ${tR(r)}. Capital updated with the result.`,`${p.sym} clôturée à ${tR(r)}. Capital mis à jour.`));
 }
@@ -665,7 +665,8 @@ function ttPortfolio(){
     ${tCard(T('📊 نتائجي','📊 My results','📊 Mes résultats'),c.length?`<div class="plan-grid">${tPv(T('الصفقات المغلقة','Closed trades','Trades clôturés'),c.length)+tPv(T('نسبة الرابحة','Win rate','Taux de gain'),tN(w.length/c.length*100,0)+'%')+tPv(T('متوسط الربح','Average win','Gain moyen'),tR(av(w)))+tPv(T('متوسط الخسارة','Average loss','Perte moyenne'),tR(av(l)))+tPv(T('المتوسط للصفقة','Average per trade','Moyenne par trade'),tR(av(c)),'',true,'exp')}</div>
       ${tTable([T('السهم','Stock','Action'),T('الاتجاه','Side','Sens'),T('المدة','Dates','Dates'),T('الوحدات','Units','Unités'),T('الربح أو الخسارة','Profit or loss','Gain ou perte'),'R'],
         c.slice(0,15).map(t=>`<tr><td><b>${esc(t.sym)}</b></td><td>${tDir(t.dir)}</td><td class="num">${t.from} → ${t.to}</td><td class="num">${t.units}</td><td class="num ${tCol(t.pnl)}">${t.pnl>=0?'+':'−'}${usd(Math.abs(t.pnl))}</td><td class="num ${tCol(t.r)}">${tR(t.r)}</td></tr>`).join(''))}`
-      :`<p class="fine">${T('تظهر الأرقام هنا بعد إغلاق أول صفقة.','Numbers appear here after your first closed trade.','Les chiffres apparaissent après votre premier trade clôturé.')}</p>`,'span-2')}</div>`;
+      :`<p class="fine">${T('تظهر الأرقام هنا بعد إغلاق أول صفقة.','Numbers appear here after your first closed trade.','Les chiffres apparaissent après votre premier trade clôturé.')}</p>`,'span-2')}<div class="span-2" id="cmp-turtle"></div></div>`;
+  cmpMount('turtle');
 }
 function ttOpenTable(j,s){
   if(!j.open.length)return `<p class="fine">${T('لا مراكز مفتوحة. سجّل أول وحدة من بوابة التداول.','No open positions. Log the first unit from the trade gate.','Aucune position. Notez la première unité depuis la porte Trading.')}</p>`;
