@@ -1701,8 +1701,9 @@ html[dir=ltr] :is(.tt-host .pv strong,.tt-host td.num,.tt-hdr .kpi-val,.sw-host 
           <div id="jrStats"></div>
           <div class="sub-h">أخطاؤك المتكررة</div>
           <div id="jrMistakes"></div>
-          <p class="fine">السجل محفوظ في هذا المتصفح فقط. «لا تتجرأ وأنت بارد»: إذا خسرت 4 صفقات متتالية فالكاش. وإذا خسرت صفقتين متتاليتين، أو ربحت أقل من 35% من آخر 10 صفقات، ننزل درجة واحدة. وإذا ربحت نصف آخر صفقاتك أو أكثر بصافي ربح، يُسمح لك بما تسمح به الشروط دون انتظار قاعدة التدرّج.</p>
+          <p class="fine">السجل محفوظ في هذا المتصفح. «لا تتجرأ وأنت بارد»: إذا خسرت 4 صفقات متتالية فالكاش. وإذا خسرت صفقتين متتاليتين، أو ربحت أقل من 35% من آخر 10 صفقات، ننزل درجة واحدة. وإذا ربحت نصف آخر صفقاتك أو أكثر بصافي ربح، يُسمح لك بما تسمح به الشروط دون انتظار قاعدة التدرّج.</p>
         </div></div>
+      <div class="span-2" id="cmp-minervini" data-no-i18n></div>
       <div class="card"><div class="card-hdr"><span class="card-title">🗓️ التعرّض المقترح في آخر الجلسات</span></div>
         <div class="card-body"><div class="env-hist" id="envHist"></div><div class="env-hist-ax" id="envHistAx"></div>
         <p class="fine">العمود الملوّن هو التعرّض المقترح. والإطار المنقّط يعني أن الشروط وحدها كانت تسمح بأكثر، لكن قاعدة التدرّج أبطأت الرفع.</p></div></div>
@@ -1818,6 +1819,7 @@ function setLang(l){
   document.title='SEPA Scanner';
   if(swOn()){swLang();return;}
   if(ttOn()){ttLang();return;}
+  if(typeof cmpDraw==='function')cmpDraw('minervini');
   try{ if(typeof currentData!=='undefined' && currentData){ if(currentTab==='chart') buildChart(currentData); renderGate(currentData); } }catch(e){}
   try{ if(typeof renderEnvAll==='function' && ENV) renderEnvAll(); }catch(e){}
   try{ const o=document.getElementById('repOut-learn'); if(o&&!o.hidden&&BT.result)makeReport('learn'); }catch(e){}
@@ -1933,7 +1935,8 @@ function renderEnvGate(){
   const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString(LOC(),{month:'short',day:'numeric'});
   document.getElementById('envHistAx').innerHTML=h.length?`<span>${fmt(h[0].date)}</span><span>${fmt(h[h.length-1].date)}</span>`:'';
 }
-loadEnv();
+// بعد تحميل كل الملفات: الجواب المخزّن قد يسبق تعريف LS فيتوقف رسم السجل
+document.addEventListener('DOMContentLoaded',()=>loadEnv());
 setInterval(loadEnv,30*60*1000);
 </script>
 
@@ -2007,6 +2010,7 @@ function renderJournal(){
     cl.map(t=>`<tr><td><b>${esc(t.sym)}</b></td><td class="num">${usd(t.entry)}</td><td class="num">${usd(t.exit)}</td><td class="num ${t.pct>0?'up':'dn'}">${pctTxt(t.pct)}</td><td>${REVIEW[t.review]?`<span class="jr-tag ${REVIEW[t.review][1]?'good':'bad'}">${REVIEW[t.review][0]}</span>`:'—'}</td><td class="num">${esc(t.date)}</td></tr>`).join('')}</tbody></table>`
     :'<p class="fine">لا صفقات مغلقة بعد.</p>';
   renderJrStats();
+  if(typeof cmpMount==='function')cmpMount('minervini');
 }
 function jrForm(i,kind){
   const row=document.getElementById('jrRow'+i), td=row.firstElementChild;
@@ -2043,7 +2047,7 @@ function jrOpenPos(sym,price,shares,stop){
     ex.lots.push({price,shares,date:new Date().toISOString().slice(0,10)}); ex.stop=Math.max(ex.stop,stop); jrSave(j);
     return {ok:true,msg:'أُضيفت الكمية إلى مركز رابح.'};
   }
-  j.open.push({sym,stop,lots:[{price,shares,date:new Date().toISOString().slice(0,10)}]}); jrSave(j);
+  j.open.push({sym,stop,at:Date.now(),lots:[{price,shares,date:new Date().toISOString().slice(0,10)}]}); jrSave(j);
   return {ok:true,msg:'فُتح المركز.'};
 }
 function jrAdd(ev,i){
@@ -2058,8 +2062,8 @@ function jrAdd(ev,i){
 function jrClose(ev,i){
   ev.preventDefault(); const j=jr(), p=j.open[i], x=jrAvg(p), f=ev.target.elements, price=+f.price.value, review=f.review.value;
   if(!(price>0)||!review)return;
-  j.closed.push({sym:p.sym,entry:+x.avg.toFixed(2),exit:price,shares:x.shares,pct:(price/x.avg-1)*100,review,date:new Date().toISOString().slice(0,10)});
-  j.closed=j.closed.slice(-50); j.open.splice(i,1); jrSave(j);
+  j.closed.push({sym:p.sym,at:p.at,lots:p.lots,entry:+x.avg.toFixed(2),exit:price,shares:x.shares,pct:(price/x.avg-1)*100,review,date:new Date().toISOString().slice(0,10)});
+  j.closed=j.closed.slice(-500); j.open.splice(i,1); jrSave(j);
 }
 function jrFromCalc(){
   const v=id=>parseFloat(document.getElementById(id).value), msg=document.getElementById('calcJrMsg');
@@ -2106,7 +2110,7 @@ function jrMonth(){
 }
 // إحصاءات من آخر 50 صفقة، واقتراح الوقف والهدف منها
 function jrStats(){
-  const c=jr().closed, n=c.length;
+  const c=jr().closed.slice(-50), n=c.length;
   const w=c.filter(t=>t.pct>0), l=c.filter(t=>t.pct<=0);
   const avg=a=>a.length?a.reduce((s,t)=>s+t.pct,0)/a.length:null;
   const ag=avg(w), al=avg(l), rate=n?w.length/n*100:null;
@@ -2135,7 +2139,7 @@ function renderJrStats(){
     <label class="tog"><input type="checkbox" ${LS.get('sepa_tighten',false)?'checked':''} onchange="LS.set('sepa_tighten',this.checked);renderJournal();if(currentData&&currentGate==='trade')renderTrade(currentData)">
     <span>تجريبي: ضيّق الوقف والهدف بمقدار الربع حين تفشل الاختراقات. معطّل افتراضياً، لأن هذه القاعدة لم تُختبر تاريخياً بعد.</span></label></div>`;
   // الأخطاء المتكررة
-  const c=jr().closed, cnt={};
+  const c=jr().closed.slice(-50), cnt={};
   c.forEach(t=>{if(REVIEW[t.review]&&!REVIEW[t.review][1])cnt[t.review]=(cnt[t.review]||0)+1;});
   const reviewed=c.filter(t=>REVIEW[t.review]).length, kept=c.filter(t=>REVIEW[t.review]?.[1]).length;
   const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
@@ -2758,6 +2762,7 @@ function makeReport(kind){
 }
 </script>
 <script src="/i18n.js"></script>
+<script src="/compare.js"></script>
 <script src="/turtle.js"></script>
 <script src="/swan.js"></script>
 <script>
@@ -3505,7 +3510,7 @@ function setGate(g){
   });
   document.querySelectorAll('.gate').forEach(s=>s.hidden=s.id!=='gate-'+g);
   document.body.classList.toggle('gate-market',g==='market'||g==='learn');
-  if(g==='market')renderEnvGate();
+  if(g==='market'){renderEnvGate();if(!ttSys())cmpMount('minervini');}
   if(g==='learn')renderBacktest();
   document.body.classList.toggle('gate-forecast',g==='forecast');
   if(currentData||ttSys())renderGate(currentData);

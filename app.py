@@ -10,6 +10,7 @@ import futuribles_pipeline as pipeline
 import sepa_engine as E
 import turtle_engine as TT
 import swan_engine as SW
+import compare_engine as CMP
 import market_data as D
 import yfinance as yf
 import pandas as pd
@@ -452,6 +453,38 @@ def api_backtest_status(jid):
     if not job:
         return jsonify({'error': 'not_found'}), 404
     return jsonify(job)
+
+
+@app.route('/api/compare', methods=['POST'])
+def api_compare():
+    """المحفظة الورقية مقابل SPY من يوم بدء المقارنة. السجل في المتصفح، ولا نحفظ منه شيئاً هنا."""
+    try:
+        capital, start, after, trades = CMP.parse(request.get_json(silent=True) or {})
+    except ValueError:
+        return jsonify({'error': 'bad_request'}), 400
+    # أسبوعان قبل البداية، حتى نجد آخر إغلاق قبلها مهما طالت العطلة
+    since = (datetime.strptime(start, '%Y-%m-%d') - timedelta(days=14)).strftime('%Y-%m-%d')
+    puts = [t for t in trades if t['kind'] == 'put']
+    want = {t['sym'] for t in trades if t['kind'] == 'stock'} | {D.BENCH} | ({'^VIX'} if puts else set())
+    if len(want) > 150:
+        return jsonify({'error': 'bad_request'}), 400
+    prices = D.raw_history(sorted(want), since)
+    if not prices.get(D.BENCH):
+        return jsonify({'error': 'no_index'}), 503
+    for t in puts:
+        if not t['exit']:
+            v = D.put_value(t['strike'], t['expiry'])
+            t['quote'] = v and v['price']
+    res = CMP.compare(capital, start, after, trades, prices[D.BENCH], prices, prices.get('^VIX') or [])
+    return jsonify(res), 503 if res.get('error') else 200
+
+
+@app.route('/compare.js')
+def compare_js():
+    from flask import send_file
+    resp = send_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'compare.js'), mimetype='application/javascript')
+    resp.headers['Cache-Control'] = 'no-cache'
+    return resp
 
 
 @app.route('/api/lists')
