@@ -236,6 +236,12 @@ def api_swan_market():
     return jsonify({'ms': {**ms, 'rows': [[r['t'], r['ms'], r['quartile']] for r in ms['rows']]}, 'hedge': D.hedge_market()})
 
 
+@app.route('/api/swan/risk')
+def api_swan_risk():
+    r = D.risk()
+    return jsonify(r) if r else (jsonify({'error': 'تعذّر جلب مقاييس السوق'}), 503)
+
+
 @app.route('/api/swan/put')
 def api_swan_put():
     try:
@@ -929,8 +935,11 @@ def swan_snapshot():
     bars, vix, ms = D.bench_bars(), D.history('^VIX', '2y'), D.distortion()
     if not bars:
         return None
-    c = [b['c'] for b in bars]
+    c, risk = [b['c'] for b in bars], D.risk()
+    gauges = {x['k']: x['value'] for x in risk['dear'] + risk['weak']} if risk else {}
     return {
+        'buffett_equities_to_gdp_pct': gauges.get('buffett'), 'shiller_cape': gauges.get('cape'),
+        'yield_curve_10y_3m': gauges.get('curve'), 'baa_10y_spread': gauges.get('credit'), 'index_vs_10m_average_pct': gauges.get('trend'),
         'symbol': 'SPY', 'latest_session': bars[-1]['t'], 'price': c[-1], 'method': 'Spitznagel tail hedging (index drop)',
         'direction': 'down', 'VIX': vix[-1]['c'] if vix else None,
         'high_52w': max(b['h'] for b in bars[-252:]), 'low_52w': min(b['l'] for b in bars[-252:]),
