@@ -775,76 +775,7 @@ function ttRepBox(k){
     <span class="rep-note">${miss?REP_UI[L].nofc:T('تكتبه المنصة من الأرقام مباشرة، بلا ذكاء اصطناعي ولا كلفة.','Written by the platform straight from the numbers, with no AI and no cost.','Rédigé par la plateforme à partir des chiffres, sans IA ni coût.')}</span></div>
     ${TT.rep[k]&&!miss?`<article class="rep-out" lang="${L}">${repHtml(ttReport(k))}</article>`:''}</div>`;
 }
-function ttReport(k){
-  const d=TT.data, out=[], H=(...a)=>out.push('## '+T(...a)), P=(...a)=>out.push(T(...a));
-  ({learn:ttRepLearn,analysis:ttRepAnalysis,trade:ttRepTrade,forecast:ttRepForecast,monitor:ttRepMonitor}[k])(H,P,out,d);
-  out.push(DISC[repL()]); return out.join('\n\n');
-}
-const ttPlain=x=>x.replace(/<[^>]+>/g,'');
-function ttRepLearn(H,P,out){
-  const r=TT.bt, C=r.comparison, F=r.portfolio, b=ttBest(F), a=F[b], h=F.hold;
-  H('الخلاصة','The short version','L’essentiel');
-  P(`اختبرنا القواعد على ${r.symbols} سهماً من ${r.period[0]} إلى ${r.period[1]}. أفضل محفظة للسلاحف كانت «${ttVar(b)}». ربحت ${tP(a.cagr)} في السنة، وبلغ أكبر تراجع ${tP(a.max_drawdown)}. أما شراء الأسهم نفسها والاحتفاظ بها فأعطى ${tP(h?.cagr)} في السنة، وأكبر تراجع ${tP(h?.max_drawdown)}.`,
-    `We ran the rules on ${r.symbols} stocks from ${r.period[0]} to ${r.period[1]}. The best Turtle portfolio was “${ttVar(b)}”: ${tP(a.cagr)} a year with a worst drop of ${tP(a.max_drawdown)}. Buying the same stocks and holding them gave ${tP(h?.cagr)} a year with a worst drop of ${tP(h?.max_drawdown)}.`,
-    `Nous avons appliqué les règles à ${r.symbols} actions du ${r.period[0]} au ${r.period[1]}. Le meilleur portefeuille Tortues était « ${ttVar(b)} » : ${tP(a.cagr)} par an, pire repli ${tP(a.max_drawdown)}. Acheter et garder les mêmes actions a donné ${tP(h?.cagr)} par an, pire repli ${tP(h?.max_drawdown)}.`);
-  const m=C.s2.n?C.s2:C.s1, two=C.s2.n;
-  H('كم مرة يربح النظام؟','How often does it win?','Gagne-t-il souvent ?');
-  P(`ربح النظام ${two?'الثاني':'الأول'} ${m.win_rate}% من صفقاته. ومتوسط الربح ${tR(m.avg_win)} مقابل خسارة ${tR(m.avg_loss)}، فالمتوقع للصفقة ${tR(m.expectancy)}. ولو فاتتك أفضل 5% من الصفقات لصار ${tR(m.without_top5)}. ولذلك لا يصح أن تختار من الإشارات ما يعجبك.`,
-    `System ${two?2:1} won ${m.win_rate}% of its trades. The average win was ${tR(m.avg_win)} against an average loss of ${tR(m.avg_loss)}, which gives ${tR(m.expectancy)} per trade. Miss the best 5% of trades and that becomes ${tR(m.without_top5)}. That is why you cannot pick only the signals you like.`,
-    `Le système ${two?2:1} a gagné ${m.win_rate} % de ses trades. Le gain moyen était de ${tR(m.avg_win)} contre une perte moyenne de ${tR(m.avg_loss)}, soit ${tR(m.expectancy)} par trade. Sans les 5 % meilleurs trades, cela devient ${tR(m.without_top5)}. On ne peut donc pas choisir seulement les signaux qui plaisent.`);
-  if(two&&C.s2_single.n){H('هل أفاد التعزيز؟','Did adding units help?','Renforcer a-t-il aidé ?');
-    P(`بلا تعزيز كان المتوقع ${tR(C.s2_single.expectancy)} للصفقة، ومع خمس وحدات ${tR(C.s2.expectancy)}. التعزيز يكبّر الاتجاهات الطويلة، لكنه يزيد الخسارة حين ينعكس السعر سريعاً.`,`Without adds the expected result was ${tR(C.s2_single.expectancy)} per trade; with up to five units, ${tR(C.s2.expectancy)}. Adding magnifies long trends but makes quick reversals cost more.`,`Sans ajouts, le résultat attendu était de ${tR(C.s2_single.expectancy)} par trade ; avec cinq unités au plus, ${tR(C.s2.expectancy)}. Renforcer amplifie les longues tendances mais alourdit les retournements rapides.`);}
-  H('الحدود','Limits','Limites'); out.push(r.warnings.map(ttWarn).join(' '));
-}
-function ttRepAnalysis(H,P,out,d){
-  const dec=tDecision(d), s1=d.s1, s2=d.s2, blocked=s1.blocked, L=d.dir>0, a=L?s1.long_level:s1.short_level, b=L?s2.long_level:s2.short_level;
-  H('الخلاصة','The short version','L’essentiel');
-  out.push(`${d.sym}: ${usd(d.cur)}. ${dec.t}. ${ttPlain(dec.s)}`);
-  H('كيف يتحرك السهم؟','How does the stock move?','Comment bouge l’action ?');
-  P(`يتحرك ${d.sym} عادةً ${usd(d.n)} في اليوم، أي ${tN(d.n_pct)}% من سعره. هذا هو N. وهو الآن ${tN(d.n_ratio*100,0)}% من متوسطه خلال سنة، فالسهم ${d.n_ratio<=1?'أهدأ من المعتاد':'أكثر حركة من المعتاد'}. ومن N نحسب الوقف وعدد الأسهم.`,
-    `${d.sym} usually moves ${usd(d.n)} a day, or ${tN(d.n_pct)}% of its price. That is N. It is now ${tN(d.n_ratio*100,0)}% of its one-year average, so the stock is ${d.n_ratio<=1?'calmer':'livelier'} than usual. The stop and the number of shares both come from N.`,
-    `${d.sym} bouge d’habitude de ${usd(d.n)} par jour, soit ${tN(d.n_pct)} % de son prix. C’est N. Il est à ${tN(d.n_ratio*100,0)} % de sa moyenne sur un an : l’action est plus ${d.n_ratio<=1?'calme':'agitée'} que d’habitude. Le stop et le nombre d’actions viennent de N.`);
-  H('ما المستويات التي تهمنا؟','Which levels matter?','Quels niveaux comptent ?');
-  P(`${tLvl(d.dir,20)}: ${usd(a)}. و${tLvl(d.dir,55)}: ${usd(b)}. كسر الأول إشارة النظام السريع، وكسر الثاني إشارة النظام الأبطأ.${blocked?' لكن إشارة 20 يوماً السابقة ربحت، فيمنعنا المرشّح من التالية.':''}`,
-    `The ${tLvl(d.dir,20)} is ${usd(a)} and the ${tLvl(d.dir,55)} is ${usd(b)}. Breaking the first is the fast system’s signal; breaking the second is the slower system’s.${blocked?' But the last 20-day signal won, so the filter skips the next one.':''}`,
-    `Le ${tLvl(d.dir,20)} est ${usd(a)}, le ${tLvl(d.dir,55)} est ${usd(b)}. Franchir le premier est le signal du système rapide ; franchir le second, celui du système lent.${blocked?' Mais le dernier signal de 20 jours a gagné : le filtre écarte le suivant.':''}`);
-  H('ماذا حدث في السابق؟','What happened before?','Et par le passé ?');
-  P(`عدد إشاراته المغلقة في سنتين ${d.history_n}، ومجموعها ${tR(d.history_r)} على الورق. هذا عدد قليل، فلا تبنِ عليه حكماً.`,`It gave ${d.history_n} closed signals in two years, adding up to ${tR(d.history_r)} on paper. That is a small number, so do not judge by it.`,`Elle a donné ${d.history_n} signaux clôturés en deux ans, pour un total de ${tR(d.history_r)} sur papier. C’est peu : n’en tirez pas de conclusion.`);
-}
-function ttRepTrade(H,P,out,d){
-  const p=tPlan(d), dec=tDecision(d,p), s=tSet(), price=TT.msg.price??p.entry, u=tUnit(price,d.n,s), ex=p.managed===2?20:10;
-  H('الخلاصة','The short version','L’essentiel'); out.push(`${dec.t}. ${ttPlain(dec.s)}`);
-  H('كم الحجم؟','How much?','Combien ?');
-  P(`تخاطر الوحدة بـ${tN(u.risk,2)}% من رأس مالك، أي ${usd(s.eq*u.risk/100)}. والمسافة إلى الوقف ${usd(2*d.n)} للسهم. فالحجم المناسب ${u.shares<1?'أقل من سهم واحد':rShares('ar',u.shares)}${u.capped?' بعد مراعاة المال المتاح':''}، والقيمة ${usd(u.shares*price)}.`,
-    `One unit risks ${tN(u.risk,2)}% of your capital, or ${usd(s.eq*u.risk/100)}. The stop is ${usd(2*d.n)} per share away. That gives ${rShares('en',u.shares)}${u.capped?' after your buying-power limit':''}, worth ${usd(u.shares*price)}.`,
-    `Une unité risque ${tN(u.risk,2)} % de votre capital, soit ${usd(s.eq*u.risk/100)}. Le stop est à ${usd(2*d.n)} par action. Cela donne ${rShares('fr',u.shares)}${u.capped?' compte tenu de votre pouvoir d’achat':''}, pour ${usd(u.shares*price)}.`);
-  H('متى أخرج؟','When do I get out?','Quand sortir ?');
-  const st=usd(price-p.dir*2*d.n), add=usd(price+p.dir*d.n);
-  P(`إذا بلغ السعر ${st} فاخرج فوراً. وإذا سار لصالحك فأضف وحدة عند ${add}، وانقل وقف الجميع معها. بعد ذلك لا تخرج لأنك رابح، بل انتظر أن يكسر السعر ${tLvl(-p.dir,ex)}. ستعيد جزءاً من الربح قبل الخروج، وهذا ثمن البقاء في الاتجاهات الكبيرة.`,
-    `If the price reaches ${st}, get out at once. If it goes your way, add a unit at ${add} and move the stop of all units. After that you do not leave because you are ahead; you wait for the price to break its ${tLvl(-p.dir,ex)}. You will give back part of the gain before leaving. That is the price of staying in big trends.`,
-    `Si le prix atteint ${st}, sortez aussitôt. S’il va dans votre sens, ajoutez une unité à ${add} et déplacez le stop de toutes. Ensuite, on ne sort pas parce qu’on gagne ; on attend que le prix casse son ${tLvl(-p.dir,ex)}. Vous rendrez une partie du gain avant de sortir : c’est le prix à payer pour rester dans les grandes tendances.`);
-  if(p.dir<0){H('تنبيه عن البيع على المكشوف','A word on short selling','À propos de la vente à découvert');P('خسارة البيع على المكشوف لا سقف لها إذا قفز السعر صعوداً. وتحتاج إلى حساب بالهامش، وتدفع كلفة استعارة السهم.','A short can lose without limit if the price jumps up. It needs a margin account and you pay to borrow the stock.','Une vente à découvert peut perdre sans limite si le prix bondit. Il faut un compte sur marge et payer l’emprunt de l’action.');}
-}
-function ttRepForecast(H,P,out,d){
-  const pts=fcCurve(d.sym).points, x=pts.find(p=>p.h===+$t('forecastForm').elements.horizon.value)||pts.at(-1), v=usd(x.pivot);
-  H('ماذا قال التنبؤ؟','What did the forecast say?','Que dit la prévision ?');
-  P(`احتمال أن يبلغ ${d.sym} مستوى ${v} خلال ${x.h} جلسة هو ${x.p}%، أي ${rIn10('ar',x.p)}.${x.partial?' وهو تقدير جزئي، لأن بعض النماذج لم يجب.':''}`,`The chance that ${d.sym} reaches ${v} within ${x.h} sessions is ${x.p}%, ${rIn10('en',x.p)}.${x.partial?' It is a partial estimate because some models did not answer.':''}`,`La probabilité que ${d.sym} atteigne ${v} en ${x.h} séances est de ${x.p} %, soit ${rIn10('fr',x.p)}.${x.partial?' C’est une estimation partielle : certains modèles n’ont pas répondu.':''}`);
-  H('كيف تستعمله مع السلاحف؟','How does it fit the Turtles?','Quel usage avec les Tortues ?');
-  P('السلاحف لا يتنبؤون. ينتظرون الكسر ثم ينفّذون. فاستعمل الاحتمال لترتيب ما تراقبه، لا لتدخل قبل الكسر ولا لتترك إشارة وقعت. وبلوغ المستوى لا يعني الربح، فأكثر الكسور تفشل.','The Turtles do not forecast. They wait for the breakout, then act. Use the chance to order your watchlist, not to enter early or to skip a signal that came. And reaching the level does not mean a profit: most breakouts fail.','Les Tortues ne prévoient pas. Elles attendent la cassure, puis agissent. Servez-vous de la probabilité pour classer vos actions suivies, pas pour entrer trop tôt ni pour ignorer un signal. Et atteindre le niveau n’est pas un gain : la plupart des cassures échouent.');
-  if(Math.abs(x.pivot-d.fc_level)>.005)P(`انتبه: حُسب التنبؤ على مستوى ${v}، والمستوى الآن ${usd(d.fc_level)}. شغّله من جديد.`,`Note: the forecast used ${v}, but the level is now ${usd(d.fc_level)}. Run it again.`,`Attention : la prévision portait sur ${v}, le niveau est maintenant ${usd(d.fc_level)}. Relancez-la.`);
-}
-function ttRepMonitor(H,P,out,d){
-  const pos=tJr().open.find(x=>x.sym===d.sym), r=TT.mon[ttMonKey(d.sym,pos,TT.sys||d.system,d.dir)], m=r.monitor;
-  H('ماذا أفعل الآن؟','What do I do now?','Que faire maintenant ?');
-  if(m.exited)P(`انتهت هذه الصفقة على الورق في ${m.exited.date}، ونتيجتها ${tR(m.r)}. لا شيء تفعله حتى تأتي إشارة جديدة.`,`This paper trade ended on ${m.exited.date} at ${tR(m.r)}. There is nothing to do until a new signal comes.`,`Ce trade sur papier s’est terminé le ${m.exited.date} à ${tR(m.r)}. Rien à faire avant un nouveau signal.`);
-  else if(m.status==='exit')P('تقول القاعدة: اخرج بكل الوحدات. لا تنتظر عودة السعر.','The rule says: exit every unit. Do not wait for the price to come back.','La règle dit : sortez toutes les unités. N’attendez pas que le prix revienne.');
-  else if(m.status==='add')P(`بلغ السعر مستوى التعزيز ${usd(m.next_add)}. تسمح القاعدة بوحدة جديدة، ثم ينتقل وقف الجميع.`,`The price reached the add level, ${usd(m.next_add)}. The rule allows one more unit, then the stop of all units moves.`,`Le prix a atteint le niveau d’ajout, ${usd(m.next_add)}. La règle autorise une unité de plus, puis le stop de toutes les unités suit.`);
-  else P(`لا شيء سوى الانتظار. مضت على الصفقة ${m.days} جلسة، ونتيجتها ${tR(m.r)}.`,`Nothing but wait. The trade is ${m.days} sessions old and stands at ${tR(m.r)}.`,`Rien, sinon attendre. Le trade a ${m.days} séances et en est à ${tR(m.r)}.`);
-  if(!m.exited){H('أين الخط الأحمر؟','Where is the line?','Où est la limite ?');
-    P(`الوقف ${usd(m.stop)}، ومستوى الخروج ${usd(m.exit_level)}. أيهما بلغه السعر أولاً ينهي الصفقة. ومستوى الخروج يتغير كل يوم، فراجعه بعد الإغلاق.`,`The stop is ${usd(m.stop)} and the exit level ${usd(m.exit_level)}. Whichever is reached first ends the trade. The exit level changes daily, so check it after the close.`,`Le stop est à ${usd(m.stop)} et le niveau de sortie à ${usd(m.exit_level)}. Le premier atteint met fin au trade. Le niveau de sortie change chaque jour : vérifiez-le après la clôture.`);}
-  H('مقارنة طرق الخروج','Comparing the exits','Comparaison des sorties');
-  out.push(Object.entries(r.plans).map(([x,v])=>`${ttPlanName(x)}: ${tR(v.r)}`).join(T('؛ ','; ',' ; '))+'.');
-}
+// نصوص التقارير في reports.js
 
 // ═══ قائمة المراقبة والتنبيهات ═══
 const ttSnap=d=>({status:d.status,dir:d.dir,dist:d.dist_n,pivot:d.pivot,at:new Date().toISOString()});
